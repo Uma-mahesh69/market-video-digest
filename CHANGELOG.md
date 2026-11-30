@@ -2,6 +2,24 @@
 
 What changed in Econova, newest first. (Entries before 26 November are about the earlier desktop version, Market Digest.)
 
+## Econova 1.1: the box-score design (1 Dec 2026)
+
+A full visual redesign, written down as a design system ([docs/design/DESIGN.md](docs/design/DESIGN.md)).
+
+- **The idea:** a box score for market experts. Quiet panels and tables; the loud thing is the scoreboard numeral:
+  views, confidence, hit rates and prices set large in IBM Plex Sans at its condensed width.
+- **Type:** IBM Plex Sans (variable, self-hosted) replaces Inter; tabular figures everywhere; sentence case, no
+  all-caps labels.
+- **Colour:** a cool green-grey canvas, slate ink, navy for action; green, red and amber only ever mean Bullish,
+  Bearish and Split. Dark mode retuned.
+- **Components:** the view is a square mark and the word (no filled pills); calls show ▲ / ▼; confidence is a big
+  figure with ten segments; stat tiles join into one box-score line; panels lose their shadows; radii by role.
+- **Front page:** a scorecard of experts ranked by how often they were right (invented example names) replaces the
+  feature list; "What members get" is its own section.
+- **New mark:** an E made of three ranked bars, a leaderboard. New icons and link preview.
+- Home: the track record and practice cards move under "For you today", so the two columns stay even.
+- A Claude Code skill (`.claude/skills/econova-design`) points to the design system.
+
 ## Econova 1.0: ready for members (30 Nov 2026)
 
 The first complete release of the private beta, organised as a product.

@@ -31,7 +31,7 @@ const ok = (name, pass, note = '') => { results.push(!!pass); console.log(`${pas
   const html = await head.text();
   ok('share preview: title, description and image', /og:image" content="https:\/\/[^"]+\/og\.png"/.test(html) && /twitter:card/.test(html) && /<meta name="description"/.test(html));
   for (const [path, type] of [['/og.png', 'image/png'], ['/icon-180.png', 'image/png'], ['/icon-512.png', 'image/png'], ['/icon.svg', 'image/svg'],
-    ['/vendor/inter-var-latin.woff2', 'font/woff2'], ['/manifest.webmanifest', 'manifest'], ['/symbols.json', 'json'], ['/styles.css', 'css']]) {
+    ['/vendor/ibm-plex-sans-var-latin.woff2', 'font/woff2'], ['/manifest.webmanifest', 'manifest'], ['/symbols.json', 'json'], ['/styles.css', 'css']]) {
     const r = await req.get(BASE + path);
     ok(`${path} is there`, r.ok() && (r.headers()['content-type'] || '').includes(type.split('/').pop()), `${r.status()} ${r.headers()['content-type'] || ''}`);
   }

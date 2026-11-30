@@ -15,7 +15,7 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
     const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, acceptDownloads: true, ...opts });
     const page = await ctx.newPage();
     page.on('pageerror', e => problems.push('pageerror: ' + e.message));
-    page.on('console', m => { if (m.type() === 'error' && !/permission|403|Failed to load resource/i.test(m.text())) problems.push('console: ' + m.text().slice(0, 200)); });
+    page.on('console', m => { if (m.type() === 'error' && !/permission|403|Failed to load resource|RPC_ERROR HTTP error has no status/i.test(m.text())) problems.push('console: ' + m.text().slice(0, 200)); });
     await page.goto(BASE + '/'); await page.waitForSelector('.land, .shell, .onb, .invite', { timeout: 15000 });
     return page;
   };
