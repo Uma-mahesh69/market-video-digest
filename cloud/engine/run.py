@@ -137,7 +137,11 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
         if users is not None and members is not None:
             users = access.only_members(users, members)   # an account not on the list gets no emails and no coverage
         if users is not None:
-            state.update(users_day=today.isoformat(), user_tickers=user_tickers(users), users=len(users))
+            seen = lambda days: sum(1 for u in users.values() if str(u.get("seen") or "") >= (today - timedelta(days=days)).isoformat())
+            state.update(users_day=today.isoformat(), user_tickers=user_tickers(users), users=len(users),
+                         active={"today": seen(0), "week": seen(6), "month": seen(29)},   # members who opened the app
+                         practising=sum(1 for u in users.values() if isinstance(u.get("paper"), dict)),
+                         following=sum(1 for u in users.values() if u.get("follows")))
             for uid in step("Mail records", lambda: store.all("mail"), {}) or {}:
                 if uid not in users:   # an account that was deleted: nothing of it is kept
                     store.delete("mail", uid)
@@ -225,12 +229,14 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
 
     # members' notes from the feedback box, to the team
     step("Feedback", lambda: mail.forward_feedback(store, settings, log, sender=mail_sender))
+    waiting = step("Waitlist", lambda: (mail.forward_waitlist(store, settings, today, log, sender=mail_sender), len(store.all("waitlist")))[1], None)
 
     state["last_run"] = now.isoformat(timespec="seconds")
     step("State", lambda: store.set("engine", "state", state))
     used = state.get("videos_read") or {}
     status = {"last_run": state["last_run"], "ok": not errors, "errors": errors[:5], "videos_today": used.get("count", 0),
-              "videos_kept": len(pairs), "stocks": len(universe), "users": state.get("users", 0),
+              "videos_kept": len(pairs), "stocks": len(universe), "users": state.get("users", 0), "active": state.get("active"),
+              "practising": state.get("practising"), "following": state.get("following"), "waitlist": waiting,
               "tipranks": {k: (state.get("tipranks") or {}).get(k) for k in ("limit", "remaining", "today")},
               "prices_as_of": max((e.get("closes") or [[""]])[-1][0] for e in cache.values()) if cache else None}
     step("Status", lambda: store.set("market", "status", status))

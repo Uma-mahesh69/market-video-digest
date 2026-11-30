@@ -5,7 +5,8 @@ before a public, paid launch. None of them is a coding task; most need a decisio
 
 ## 1. Regulation: is this investment advice?
 
-A public "Invest? Yes / No" per stock may count as investment advice or research, which is regulated:
+A public view per stock may count as investment advice or research, which is regulated. Econova already describes
+experts (Bullish / Split / Bearish) instead of instructing (Yes / No), and never trades, but:
 
 - **India:** SEBI's Research Analyst and Investment Adviser regulations.
 - **United States:** the SEC's investment adviser rules (there is an exemption for publishers of general,
@@ -22,6 +23,7 @@ guarantee. **Get a written opinion from a securities lawyer in each country you 
 | **TipRanks** ratings, targets, Smart Score | A free developer key (50 calls a month) | A commercial licence that allows showing their data to your customers. Ask TipRanks. |
 | **Prices** | Yahoo Finance's public chart data (no contract) | A licensed feed with display rights (Polygon, Twelve Data, Finnhub, EOD Historical Data). `app/prices.py` has one function to replace. |
 | **Videos** | Gemini reads public YouTube links; the site links to the moment and stores only short notes | Check YouTube's terms and each channel's for commercial summarising. Linking and brief quotation is the usual safe ground. |
+| **Kalshi** odds | Public market data, no key | Check Kalshi's terms for commercial display |
 | **Gemini** | Free tier | On the free tier Google may use what is sent to improve its products, and the daily limits are low. Use a paid key. |
 
 ## 3. Privacy and terms
@@ -36,7 +38,8 @@ contact for data requests, which the pages already point to.
   server-side piece (Firebase's paid plan, or a check in the engine) to mark who has paid.
 - **Monthly summary email.** Daily and weekly exist.
 - **Brokerage import.** Customers pick, search or paste; nothing connects to a broker.
-- **An admin screen.** Channels and analysts are edited in `cloud/sources.json`.
+- **An admin screen.** Members are a GitHub secret; channels and analysts are edited in `cloud/sources.json`
+  ([../guides/ADMIN_GUIDE.md](../guides/ADMIN_GUIDE.md)).
 - **Monitoring.** `#/status` shows the last run; GitHub emails you when a run fails. There is no uptime alerting.
 - **Backups.** Firestore's scheduled backups need the paid plan. The shared data can be rebuilt by the engine; users'
   lists cannot.

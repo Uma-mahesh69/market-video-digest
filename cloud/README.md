@@ -1,12 +1,12 @@
 # Econova, the web app
 
-What the product is and why: [../docs/PRODUCT.md](../docs/PRODUCT.md).
+What the product is and why: [../docs/product/PRODUCT.md](../docs/product/PRODUCT.md). All documentation: [../docs/README.md](../docs/README.md).
 
 One hosted product for every customer: they open a website, click **Continue with Google**, pick their stocks, and see
-a Yes / No / Wait signal for each, with the numbers behind it. No install, no keys, nothing to configure.
+where the experts with real track records stand on each (Bullish, Split or Bearish), with the evidence behind it. No install, no keys, nothing to configure.
 
-To put it online, follow **[docs/DEPLOY.md](../docs/DEPLOY.md)**. Before charging customers, read
-**[docs/BEFORE_LAUNCH.md](../docs/BEFORE_LAUNCH.md)**.
+To put it online, follow **[docs/operations/DEPLOY.md](../docs/operations/DEPLOY.md)**. Before charging customers, read
+**[docs/product/LAUNCH_READINESS.md](../docs/product/LAUNCH_READINESS.md)**.
 
 ![My stocks: signals, what needs attention today, portfolio health](../docs/img/cloud-home.png)
 
@@ -43,7 +43,11 @@ service grows with the number of channels, not the number of users.
 | `engine/videos.py` | Finds new uploads (YouTube's feed), ranks them, has Gemini watch the link and return notes. |
 | `engine/street.py` | TipRanks within the monthly allowance: users' stocks first, then the stalest. |
 | `engine/cards.py` | Builds each stock's card and the shared pages (ideas, analysts, calendar, videos). |
-| `engine/mail.py` | The daily brief and weekly summary, per user, sent from one address. |
+| `engine/mail.py` | The daily brief and weekly summary, per user, sent from one address; feedback and invitation requests to the team. |
+| `engine/record.py` | Econova's own track record: the replay, the live record, $10,000, the shows. |
+| `engine/odds.py` | Prediction-market odds from Kalshi, once a day. |
+| `engine/access.py` | The private beta's members list, from the `BETA_MEMBERS` secret. |
+| `agent/` | The read-only MCP server for AI agents: `python -m cloud.agent`. |
 | `engine/run.py` | One run: the steps above in order; writes only what changed. `python -m cloud.engine` |
 | `engine/store.py` | Firestore, or a dict in tests. |
 | `web/` | The site: no build step, plain JavaScript modules. `js/data.js` talks to Firebase, `js/app.js` and `js/pages.js` are the pages, `js/ui.js` the charts and parts. |
@@ -52,7 +56,7 @@ service grows with the number of channels, not the number of users.
 | `tools/make_symbols.py` | Builds the search list at deploy time. |
 | `tools/demo_data.py` | Invented data for local work and tests. |
 | `tests/live.cjs` | The live site as a visitor sees it before signing in: pages, example stocks, phones, files, headers, what a stranger may read. Changes nothing. |
-| `tests/e2e.cjs` | The whole product in a browser against the emulators: 82 checks, the security rules included. |
+| `tests/e2e.cjs` | The whole product in a browser against the emulators: 84 checks, the security rules included. |
 
 The signal itself, the scoring of analysts' calls and the notes format are the tested code in `app/`
 (`insights.py`, `prices.py`, `tipranks.py`, `digest.py`), which the engine imports.
@@ -63,10 +67,12 @@ The signal itself, the scoring of analysts' calls and the notes format are the t
 |---|---|---|---|
 | `stocks/{TICKER}` | engine | members | The card: price, signal, confidence, factors, calls, Wall Street, signal history |
 | `charts/{TICKER}` | engine | members | A year of daily closes |
-| `market/{page}` | engine | members | `overview`, `analysts`, `calendar`, `videos`, `meta`, `status` |
+| `market/{page}` | engine | members | `overview`, `analysts`, `calendar`, `videos`, `meta`, `record`, `odds`, `status` |
 | `public/demo` | engine | members (anyone, once the beta opens) | The first starter list as it stands today, for the front page |
 | `members/{email}` | engine (from the `BETA_MEMBERS` secret) | that address, to check it is in | The private beta: who may use the site |
-| `users/{uid}` | that user | that user, engine | Email, name, stocks (with shares and cost if typed), email choices |
+| `users/{uid}` | that user | that user, engine | Email, name, stocks (with shares and cost if typed), follows, practice portfolio, email choices, last day seen |
+| `waitlist/{uid}` | the person asking | that person, engine | A request for an invitation |
+| `feedback/{id}` | members | engine | A note from the feedback box (emailed, then deleted) |
 | `requests/{TICKER}` | signed-in users | engine | "Start covering this stock" |
 | `videos/{id}` | engine | engine | Gemini's notes for each video, written once |
 | `mail/{uid}`, `engine/state` | engine | engine | What was sent to whom; the engine's own state |
@@ -84,8 +90,8 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GCLOUD_PROJECT=demo-md python cloud/tools
 Open http://127.0.0.1:5000. "Continue with Google" opens the emulator's own sign-in, where any made-up account works.
 
 ```
-python -m unittest                 # 168 tests: the desktop app's, and the engine's on invented data
-node cloud/tests/e2e.cjs           # 82 checks in a real browser (npm i -g playwright)
+python -m pytest tests            # 200+ tests: the engine, the agent server, the shared modules
+node cloud/tests/e2e.cjs           # 84 checks in a real browser (npm i -g playwright)
 node cloud/tests/live.cjs          # the deployed site, signed out (BASE=https://… for another project)
 ```
 
@@ -97,8 +103,8 @@ node cloud/tests/live.cjs          # the deployed site, signed out (BASE=https:/
 - **The signal is calibrated, not counted.** Each analyst gets one vote on a stock (their latest call; turning
   neutral withdraws it), a call loses half its weight every ten days, and well-rated analysts count more. Wall Street's
   rating is weighed in, but most large companies are rated Buy, so a plain Buy is only a mild plus and only Strong Buy
-  is a Yes on its own. Confidence is mostly how one-sided the views are: 58 calls split 32/26 is a Wait, not a
-  confident Yes. The words under a signal follow the confidence ("clearly" only when it is). See
+  is Bullish on its own. Confidence is mostly how one-sided the views are: 58 calls split 32/26 is Split, not a
+  confident Bullish. Full rules: [../docs/engineering/METHODOLOGY.md](../docs/engineering/METHODOLOGY.md). The words under a signal follow the confidence ("clearly" only when it is). See
   `check_stock` and `confidence_pct` in `app/insights.py`.
 - **No server of our own.** A static site, Firebase for sign-in and data, and a scheduled job. Nothing sleeps, and
   there is nothing to keep patched.

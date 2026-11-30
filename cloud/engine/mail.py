@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from email.message import EmailMessage
 from email.utils import formataddr
 
-# The experts' view, in words that describe them rather than tell anyone what to do (see docs/PRODUCT.md)
+# The experts' view, in words that describe them rather than tell anyone what to do (see docs/product/PRODUCT.md)
 SIGNAL = {"yes": ("Bullish", "#1A7F37"), "no": ("Bearish", "#B42318"), "wait": ("Split", "#8A5A00"), "none": ("—", "#5C6878")}
 e = lambda x: html.escape(str(x if x is not None else ""))
 
@@ -207,6 +207,27 @@ def forward_feedback(store, settings, log=print, sender=send):
     for key, _ in rows:
         store.delete("feedback", key)
     log(f"Feedback: {len(rows)} forwarded")
+    return len(rows)
+
+
+def forward_waitlist(store, settings, today, log=print, sender=send):
+    """People who signed in, are not members yet, and asked for an invitation: one email to the team with the new ones.
+    Each request is kept (the team decides who to invite) and marked as sent, so it is emailed once. Returns how many."""
+    rows = {k: v for k, v in store.all("waitlist").items() if not v.get("sent")}
+    if not rows:
+        return 0
+    if not settings.get("smtp_user") or not settings.get("smtp_password"):
+        log(f"Waitlist: {len(rows)} new; email is not set up, so they wait in Firestore")
+        return 0
+    lines = [f"{v.get('email') or '?'} · {v.get('name') or ''} · {str(v.get('at') or '')[:10]}" + (f" · {v['note']}" if v.get("note") else "") for v in rows.values()]
+    body = "".join(f'<li style="margin-bottom:6px">{e(x)}</li>' for x in lines)
+    sender(settings, settings.get("feedback_to") or settings["smtp_user"], f"Econova: {len(rows)} new invitation request{'s' if len(rows) != 1 else ''}",
+           f'<div style="font-family:system-ui,sans-serif;color:#16202E"><p>Asked for a place in the beta. To let someone in, add their address to the '
+           f'BETA_MEMBERS secret; the next engine run gives them access.</p><ul>{body}</ul></div>',
+           "Asked for a place in the beta (add to BETA_MEMBERS to let them in):\n" + "\n".join(lines))
+    for k in rows:
+        store.set("waitlist", k, {"sent": today.isoformat()}, merge=True)
+    log(f"Waitlist: {len(rows)} forwarded")
     return len(rows)
 
 

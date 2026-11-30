@@ -38,7 +38,7 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   // ---- 1. the private beta: the front page, a stranger, and what nobody outside the list can read
   let p = await open();
   const front = await p.locator('.land').textContent();
-  ok('front page: a private beta, members sign in, no live data shown', front.includes('Private beta') && front.includes('Member sign in')
+  ok('front page: a private beta, members sign in, strangers can ask for an invitation, no live data shown', front.includes('Private beta') && front.includes('Member sign in') && front.includes('Request an invitation')
     && await p.locator('.peek tr.link').count() === 0 && await p.locator('text=See a live example').count() === 0);
   ok('signed out: the example cannot be read', denied(await fire(p, async (fs, db) => (await fs.getDoc(fs.doc(db, 'public', 'demo'))).exists())));
   ok('signed out: stock cards cannot be read', denied(await fire(p, async (fs, db) => (await fs.getDoc(fs.doc(db, 'stocks', 'NVDA'))).exists())));
@@ -46,6 +46,11 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   const stranger = `stranger-${Date.now()}@example.com`;
   await signIn(p, stranger, 'Not Invited', '.invite');
   ok('a stranger who signs in is told it is invitation-only', (await p.locator('.invite').textContent()).includes(stranger));
+  await p.waitForSelector('.ask input'); await p.fill('.ask input', 'I watch CNBC every day'); await p.click('.ask >> text=Ask for an invitation'); await p.waitForSelector('.ask .banner');
+  ok('a stranger can ask for an invitation, once, and sees that they asked', (await p.locator('.ask').textContent()).includes('You asked for a place')
+    && denied(await fire(p, async (fs, db, auth) => fs.setDoc(fs.doc(db, 'waitlist', auth.currentUser.uid), { email: auth.currentUser.email, at: 'again' })))
+    && denied(await fire(p, async (fs, db, auth) => fs.setDoc(fs.doc(db, 'waitlist', 'someone-else'), { email: auth.currentUser.email, at: 'x' })))
+    && denied(await fire(p, async (fs, db) => (await fs.getDocs(fs.collection(db, 'waitlist'))).size)));
   ok('rules: a stranger reads no stock, chart, market page or example', denied(await fire(p, async (fs, db) => (await fs.getDoc(fs.doc(db, 'stocks', 'NVDA'))).exists()))
     && denied(await fire(p, async (fs, db) => (await fs.getDoc(fs.doc(db, 'charts', 'NVDA'))).exists())) && denied(await fire(p, async (fs, db) => (await fs.getDoc(fs.doc(db, 'market', 'overview'))).exists()))
     && denied(await fire(p, async (fs, db) => (await fs.getDoc(fs.doc(db, 'public', 'demo'))).exists())));
@@ -73,6 +78,7 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   await p.click('text=Show my dashboard'); await p.waitForSelector('.shell'); await wait(p, 1500);
   ok('the dashboard shows every chosen stock', await rows(p) === 10);
   ok('"For you today" has something to say', await p.locator('.todo a').count() >= 1);
+  ok('a new member gets a getting-started checklist', (await p.locator('.start').textContent()).includes('Getting started · 1 of 6'));
 
   // ---- 3. holdings, adding and removing
   await p.locator('.card.flush tbody tr.link').first().locator('.icon-btn').click(); await p.click('text=Edit what I hold');
@@ -149,7 +155,7 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   await p.goto(BASE + '/#/help'); await wait(p, 600);
   ok('how it works: questions and a glossary', await (async () => { const t = await p.locator('.page').textContent(); return ['Is this financial advice?', 'Confidence', 'Smart Score', 'P/E'].every(x => t.includes(x)); })() && (await p.locator('.theme').count()) >= 15);
   await p.goto(BASE + '/#/status'); await wait(p, 900);
-  ok('status page shows the last run', (await p.locator('.page').textContent()).includes('Last run'));
+  ok('status page shows the last run and how many members are active', await (async () => { const t = await p.locator('.page').textContent(); return ['Last run', 'Active this week', 'Asking to join'].every(x => t.includes(x)); })());
 
   // ---- 5. the account
   await p.goto(BASE + '/#/account'); await wait(p, 900);

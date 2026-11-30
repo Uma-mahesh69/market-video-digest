@@ -9,6 +9,8 @@ rules_version = '2';
 //   members/{email}        : the list. An address may read its own entry (to know whether it is in); nobody writes.
 //   users/{uid}            : a member's own list and email choices. Only that member, and only in the expected shape.
 //   requests/{ticker}      : "please start covering this stock". A member may add one.
+//   waitlist/{uid}         : "please let me in": a signed-in person who is not a member may ask once, in their own name,
+//                            and see their own request; the engine emails new requests to the team.
 //   feedback/{id}          : a note from the feedback box. A member may send one; nobody reads it from a browser
 //                            (the engine emails the notes to the team and removes them).
 //   videos, mail, engine   : the engine's own. No access from a browser.
@@ -31,7 +33,7 @@ service cloud.firestore {
         && p.cash is number && p.positions is list && p.positions.size() <= 60 && p.trades is list && p.trades.size() <= 200;
     }
     function validUser(d) {
-      return d.keys().hasOnly(['email', 'name', 'photo', 'stocks', 'follows', 'paper', 'prefs', 'onboarded', 'created', 'updated'])
+      return d.keys().hasOnly(['email', 'name', 'photo', 'stocks', 'follows', 'paper', 'prefs', 'onboarded', 'seen', 'created', 'updated'])
         && d.email is string && d.email == request.auth.token.email   // emails only ever go to the address signed in with
         && (!('name' in d) || (d.name is string && d.name.size() <= 80))
         && (!('photo' in d) || (d.photo is string && d.photo.size() <= 600))
@@ -40,6 +42,7 @@ service cloud.firestore {
         && (!('paper' in d) || validPaper(d.paper))                               // the practice portfolio (pretend money)
         && (!('prefs' in d) || validPrefs(d.prefs))
         && (!('onboarded' in d) || d.onboarded is bool)
+        && (!('seen' in d) || d.seen is string)   // the last day they opened the app: how many members are active
         && (!('created' in d) || d.created is string)
         && (!('updated' in d) || d.updated is string);
     }
@@ -59,6 +62,14 @@ service cloud.firestore {
       allow create, update: if member() && ticker.matches('^[A-Z0-9._-]{1,15}$')
         && request.resource.data.keys().hasOnly(['by', 'at'])
         && request.resource.data.by == request.auth.uid && request.resource.data.at is string;
+    }
+    match /waitlist/{uid} {
+      allow get: if mine(uid);
+      allow create: if mine(uid) && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['email', 'name', 'note', 'at'])
+        && request.resource.data.email == request.auth.token.email && request.resource.data.at is string
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 80))
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 300));
     }
     match /feedback/{id} {
       allow create: if member() && id.matches('^[A-Za-z0-9_-]{8,40}$')

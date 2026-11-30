@@ -80,10 +80,15 @@ export const data = {
 
   async loadProfile() {
     const ref = doc(db, 'users', this.user.uid), snap = await getDoc(ref);
-    if (snap.exists()) { this.profile = { stocks: [], follows: [], prefs: {}, ...snap.data() }; return; }
+    if (snap.exists()) {
+      this.profile = { stocks: [], follows: [], prefs: {}, ...snap.data() };
+      const today = new Date().toISOString().slice(0, 10);   // once a day: "opened the app", for the active-members count
+      if (this.profile.seen !== today) this.save({ seen: today }).catch(() => {});
+      return;
+    }
     const kept = readLocal();   // stocks picked in the example before signing in come along
     this.profile = { email: this.user.email, name: this.user.displayName || '', photo: this.user.photoURL || '',
-      stocks: kept, follows: [], prefs: { daily: 'every', weekly: true }, onboarded: kept.length > 0, created: new Date().toISOString() };
+      stocks: kept, follows: [], prefs: { daily: 'every', weekly: true }, onboarded: kept.length > 0, seen: new Date().toISOString().slice(0, 10), created: new Date().toISOString() };
     await setDoc(ref, this.profile);
     localStorage.removeItem('md.example');
   },
@@ -97,6 +102,7 @@ export const data = {
       stocks: (p.stocks || []).slice(0, 60).map(tidy), follows: [...new Set((p.follows || []).filter(f => typeof f === 'string' && f))].slice(0, 50).map(f => f.slice(0, 80)), prefs: { daily: p.prefs.daily || 'every', weekly: p.prefs.weekly !== false },
       onboarded: !!p.onboarded, created: p.created || new Date().toISOString(), updated: new Date().toISOString() };
     if (p.paper) clean.paper = p.paper;
+    if (p.seen) clean.seen = String(p.seen).slice(0, 10);
     await setDoc(doc(db, 'users', this.user.uid), clean);
     // ask the engine to start covering any stock it does not know yet
     const got = await this.cards(clean.stocks.map(s => s.t)).catch(() => ({}));
@@ -133,6 +139,16 @@ export const data = {
     }
     const trades = [...(P.trades || []), { t, side, sh, px, d: asOf || new Date().toISOString().slice(0, 10) }].slice(-200);
     await this.save({ paper: { ...P, cash: Math.round(cash * 100) / 100, positions, trades } });
+  },
+
+  // Not a member yet: ask for a place in the beta (once), and see whether you already have.
+  async waitlisted() {
+    try { const s = await getDoc(doc(db, 'waitlist', this.user.uid)); return s.exists() ? s.data() : null; } catch (e) { return null; }
+  },
+  async askToJoin(note) {
+    const body = { email: this.user.email, name: String(this.user.displayName || '').slice(0, 80), at: new Date().toISOString() };
+    if (note) body.note = String(note).slice(0, 300);
+    await setDoc(doc(db, 'waitlist', this.user.uid), body);
   },
 
   // A note from the feedback box: the engine emails it to the team.

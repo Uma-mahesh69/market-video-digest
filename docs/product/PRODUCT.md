@@ -1,7 +1,7 @@
 # Econova: what it is and why it should exist
 
 The product's heart on one page: what Econova is, for whom, why it matters, how it differs, and what it consists of.
-Written for the founders and mentors. Last revised 26 November 2026, during the private beta.
+Written for the founders and mentors. Last revised 30 November 2026, for release 1.0 of the private beta.
 
 ## In one sentence
 
@@ -84,21 +84,26 @@ exactly this for written research; nobody has done it for what is said on air.
 
 ## What it consists of (the product, by part)
 
-| Part | What the user gets | Status |
+| Part | What the user gets | Status (1.0) |
 |---|---|---|
-| **Reading engine** | New finance videos read daily; every call extracted with reason and moment | Built |
-| **Expert scorecards** | Every analyst's calls, hit rate, edge over the S&P 500, stars; follow an analyst | Built (follow: new) |
-| **Show scorecards** | Which channels' guests are right most often: which shows are worth your time | New |
-| **One view per stock** | Bullish / Split / Bearish, confidence, "In short", bulls and bears quoted, chart with each call | Built (wording: new) |
-| **Wall Street layer** | TipRanks consensus, price target, Smart Score, insider and hedge-fund scores | Built |
-| **My stocks** | Watchlist and holdings, portfolio health, big moves, "For you today", earnings dates | Built |
-| **Emails** | Daily brief after the close, weekly summary, only-when-it-changes option; calls from analysts you follow | Built (follows: new) |
-| **Econova's track record** | How the signal itself has done against the S&P 500: replayed over past months, and live | New |
-| **Before you decide** | Six questions an investor would ask, each answered from the stock's data: evidence, not advice | New |
-| **Practice portfolio** | $10,000 of pretend money at real prices, measured against the S&P 500 | New |
-| **What the money says** | Prediction-market odds (Kalshi) on the Fed, inflation, jobs and recession, next to the experts | New |
-| **Private beta** | Invitation-only access for 10 to 15 members; members' feedback straight to the team | Built (feedback: new) |
-| **Trust and compliance** | Describes what experts say, never "buy this"; no personal advice; data kept to the minimum | Wording: new |
+| **Reading engine** | New finance videos read daily; every call extracted with reason and moment | Live |
+| **Expert scorecards** | Every expert's calls, hit rate, edge over the S&P 500, stars, rank, coverage; follow an expert | Live |
+| **Show scorecards** | Which channels' guests are right most often | Live |
+| **One view per stock** | Bullish / Split / Bearish, confidence, "In short", bulls and bears quoted, chart with each call | Live |
+| **Who has been right about it** | Per stock: experts ranked by their record on that stock; top-rated view; mood by month | Live |
+| **Before you decide** | Six questions an investor would ask, each answered from the stock's data: evidence, not advice | 1.0 |
+| **Wall Street layer** | TipRanks consensus, price target, Smart Score, insider and hedge-fund scores | Live |
+| **My stocks** | Watchlist and holdings, portfolio health, big moves, "For you today", results dates, getting started | Live (checklist: 1.0) |
+| **Emails** | Daily brief after the close, weekly summary, only-when-it-changes; calls from experts you follow | Live |
+| **Econova's track record** | The signal's own record against the S&P 500: replayed, live, and what $10,000 would have become | Live ($10k: 1.0) |
+| **Practice portfolio** | $10,000 of pretend money at real prices, measured against the S&P 500 | 1.0 |
+| **What the money says** | Prediction-market odds (Kalshi) on the Fed, inflation, jobs and recession, next to the experts | 1.0 |
+| **For AI agents** | A read-only MCP server: a member's own trading agent (Robinhood, Public) reads Econova's evidence; the member decides | Team preview (1.0); hosted for members: next |
+| **Private beta** | Invitation-only; strangers can ask for an invitation; members' feedback straight to the team | Live (waitlist: 1.0) |
+| **Trust and compliance** | Describes what experts say, never "buy this"; no personal advice; data kept to the minimum | Live |
+
+Every part is described for members in [../guides/MEMBER_GUIDE.md](../guides/MEMBER_GUIDE.md) and the rules behind
+the numbers are in [../engineering/METHODOLOGY.md](../engineering/METHODOLOGY.md).
 
 ## How we keep it honest (and legal)
 
@@ -124,6 +129,8 @@ exactly this for written research; nobody has done it for what is said on air.
 - **Retention:** members still engaged after 4 weeks.
 - **Quality:** the signal's hit rate and its edge over the S&P 500 (on the Track record page); hours since the last
   update.
+- **Where to read them:** the status page (`#/status`) shows members, active today / this week / this month, how many
+  follow experts or practise, and invitation requests; the Track record page shows quality.
 
 ## Risks we are watching
 
@@ -137,7 +144,4 @@ exactly this for written research; nobody has done it for what is said on air.
 
 ## Roadmap
 
-- **Now (private beta):** the parts above; learn from 10 to 15 members through the feedback box.
-- **Next:** instant alerts; insider trades from SEC filings; more channels (including the bigger YouTube creators);
-  Indian stocks and Indian finance channels.
-- **Later:** Pro plan; creator verified-record pages; the data API.
+See [ROADMAP.md](ROADMAP.md).
