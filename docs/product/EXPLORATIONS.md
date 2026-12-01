@@ -10,7 +10,7 @@ to an investor, without turning it into something we are not allowed or not able
 | First-principles framework ("what if I have $10k?") | **Yes, as evidence, never as advice** | "Before you decide" on every stock page; five principles on the practice page |
 | Historical data and backtesting | **Yes** | Track record replay, plus "What $10,000 would have become" |
 | Paper trading | **Yes** | Practice portfolio: $10,000 of pretend money at real prices |
-| E2E and platform testing | **Yes** | Automated suites, plus the manual plan in [TEST_PLAN.md](TEST_PLAN.md) for Anil and Uma |
+| E2E and platform testing | **Yes** | Automated suites, plus the manual plan in [TESTING.md](../engineering/TESTING.md) for Anil and Uma |
 
 ## 1. Trading APIs: Public.com and Robinhood
 
@@ -99,9 +99,32 @@ given. It also teaches the habits in the principles card, and it is a reason to 
 
 ## 6. E2E and platform testing
 
-Already automated: 188 unit tests and an 82-check browser test that runs the whole product (sign-in, every page,
+Already automated: 195+ unit tests and an 84-check browser test that runs the whole product (sign-in, every page,
 the practice portfolio, the security rules, a phone screen) against a local copy of Firebase. A smoke test checks
-the live site. The manual part for Anil and Uma, on real phones and browsers, is in [TEST_PLAN.md](TEST_PLAN.md).
+the live site. The manual part for Anil and Uma, on real phones and browsers, is in [../engineering/TESTING.md](../engineering/TESTING.md).
+
+## 7. Agentic brokerages: Robinhood Agents and Public
+
+Anil's follow-up (30 November): both companies now let a person build or connect an **AI trading agent** to their
+own account.
+
+| | Robinhood | Public.com |
+|---|---|---|
+| Offer | **Robinhood Agents**: build an agent in the app; **MCP Trading**: connect a third-party agent to a dedicated account | Hosted **MCP server** (`mcp.public.com/mcp`) for Claude, ChatGPT, Perplexity, Gemini and others; free trading API, Python SDK, CLI |
+| The agent can | Scan the market, review the portfolio, build watchlists, trade (options, crypto) | Market data, portfolio, orders in stocks, ETFs, options, crypto, bonds, event contracts |
+| Safeguards | Dedicated account; **trade approvals on by default** | Dedicated accounts; preflight cost check; no platform-enforced confirmation |
+| Who | US customers, in the app | US markets; "for your own personal, non-commercial use" |
+
+**How Econova uses them: as the evidence layer, not the trader.** We built a read-only **Econova MCP server**
+(`cloud/agent`, [AGENT_SERVER.md](../engineering/AGENT_SERVER.md)). A member connects it to the same AI agent that is
+connected to their brokerage. The agent reads who has been right, where the experts stand and how our signal has
+done; the member decides; the brokerage executes with its own approvals. Econova never holds brokerage keys and never
+places an order, so it stays clear of broker and adviser rules and of the brokers' personal-use terms.
+
+**Next:** host it for members (Google sign-in, members only), list it in Claude's and ChatGPT's connector
+directories, and ask Robinhood how to become one of its "Agent Apps" (data providers for agents). Team members can
+also connect Claude to their own Public account to trade Econova's signal with small amounts of their own money, as a
+real-money check on the backtest.
 
 ## Sources
 
@@ -110,3 +133,5 @@ the live site. The manual part for Anil and Uma, on real phones and browsers, is
 - Robinhood crypto API: https://docs.robinhood.com/crypto/trading
 - Kalshi market data, no key needed: https://docs.kalshi.com/getting_started/quick_start_market_data
 - Polymarket market data: https://docs.polymarket.com/market-data/overview
+- Robinhood Agents: https://robinhood.com/us/en/agents/robinhood-agents/
+- Public MCP trading: https://public.com/mcp-trading, API FAQ: https://public.com/api/docs/faq

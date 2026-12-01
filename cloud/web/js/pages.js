@@ -349,6 +349,9 @@ const FAQ = [
   ['How fresh is it?', 'Videos are read through the day. Prices are daily closing prices. Wall Street\u2019s ratings are refreshed every few days, the stocks in people\u2019s lists first. The side menu shows when the last update ran.'],
   ['Why does my stock say "Fetching\u2026" or show a dash?', 'A stock nobody followed before is picked up within the hour. A dash under Experts means no analyst has made a call on it lately and there is no Wall Street rating yet; smaller and non-US companies are covered less.'],
   ['Is this financial advice?', 'No. It describes what market experts said and how they have done, for everyone alike. It never tells you to buy or sell. Analysts are often wrong, and the reading of videos is automatic and can mishear. Use it to decide what to look at, then make your own decision or talk to a licensed adviser.'],
+  ['What is the practice portfolio?', 'Pretend money ($10,000) to try your ideas at real prices before you risk your own. Nothing real is bought or sold. It shows how your picks do against simply holding the S&P 500.'],
+  ['What is "What the money says"?', 'Odds from prediction markets (Kalshi, a US exchange regulated by the CFTC), where people bet real money on events like the Fed\u2019s next decision. A second opinion next to the experts on TV; it can be wrong too.'],
+  ['Can my AI assistant use Econova?', 'Soon. We are building a connection so that an assistant like Claude or ChatGPT can read Econova\u2019s evidence when you ask it about your stocks. It only reads; it never trades.'],
   ['What do you know about me?', 'Your Google name and email, your list, and the shares and prices you choose to type. Nothing else, and it is never sold. You can download or delete it under Account.'],
 ];
 export function help(root) {
@@ -371,7 +374,10 @@ export async function status(root) {
     tile('Videos read today', s.videos_today, `${s.videos_kept} kept from the last four months`), tile('Stocks covered', s.stocks, `prices as of ${day(s.prices_as_of)}`),
     tile('TipRanks calls left', tr.remaining == null ? '—' : tr.remaining, tr.limit ? `of ${tr.limit} this month · ${tr.today || 0} used today` : 'No key, or not read yet')),
     el('.card', { style: { marginTop: '14px' } }, el('h2', { text: 'Problems in the last run' }), s.errors && s.errors.length ? el('.list', {}, s.errors.map(e => el('div', {}, el('span.body', { text: e })))) : el('p.small', { text: 'None.' })),
-    el('p.small', { style: { marginTop: '10px' }, text: `${s.users} account${s.users === 1 ? '' : 's'}.` }));
+    el('.grid.g4', { style: { marginTop: '14px' } }, tile('Members', s.users, 'with an account'),
+      tile('Active this week', s.active ? s.active.week : '—', s.active ? `${s.active.today} today · ${s.active.month} this month` : 'Counted from the next run'),
+      tile('Using the features', s.following == null ? '—' : `${s.following} follow`, s.practising == null ? '' : `${s.practising} practising`),
+      tile('Asking to join', s.waitlist == null ? '—' : s.waitlist, 'requests for an invitation')));
 }
 
 // ---------------------------------------------------------------- account
@@ -570,11 +576,12 @@ export async function practice(root, refresh) {
       el('td.c', {}, el('button.btn.sm', { onclick: () => sellModal(x, refresh) }, 'Sell'))));
   }
   const biggest = priced.length ? Math.max(...priced.map(x => x.value)) / total * 100 : 0;
-  hold.replaceChildren(
+  hold.replaceChildren(...[
     el('.grid.g4', {}, tile('Portfolio value', money0(total), `${money0(P.cash)} in cash`),
       tile('Your result', pct(gain), `since ${day(P.start)}`, tone(gain)),
       tile('The S&P 500 over the same days', market == null ? '—' : pct(market), 'the yardstick', tone(market)),
-      tile('You vs the market', market == null ? '—' : `${gain - market > 0 ? '+' : ''}${(gain - market).toFixed(1)} pts`, gain - market >= 0 ? 'ahead of the S&P 500' : 'behind the S&P 500', market == null ? '' : tone(gain - market))),
+      (() => { const d = market == null ? null : Math.round((gain - market) * 10) / 10;
+        return tile('You vs the market', d == null ? '—' : `${d > 0 ? '+' : ''}${(d === 0 ? 0 : d).toFixed(1)} pts`, d == null ? '' : d > 0 ? 'ahead of the S&P 500' : d < 0 ? 'behind the S&P 500' : 'level with the S&P 500', d == null ? '' : tone(d)); })()),
     biggest > 25 ? el('.banner', { style: { marginTop: '14px' } }, `One stock is ${Math.round(biggest)}% of this portfolio. Many investors keep any one stock much smaller, so a single bad day cannot do much harm.`) : null,
     el('.cols', { style: { marginTop: '14px' } }, el('.stack', {}, tradeCard,
       el('.card.flush', {}, el('h2', { style: { padding: '16px 20px 0' }, text: 'Holdings' }), priced.length ? el('.scroll', {}, el('table', {}, el('thead', {}, el('tr', {},
@@ -585,7 +592,7 @@ export async function practice(root, refresh) {
         el('span.body.small', { text: `${num(tr.sh, 3)} shares at ${money0(tr.px)}` }))))) : null),
       el('.stack', {}, principles, el('.card', {}, el('h2', { text: 'Start again' }), el('p.small', { style: { marginBottom: '10px' }, text: 'Sell everything and go back to $10,000 of pretend cash.' }),
         el('button.btn.danger', { onclick: () => modal('Start the practice portfolio again?', el('p', { style: { marginTop: '8px' }, text: 'Your pretend holdings and trades are cleared. Your real list of stocks is not touched.' }),
-          done => [el('button.btn', { onclick: done }, 'Keep it'), el('button.btn.danger', { onclick: async () => { await data.paperStart(sp); done(); toast('Back to $10,000'); refresh(); } }, 'Start again')]) }, 'Start again')))));
+          done => [el('button.btn', { onclick: done }, 'Keep it'), el('button.btn.danger', { onclick: async () => { await data.paperStart(sp); done(); toast('Back to $10,000'); refresh(); } }, 'Start again')]) }, 'Start again'))))].filter(Boolean));
 }
 function sellModal(x, refresh) {
   const shares = el('input.input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: String(Math.round(x.sh * 1e4) / 1e4) });

@@ -25,8 +25,9 @@ export function svg(tag, attrs, ...kids) {
 }
 
 // ---------------------------------------------------------------- formats
-export const pct = (x, digits = 1) => x == null || isNaN(x) ? '—' : `${x > 0 ? '+' : ''}${Number(x).toFixed(Math.abs(x) >= 100 ? 0 : digits)}%`;
-export const tone = x => x == null ? 'mut' : x > 0 ? 'up' : x < 0 ? 'down' : 'mut';
+// rounding dust (-0.0003%) shows as a plain 0.0%, neither green nor red
+export const pct = (x, digits = 1) => { if (x == null || isNaN(x)) return '—'; const d = Math.abs(x) >= 100 ? 0 : digits, r = Number(Number(x).toFixed(d)); return `${r > 0 ? '+' : ''}${(r === 0 ? 0 : r).toFixed(d)}%`; };
+export const tone = x => x == null || isNaN(x) || Math.abs(x) < 0.05 ? 'mut' : x > 0 ? 'up' : 'down';
 export function money(x, cur = 'USD', compact = false) {
   if (x == null || isNaN(x)) return '—';
   const opts = cur && cur.length === 3 ? { style: 'currency', currency: cur } : {};
@@ -43,7 +44,7 @@ export function ago(iso) {
   return m < 2 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 }
 export const safeUrl = u => (typeof u === 'string' && /^https:\/\//i.test(u) ? u : null);   // links from data: https only
-// The experts' view, in words that describe them rather than tell anyone what to do (see docs/PRODUCT.md).
+// The experts' view, in words that describe them rather than tell anyone what to do (see docs/product/PRODUCT.md).
 export const SIGNAL = { yes: 'Bullish', no: 'Bearish', wait: 'Split', none: '—' };
 export const SIGNAL_SAYS = { yes: 'Experts clearly favour it', no: 'Experts are clearly against it', wait: 'Experts are split', none: 'No expert views yet' };
 // The sentence under a signal, as strong as the confidence behind it: "clearly" only when it is.

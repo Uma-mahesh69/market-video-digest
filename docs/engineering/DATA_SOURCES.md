@@ -1,0 +1,17 @@
+# Data sources and their terms
+
+Every outside source Econova uses, what for, how often, and what must change before charging money.
+
+| Source | What we take | How | How often | Today | Before charging money |
+|---|---|---|---|---|---|
+| **YouTube** (6 finance channels, `cloud/sources.json`) | New videos on each channel | Public uploads feed (RSS) | Hourly | Free | Check YouTube's and each channel's terms for commercial summarising; we keep short notes and link to the moment |
+| **Google Gemini** | Reads each video once: calls, speakers, reasons, moments | Gemini API (`GEMINI_API_KEY`) | Once per video | Free tier | Paid key (the free tier may use inputs to improve Google's products; low daily limits) |
+| **Yahoo Finance**, Stooq fallback | Daily closes, a year per stock | Public chart endpoints | Until the day's close is in, at most every 2 hours | No contract | A licensed price feed with display rights (Polygon, Twelve Data, Finnhub, EODHD); one function in `app/prices.py` |
+| **TipRanks** | Consensus, price target, Smart Score, sentiment, insider and hedge-fund scores, results date | TipRanks MCP (`TIPRANKS_API_KEY`) | A few batches a weekday, within 50 calls a month | Free developer key | A commercial licence to show their data to customers |
+| **Kalshi** | Odds: Fed decision, CPI, jobs, recession | Public market-data API, no key | Once a day | Free | Check Kalshi's terms for commercial display |
+| **Nasdaq Trader** | The US symbol list for search | Public symbol files (FTP mirrors) | When `make_symbols.py` is run | Free | Fine |
+| **Google Finance** | Nothing read; a link from each stock page | Link only | — | — | — |
+
+Looked at and **not used**: S&P 500 MCP servers (no data of their own; licence and security problems), Robinhood and
+Public trading APIs (personal use only; would make us a broker), Polymarket (crypto-settled; Kalshi covers what moves
+stocks). Details: [../product/EXPLORATIONS.md](../product/EXPLORATIONS.md).

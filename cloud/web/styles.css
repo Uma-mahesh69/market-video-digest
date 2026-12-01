@@ -246,6 +246,10 @@ tr.link{cursor:pointer}tr.link:hover td{background:var(--hover)}
 .paper-buy{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;gap:8px;align-items:center}.paper-buy .search{position:relative}
 .practice-cta h2 svg,.odds h2 svg{width:18px;height:18px;margin-right:6px;vertical-align:-3px}
 @media (max-width:640px){.paper-buy{grid-template-columns:1fr}}
+.start .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 18px}
+.start .step{display:flex;align-items:center;gap:10px;color:inherit;font-weight:600;font-size:14px;padding:4px 0;cursor:default}
+a.step,.start .step[onclick]{cursor:pointer}.start .step.ok{color:var(--muted);text-decoration:line-through}.start{margin-bottom:14px}
+.ask{margin-top:16px}.ask .input{flex:1;min-width:220px}
 textarea.input{resize:vertical;min-height:110px}
 .opt{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
 .opt:hover{background:var(--hover)}.opt:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}

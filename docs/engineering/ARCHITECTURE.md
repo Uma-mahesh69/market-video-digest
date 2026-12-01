@@ -1,0 +1,139 @@
+# Architecture
+
+How Econova is built, for an engineer joining the team. Diagrams are Mermaid (GitHub draws them).
+
+## In one paragraph
+
+A **static web app** (Firebase Hosting) talks straight to **Firestore**, guarded by **security rules**. All the heavy
+work is done by one shared **engine**, a Python program that GitHub Actions runs every hour: it reads new finance
+videos once for everyone (Gemini), fetches prices and Wall Street ratings, scores every expert call, and writes one
+small "card" per stock plus a few market pages. Members' own data (their list, follows, practice portfolio) lives in
+their own user document, and their portfolio maths happens in their browser. There is no application server: the
+cost grows with the number of channels read, not the number of members.
+
+## The system
+
+```mermaid
+flowchart LR
+  subgraph Sources
+    YT[YouTube channels<br/>uploads feeds]
+    YF[Yahoo Finance / Stooq<br/>daily closes]
+    TR[TipRanks MCP<br/>ratings, targets]
+    KA[Kalshi<br/>prediction-market odds]
+  end
+  subgraph Engine["Engine (GitHub Actions, hourly)"]
+    V[videos.py<br/>Gemini reads each video once]
+    P[prices.py]
+    S[street.py]
+    C[cards.py + insights.py<br/>signal, records, story]
+    R[record.py<br/>track record, backtest]
+    O[odds.py]
+    M[mail.py<br/>emails, feedback, waitlist]
+    A[access.py<br/>members list]
+  end
+  subgraph Firebase
+    FS[(Firestore)]
+    AU[Auth<br/>Google sign-in]
+    HO[Hosting<br/>static web app]
+  end
+  SEC[[GitHub secrets<br/>BETA_MEMBERS, keys]]
+  YT --> V --> C
+  YF --> P --> C
+  TR --> S --> C
+  C --> R
+  KA --> O
+  SEC --> A
+  C & R & O & A --> FS
+  FS --> M --> MAIL[Members' inboxes<br/>team inbox]
+  HO --> B[Member's browser]
+  AU --> B
+  B <--> FS
+  AG[AI agents<br/>cloud/agent MCP server] -. read only .-> FS
+```
+
+## One engine run
+
+Every hour at :07. Each step does only what is new; a step that fails is logged and the rest still runs.
+
+```mermaid
+flowchart TD
+  start([GitHub Actions: hourly, or Run workflow]) --> notes[Load notes cache<br/>.engine-cache, else Firestore]
+  notes --> vids{New videos on the channels?}
+  vids -- yes --> gem[Gemini reads each once<br/>calls: who, stock, view, reason, moment] --> save[Save notes]
+  vids -- no --> mem
+  save --> mem[Sync members list<br/>from BETA_MEMBERS secret]
+  mem --> users[Once a day: read users<br/>members only; activity counts]
+  users --> uni[The universe: members' stocks, requests,<br/>base list, packs, stocks called in videos]
+  uni --> px[Prices: latest close per stock]
+  px --> tr[TipRanks: a few batches a weekday<br/>within 50 calls a month]
+  tr --> build[Build: a card per stock, market pages,<br/>analysts, record, public demo]
+  build --> write[Write only what changed]
+  write --> mail{Email hour, 02:00 UTC?}
+  mail -- yes --> send[Daily brief; weekly on Saturday]
+  mail -- no --> odds
+  send --> odds[Once a day: Kalshi odds]
+  odds --> fb[Forward feedback and invitation requests]
+  fb --> status[Write status: last run, errors, members active]
+```
+
+## What a member does
+
+```mermaid
+flowchart TD
+  visit([Opens econova-digest.web.app]) --> land[Front page]
+  land --> signin[Sign in with Google]
+  signin --> member{On the members list?}
+  member -- no --> invite[Invitation-only page] --> ask[Ask for an invitation] --> waitlist[(waitlist)]
+  member -- yes --> first{First visit?}
+  first -- yes --> welcome[Pick stocks: starter packs, search, paste a watchlist]
+  first -- no --> home
+  welcome --> home[Home: big moves, getting started,<br/>for you today, portfolio health, my stocks]
+  home --> stock[Stock page: In short, Before you decide,<br/>chart with calls, experts, Wall Street, bulls and bears]
+  home --> experts[Experts: rankings, shows, follow]
+  home --> record[Track record: replay, $10,000, live]
+  home --> practice[Practice portfolio: $10,000 pretend]
+  home --> account[Account: emails, data, feedback]
+  stock --> practice
+```
+
+## Code map
+
+| Path | What it is |
+|---|---|
+| `cloud/web/` | The web app: `index.html`, `styles.css`, `js/app.js` (front page, frame, Home, stock page), `js/pages.js` (every other page), `js/data.js` (sign-in, Firestore, the practice portfolio), `js/ui.js` (formatting, icons, charts). No build step. |
+| `cloud/engine/` | The engine: `run.py` (the order above), `videos.py`, `cards.py`, `record.py`, `odds.py`, `street.py`, `mail.py`, `access.py`, `store.py` (Firestore or memory). |
+| `cloud/agent/` | The read-only MCP server for AI agents ([AGENT_SERVER.md](AGENT_SERVER.md)). |
+| `cloud/firestore.rules` | Who may read and write what ([SECURITY_PRIVACY.md](SECURITY_PRIVACY.md)). |
+| `cloud/sources.json` | Channels, named analysts, limits, email hours, base tickers, starter packs. |
+| `cloud/tools/` | `demo_data.py` (invented data for tests), `make_symbols.py` (the search list), `check.py` (connection check). |
+| `cloud/tests/` | `e2e.cjs` (the whole product in a browser, against emulators), `live.cjs` (the live site). |
+| `app/` | Shared modules the engine imports: `insights.py` (scoring, the signal), `prices.py`, `tipranks.py`, `digest.py` (Gemini). The rest of `app/` is the retired desktop version. |
+| `tests/` | Unit tests (`python -m pytest tests`). |
+| `.github/workflows/` | `engine.yml` (hourly), `deploy.yml` (site and rules on merge to master), `tests.yml`, `check.yml`. |
+
+## Data model (Firestore)
+
+| Collection | One document per | Written by | Read by |
+|---|---|---|---|
+| `stocks/{ticker}` | stock: the card (signal, confidence, story, calls, experts, Wall Street, history) | engine | members |
+| `charts/{ticker}` | stock: a year of closes | engine | members |
+| `market/{name}` | page: `overview`, `analysts`, `calendar`, `videos`, `meta`, `record`, `odds`, `status` | engine | members |
+| `public/demo` | the example (unused while the beta is closed) | engine | members |
+| `members/{email}` | invited address | engine (from `BETA_MEMBERS`) | that address only |
+| `users/{uid}` | member: `stocks`, `follows`, `paper`, `prefs`, `seen`, ... | that member | that member, engine |
+| `requests/{ticker}` | "please cover this stock" | members | engine |
+| `waitlist/{uid}` | invitation request | the person asking | that person, engine |
+| `feedback/{id}` | a note from the feedback box | members | engine only |
+| `videos/{id}` | Gemini's notes on one video | engine | engine only |
+| `mail/{uid}`, `engine/state` | what was emailed; the engine's own state | engine | engine only |
+
+## Design choices
+
+- **No server.** Static hosting + Firestore rules + a scheduled job. Nothing to keep running, nothing to scale.
+- **Read once, serve everyone.** Each video costs one Gemini read, whatever the number of members.
+- **Write only what changed.** Cards carry a fingerprint; an unchanged card is not written, so most runs write little.
+- **Members' money never leaves the browser.** Shares and costs are in the member's own document; value, weights
+  and gains are worked out on screen. The engine never needs them.
+- **Describe, never advise.** The signal says where experts stand (Bullish / Split / Bearish), not what to do.
+- **Scored by one rule.** Every call, every expert, every show and Econova's own signal are scored the same way
+  ([METHODOLOGY.md](METHODOLOGY.md)).

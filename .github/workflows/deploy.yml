@@ -22,7 +22,7 @@ jobs:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           if [ -z "$SA" ]; then
-            echo "::notice::Not set up yet: add the secret FIREBASE_SERVICE_ACCOUNT (docs/DEPLOY.md, step 2). Nothing was run."
+            echo "::notice::Not set up yet: add the secret FIREBASE_SERVICE_ACCOUNT (docs/operations/DEPLOY.md, step 2). Nothing was run."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"

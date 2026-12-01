@@ -23,9 +23,10 @@ async function landing() {
     peek.classList.add('members');
     peek.replaceChildren(el('.bar-t', {}, el('i'), el('i'), el('i'), el('span', { text: 'What members see' })),
       el('.member-list', {}, item('users', 'Every expert’s record: how often their calls on TV and YouTube beat the market'), item('check', 'Where the experts worth listening to stand on each of your stocks'),
-        item('trophy', 'Econova’s own track record, misses included'), item('info', '“In short”: what happened to each stock, in plain words'), item('mail', 'A short email after the market closes, with calls from the experts you follow')));
+        item('trophy', 'Econova’s own track record, misses included'), item('info', '“Before you decide”: the evidence on each stock, question by question'),
+        item('wallet', 'A practice portfolio: $10,000 of pretend money at real prices'), item('mail', 'A short email after the market closes, with calls from the experts you follow')));
   }
-  const cta = PRIVATE_BETA ? [google('Member sign in')] : [google('Continue with Google'), example];
+  const cta = PRIVATE_BETA ? [google('Member sign in'), el('button.btn.lg', { onclick: signIn }, 'Request an invitation')] : [google('Continue with Google'), example];
   app.replaceChildren(el('.land', {},
     el('header', {}, el('a.logo', { href: '#/' }, logoMark(), el('span', { text: 'Econova' })), el('span.sp'),
       el('a.hide-m', { href: '#how', class: 'navlink', onclick: e => { e.preventDefault(); document.getElementById('how').scrollIntoView({ behavior: 'smooth' }); } }, 'How it works'),
@@ -35,7 +36,7 @@ async function landing() {
         el('h1', {}, 'Finance TV is full of stock calls. ', el('em', { text: 'We keep score.' })),
         el('p.lede', { text: 'Econova watches the finance shows on TV and YouTube every day, checks every stock call against the market, and tells you where the experts with real track records stand on the stocks you own.' }),
         el('.cta', {}, ...cta),
-        el('p.fine', {}, PRIVATE_BETA ? 'Invited members only: sign in with the Google account your invitation went to. By continuing you agree to the '
+        el('p.fine', {}, PRIVATE_BETA ? 'Invited members sign in with the Google account their invitation went to. No invitation yet? Sign in with Google and ask for one. By continuing you agree to the '
           : 'No card · Nothing to install · Ready in 30 seconds. By continuing you agree to the ', el('a', { href: '/terms.html', text: 'terms' }), ' and the ', el('a', { href: '/privacy.html', text: 'privacy policy' }), '.'),
         proof),
       peek),
@@ -76,10 +77,20 @@ async function landing() {
 function notInvited() {
   document.title = 'Private beta · Econova';
   const again = async () => { await data.signOut(); signIn(); };
+  const ask = el('.ask', {}, skeleton(40));
+  const drawAsk = async () => {
+    const got = await data.waitlisted();
+    if (got) { ask.replaceChildren(el('.banner', {}, icon('check'), ` You asked for a place on ${day(got.at.slice(0, 10))}. We will email ${got.email} when there is one.`)); return; }
+    const note = el('input.input', { placeholder: 'Optional: what would you use Econova for?', maxlength: 300 });
+    const btn = el('button.btn.primary', { onclick: async () => { btn.disabled = true; try { await data.askToJoin(note.value.trim()); toast('Thanks! Your request is with the team.'); drawAsk(); } catch (e) { btn.disabled = false; toast(friendly(e)); } } }, 'Ask for an invitation');
+    ask.replaceChildren(el('.row', { style: { flexWrap: 'wrap', gap: '8px' } }, note, btn));
+  };
+  drawAsk();
   app.replaceChildren(el('.center', {}, el('.card.invite', {}, el('a.logo', { href: '#/' }, logoMark(), el('span', { text: 'Econova' })),
     el('h1', { text: 'Econova is invitation-only for now' }),
     el('p', {}, 'You are signed in as ', el('b', { text: data.user.email || 'this account' }), ', which is not on the members list.'),
-    el('p.small', { text: 'If you were invited, sign in with the Google account the invitation was sent to. Otherwise, ask the person who told you about Econova for a place in the beta.' }),
+    el('p.small', { text: 'If you were invited, sign in with the Google account the invitation was sent to. Otherwise, ask for a place: the team reads every request.' }),
+    ask,
     el('.row', { style: { marginTop: '18px', flexWrap: 'wrap' } }, el('button.btn.primary', { onclick: again }, 'Use another Google account'), el('button.btn', { onclick: () => data.signOut() }, icon('out'), 'Sign out')))));
 }
 
@@ -99,6 +110,10 @@ function showWorking(box, cards) {
         el('p.small', { text: 'Each quote links to the moment it was said. Sign in for every call, the price chart and the analysts’ records.' }))));
   box.hidden = false;
 }
+
+// per-device conveniences only (a dismissed card, a page seen); never anything that must be kept
+const localGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const localSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private window */ } };
 
 // ---------------------------------------------------------------- the frame
 let fresh = null;
@@ -170,9 +185,19 @@ async function home(root) {
     el('.card.tile', {}, el('.k', { text: 'The experts on your stocks' }),
       el('.counts', {}, el('div', {}, el('b.up', { text: pf.counts.yes }), el('span.up', { text: 'Bullish' })), el('div', {}, el('b', { text: pf.counts.wait }), el('span.mut', { text: 'Split' })), el('div', {}, el('b.down', { text: pf.counts.no }), el('span.down', { text: 'Bearish' }))),
       meter([[pf.counts.yes, 'var(--green)'], [pf.counts.wait, 'var(--grey)'], [pf.counts.no, 'var(--red)']])),
-    tile('Analyst mood on your stocks', bull + bear ? Math.round(100 * bull / (bull + bear)) + '% bullish' : '—', bull + bear ? `${bull} bullish, ${bear} bearish calls in 30 days` : 'No calls on your stocks yet', bull + bear ? (bull >= bear ? 'up' : 'down') : ''),
+    tile('Expert mood on your stocks', bull + bear ? Math.round(100 * bull / (bull + bear)) + '% bullish' : '—', bull + bear ? `${bull} bullish, ${bear} bearish calls in 30 days` : 'No calls on your stocks yet', bull + bear ? (bull >= bear ? 'up' : 'down') : ''),
     tile('Next earnings', next ? next.ticker : '—', next ? `${day((next.street || {}).next_earnings)} · ${next.days_to_earnings === 0 ? 'today' : next.days_to_earnings === 1 ? 'tomorrow' : `in ${next.days_to_earnings} days`}` : 'None known for your stocks'));
 
+  // getting started: the few things that make Econova useful, until they are done (or put away)
+  const steps = [['Add your stocks', p.stocks.length > 0, null], ['Add the shares you own', p.stocks.some(s => s.shares), () => holdingModal(rows[0], render)],
+    ['Follow an expert with a good record', (p.follows || []).length > 0, '#/analysts'], ['Try the practice portfolio', !!p.paper, '#/practice'],
+    ['See how Econova’s own signal has done', localGet('ec.seen.record') === '1', '#/record'], ['Choose your emails', localGet('ec.seen.account') === '1', '#/account']];
+  const done = steps.filter(s => s[1]).length;
+  const startCard = !data.example && done < steps.length && localGet('ec.start.hidden') !== '1' ? el('.card.start', {}, el('h2', {}, `Getting started · ${done} of ${steps.length}`, el('span.sp'),
+      el('button.icon-btn', { 'aria-label': 'Hide getting started', title: 'Hide', onclick: e => { localSet('ec.start.hidden', '1'); e.currentTarget.closest('.card').remove(); } }, icon('x'))),
+    el('div', { style: { margin: '6px 0 12px' } }, meter([[done, 'var(--brand)'], [steps.length - done, 'var(--line-2)']])),
+    el('.steps', {}, steps.map(([label, ok, go_]) => el(typeof go_ === 'string' && !ok ? 'a' : 'div', { class: 'step' + (ok ? ' ok' : ''), href: typeof go_ === 'string' && !ok ? go_ : null,
+      onclick: typeof go_ === 'function' && !ok ? go_ : null }, el('span.dot.' + (ok ? 'good' : 'info'), {}, icon(ok ? 'check' : 'right')), el('span', { text: label }))))) : null;
   const todo = forYou(rows);
   const todoCard = el('.card', {}, el('h2', { text: 'For you today' }), todo.length ? el('.todo', {}, todo.map(t => el('a', { href: '#/s/' + encodeURIComponent(t.ticker) },
     el('span.dot.' + t.tone, {}, icon(t.icon)), el('span.tx', {}, el('b', { text: t.ticker + ' ' }), t.text), el('span.go', {}, icon('right')))))
@@ -250,7 +275,7 @@ async function home(root) {
     el('span.tx', {}, el('b', { text: `${r.ticker} ${r.change_pct_day > 0 ? 'rose' : 'fell'} ${Math.abs(r.change_pct_day).toFixed(1)}%${onDay(r)}` }),
       el('span.small', { text: r.signal === 'none' ? ' · no expert view yet' : ` · the experts are ${SIGNAL[r.signal].toLowerCase()}` })),
     el('span.go', {}, 'What the experts say', icon('right'))))) : null;
-  hold.replaceChildren(...[moverBox].filter(Boolean), tiles, el('.cols', {}, healthCard ? el('.stack', {}, todoCard, healthCard) : todoCard, side), tableCard,
+  hold.replaceChildren(...[moverBox, startCard].filter(Boolean), tiles, el('.cols', {}, healthCard ? el('.stack', {}, todoCard, healthCard) : todoCard, side), tableCard,
     el('p.small', { class: 'f4', text: 'Econova describes what market experts said and how they have done; it is not personal financial advice, and experts are often wrong.' }));
   if (!side.children.length) hold.querySelector('.cols').style.gridTemplateColumns = '1fr';
 }
@@ -454,13 +479,13 @@ export function render() {
   document.title = `${titles[name] || arg || 'Econova'} · Econova`;
   const run = fn => Promise.resolve(fn()).catch(e => { console.error(e); page.append(el('.card.empty', {}, el('h3', { text: 'This page could not load' }), friendly(e), el('div', {}, el('button.btn', { onclick: render }, 'Try again')))); });
   if (name === 's') run(() => stock(page, arg));
-  else if (name === 'account') run(() => account(page, render));
+  else if (name === 'account') { localSet('ec.seen.account', '1'); run(() => account(page, render)); }
   else if (name === 'help' && data.example) run(() => help(page));
   else if (data.example && name) gate(page, { ideas: 'ideas beyond this list', analysts: 'the experts and their records', a: 'this analyst', record: 'Econova’s track record', practice: 'the practice portfolio', calendar: 'the calendar' }[name] || 'this page');
   else if (name === 'ideas') run(() => ideas(page, render));
   else if (name === 'analysts') run(() => analysts(page));
   else if (name === 'a') run(() => analyst(page, arg));
-  else if (name === 'record') run(() => record(page));
+  else if (name === 'record') { localSet('ec.seen.record', '1'); run(() => record(page)); }
   else if (name === 'practice') run(() => practice(page, render));
   else if (name === 'calendar') run(() => calendar(page));
   else if (name === 'status') run(() => status(page));

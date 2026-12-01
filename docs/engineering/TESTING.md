@@ -7,8 +7,8 @@ check: real devices, real Google accounts, real emails, and whether it makes sen
 
 | What | How | Must be |
 |---|---|---|
-| Unit tests | `python -m pytest -q tests` | all pass (188) |
-| Whole product in a browser | start the emulators, load demo data, `node cloud/tests/e2e.cjs` (see cloud/README.md) | 82 of 82 |
+| Unit tests | `python -m pytest -q tests` | all pass (200+) |
+| Whole product in a browser | start the emulators, load demo data, `node cloud/tests/e2e.cjs` (see cloud/README.md) | 84 of 84 |
 | The live site | `node cloud/tests/live.cjs` | all pass |
 
 ## Platforms (manual)

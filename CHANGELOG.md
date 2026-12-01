@@ -1,10 +1,31 @@
 # Changes
 
-Installed copies update themselves: Market Digest shows **Update now** on its Home page when a new version is out.
+What changed in Econova, newest first. (Entries before 26 November are about the earlier desktop version, Market Digest.)
+
+## Econova 1.0: ready for members (30 Nov 2026)
+
+The first complete release of the private beta, organised as a product.
+
+- **For AI agents**: a read-only MCP server (`python -m cloud.agent`) with nine tools: a stock's evidence, a
+  portfolio review, experts, ideas, the track record, odds. A member's own trading agent (Robinhood Agents, Public's
+  MCP) can read Econova; the member decides; Econova never trades. Team preview now; hosted for members next.
+- **Ask for an invitation**: strangers who sign in can ask for a place in the beta (once, in their own name). The
+  engine emails new requests to the team; the front page says how.
+- **Getting started**: a six-step checklist on Home for new members (stocks, shares, follow an expert, practice,
+  track record, emails).
+- **Knowing whether it works**: the status page now shows members active today, this week and this month, how many
+  follow experts or practise, and invitation requests.
+- Fixes: the practice page showed the word "null"; rounding dust showed as a red "-0.0%"; "Analyst mood" is now
+  "Expert mood" like everywhere else.
+- **Documentation, reorganised** ([docs/README.md](docs/README.md)): product (strategy, roadmap, explorations, launch
+  readiness), guides (members, admin, AI agents), engineering (architecture with diagrams, methodology, agent server,
+  data sources, security and privacy, testing), operations (deploy, runbook). The desktop version's docs moved to
+  `docs/legacy/`. New screenshots.
+- Tests: 195 unit tests (the agent server included); the browser test (84 checks).
 
 ## Econova: the mentor's list (27 Nov 2026)
 
-What we found for each item is in [docs/EXPLORATIONS.md](docs/EXPLORATIONS.md).
+What we found for each item is in [docs/product/EXPLORATIONS.md](docs/product/EXPLORATIONS.md).
 
 - **Before you decide** (stock page): six questions an investor would ask, each answered from the stock's own data:
   what the experts say, whether they have been right about it, whether Wall Street agrees, how the price has moved,
@@ -17,12 +38,12 @@ What we found for each item is in [docs/EXPLORATIONS.md](docs/EXPLORATIONS.md).
   inflation, jobs and a recession, read once a day. Home and Calendar.
 - Trading APIs were looked at and left out for now: Robinhood has no official stock API, Public.com's is for
   personal use only, and placing trades would need a broker's licence.
-- A manual test plan for real devices: [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
+- A manual test plan for real devices: [docs/engineering/TESTING.md](docs/engineering/TESTING.md).
 - Tests: 188 unit tests; the browser test (82 checks).
 
 ## Econova: the product takes shape (26 Nov 2026)
 
-The product is now called **Econova**, and what it is for is written down in [docs/PRODUCT.md](docs/PRODUCT.md):
+The product is now called **Econova**, and what it is for is written down in [docs/product/PRODUCT.md](docs/product/PRODUCT.md):
 it keeps score of what market experts say on TV and YouTube, and tells members where the ones worth listening to
 stand on their stocks.
 

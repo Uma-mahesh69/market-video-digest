@@ -469,6 +469,23 @@ class Emails(Globals):
         self.assertEqual(sent, ["you@example.com"])
         self.assertEqual(set(store.all("members")), {"you@example.com", "friend@example.com"})
 
+    def test_the_status_counts_active_members_and_who_uses_what(self):
+        store = MemoryStore()
+        demo_data.fill(store, today=self.TODAY, work=self.work, log=lambda m: None)
+        user = demo_data.DEMO_USER
+        store.set("users", "a", {**user, "email": "a@example.com", "seen": "2026-11-17", "follows": ["X"]})
+        store.set("users", "b", {**user, "email": "b@example.com", "seen": "2026-11-05", "paper": {"cash": 1, "positions": [], "trades": []}})
+        store.set("users", "c", {**user, "email": "c@example.com"})
+        store.set("waitlist", "w", {"email": "w@example.com", "at": "x"})
+        _, closes, _ = demo_data.make(self.TODAY)
+        sources = engine.load_sources()
+        sources["base_tickers"], sources["packs"] = ["NVDA"], []
+        status = engine.run(store, {"site": "https://x/", "members": "a@example.com, b@example.com, c@example.com"}, sources=sources,
+                            now=datetime(2026, 11, 17, 12, tzinfo=timezone.utc), log=lambda m: None, work=self.work, read_videos=False,
+                            price_fetcher=lambda s: closes[s])
+        self.assertEqual((status["users"], status["active"], status["following"], status["practising"], status["waitlist"]),
+                         (3, {"today": 1, "week": 1, "month": 2}, 1, 1, 1))
+
     def test_the_site_address_comes_from_the_project_when_none_is_set(self):
         import os
         keep = {k: os.environ.pop(k, None) for k in ("SITE_URL", "FIREBASE_SERVICE_ACCOUNT")}
@@ -750,6 +767,19 @@ class FollowsAndFeedback(unittest.TestCase):
         self.assertEqual((to, subject), ("team@x.y", "Econova feedback: 1 new note"))
         self.assertIn("&lt;b&gt;but&lt;/b&gt;", html_body)
         self.assertEqual(store.all("feedback"), {})
+
+    def test_invitation_requests_are_emailed_once_and_kept(self):
+        store, sent = MemoryStore(), []
+        store.set("waitlist", "u1", {"email": "new@x.y", "name": "New <Person>", "note": "for my SIP", "at": "2026-11-30T10:00:00"})
+        settings = {"smtp_user": "team@x.y", "smtp_password": "pw"}
+        day = date(2026, 11, 30)
+        self.assertEqual(mail.forward_waitlist(store, settings, day, log=lambda m: None, sender=lambda *a: sent.append(a)), 1)
+        self.assertEqual(sent[0][2], "Econova: 1 new invitation request")
+        self.assertIn("New &lt;Person&gt;", sent[0][3])
+        self.assertIn("new@x.y", sent[0][4])
+        self.assertEqual(store.get("waitlist", "u1")["sent"], "2026-11-30")   # kept, so the team can still invite them
+        self.assertEqual(mail.forward_waitlist(store, settings, day, log=lambda m: None, sender=lambda *a: sent.append(a)), 0)
+        self.assertEqual(len(sent), 1)
 
     def test_feedback_that_fails_to_send_stays(self):
         store = MemoryStore()
