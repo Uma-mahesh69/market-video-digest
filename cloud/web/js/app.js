@@ -13,55 +13,62 @@ const PRIVATE_BETA = true;
 // ---------------------------------------------------------------- the front page
 async function landing() {
   document.title = 'Econova: who to listen to on your stocks';
-  const peek = el('.peek', {}, el('.bar-t', {}, el('i'), el('i'), el('i'), el('span', { text: 'Today’s signals · live' })), skeleton(300));
+  // the hero's right side: an example scorecard (invented names), the thing Econova is about
+  const board = [['1', 'R. Mehta', 'Morning markets show', 'bullish', 'NVDA', 71], ['2', 'J. Alvarez', 'Closing bell panel', 'bearish', 'TSLA', 64],
+    ['3', 'S. Okafor', 'Weekend investing hour', 'bullish', 'AAPL', 58], ['4', 'D. Brooks', 'Market wrap', 'bullish', 'AMZN', 49], ['5', 'K. Ito', 'Tech desk', 'bearish', 'META', 38]];
+  const peek = el('.peek', {}, el('.bar-t', {}, el('b', { text: 'Who has been right' }), el('span', { text: 'Example with invented experts' })),
+    el('table.board', {}, el('tbody', {}, board.map(([rk, who, show, view, t, hit]) => el('tr', {}, el('td.rk', { text: rk }),
+      el('td.who', {}, el('b', { text: who }), el('span', { text: show })), el('td', {}, el('span.pill.' + view, { text: view }), ' ', el('span.badge', { text: t })),
+      el('td.r', {}, el('div.hit', { class: hit >= 50 ? 'up' : 'down', text: hit + '%' }), el('span.small', { text: 'calls right' })))))),
+    el('.board-foot', { text: 'Every call is checked against the S&P 500 in the weeks after it is made. Members see the real ranking.' }));
   const tryExample = async b => { b.disabled = true; try { await data.startExample(); render(); } catch (e) { toast(e.message || friendly(e)); b.disabled = false; } };
   const example = el('button.btn.lg', { onclick: () => tryExample(example) }, 'See a live example');
   const google = label => el('button.btn.primary.lg.gbtn', { onclick: signIn }, el('span.g', {}, googleMark()), label);
   const proof = el('.proof', { hidden: true }), working = el('section.working', { hidden: true });
-  if (PRIVATE_BETA) {   // nothing live to show a stranger: what members get instead of today's signals
-    const item = (ic, text) => el('div', {}, el('span.dot.info', {}, icon(ic)), el('span', { text }));
-    peek.classList.add('members');
-    peek.replaceChildren(el('.bar-t', {}, el('i'), el('i'), el('i'), el('span', { text: 'What members see' })),
-      el('.member-list', {}, item('users', 'Every expert’s record: how often their calls on TV and YouTube beat the market'), item('check', 'Where the experts worth listening to stand on each of your stocks'),
-        item('trophy', 'Econova’s own track record, misses included'), item('info', '“Before you decide”: the evidence on each stock, question by question'),
-        item('wallet', 'A practice portfolio: $10,000 of pretend money at real prices'), item('mail', 'A short email after the market closes, with calls from the experts you follow')));
-  }
   const cta = PRIVATE_BETA ? [google('Member sign in'), el('button.btn.lg', { onclick: signIn }, 'Request an invitation')] : [google('Continue with Google'), example];
+  const features = [['Where the experts stand', 'Bullish, Split or Bearish on each of your stocks, weighted by who has been right, with both sides quoted.'],
+    ['Who has been right about it', 'Every expert and every show ranked by how their calls turned out, overall and stock by stock.'],
+    ['Before you decide', 'The evidence on a stock, question by question: the experts, their record, Wall Street, the price, what is coming.'],
+    ['Our own track record', 'When Econova said Bullish, did the stock beat the market? Replayed and live, misses included.'],
+    ['A practice portfolio', 'Try your ideas with $10,000 of pretend money at real prices, against the S&P 500.'],
+    ['One short email', 'After the US market closes: what changed on your stocks, and new calls from the experts you follow.']];
   app.replaceChildren(el('.land', {},
     el('header', {}, el('a.logo', { href: '#/' }, logoMark(), el('span', { text: 'Econova' })), el('span.sp'),
       el('a.hide-m', { href: '#how', class: 'navlink', onclick: e => { e.preventDefault(); document.getElementById('how').scrollIntoView({ behavior: 'smooth' }); } }, 'How it works'),
       el('button.btn', { onclick: signIn }, 'Sign in')),
     el('.hero-l', {},
-      el('div', {}, el('span.kicker', {}, el('i'), PRIVATE_BETA ? 'Private beta · by invitation' : 'Free during the beta'),
+      el('div', {}, el('span.kicker', {}, el('i'), PRIVATE_BETA ? 'Private beta, by invitation' : 'Free during the beta'),
         el('h1', {}, 'Finance TV is full of stock calls. ', el('em', { text: 'We keep score.' })),
         el('p.lede', { text: 'Econova watches the finance shows on TV and YouTube every day, checks every stock call against the market, and tells you where the experts with real track records stand on the stocks you own.' }),
         el('.cta', {}, ...cta),
         el('p.fine', {}, PRIVATE_BETA ? 'Invited members sign in with the Google account their invitation went to. No invitation yet? Sign in with Google and ask for one. By continuing you agree to the '
-          : 'No card · Nothing to install · Ready in 30 seconds. By continuing you agree to the ', el('a', { href: '/terms.html', text: 'terms' }), ' and the ', el('a', { href: '/privacy.html', text: 'privacy policy' }), '.'),
+          : 'No card, nothing to install. By continuing you agree to the ', el('a', { href: '/terms.html', text: 'terms' }), ' and the ', el('a', { href: '/privacy.html', text: 'privacy policy' }), '.'),
         proof),
       peek),
     working,
-    el('section.how', { id: 'how' }, el('.sec-h', {}, el('.eyebrow', { text: 'How it works' }), el('h2', { text: 'Set up once. Read it in a minute a day.' })),
+    el('section.how', { id: 'how' }, el('.sec-h', {}, el('h2', { text: 'Set up once. Read it in a minute a day.' })),
       el('.how-g', {}, ...[['Pick your stocks', 'Choose a starter list, search any US stock, or paste your Google Finance watchlist. That is the whole setup.'],
         ['We watch and keep score', 'Every day we note each expert’s call in the finance videos, with the reason and the moment, and score it against the S&P 500 as the weeks pass.'],
-        ['You see who to listen to', 'For each stock: Bullish, Split or Bearish, weighted by who has been right, with both sides quoted. On one page and in a short daily email.']]
+        ['You see who to listen to', 'For each stock, where the experts stand, weighted by who has been right, with both sides quoted. On one page and in a short daily email.']]
         .map(([h, p], i) => el('.card', {}, el('.n', { text: i + 1 }), el('h3', { text: h }), el('p', { text: p }))))),
-    el('section.honest', {}, el('.sec-h', {}, el('.eyebrow', { text: 'Accountable by design' }), el('h2', { text: 'Confidence on screen counts for nothing. The record counts for everything.' })),
-      el('.how-g', {}, ...[['check', 'Every call is scored', 'Each bullish or bearish call is checked against the S&P 500 afterwards. Experts and shows that keep being right count for more.'],
-        ['trophy', 'We grade ourselves too', 'Econova’s own signal has a public track record: when it said Bullish, did the stock beat the market? Misses included.'],
+    el('section.members', {}, el('.sec-h', {}, el('h2', { text: 'What members get' })),
+      el('.features', {}, ...features.map(([h, p]) => el('div', {}, el('h3', { text: h }), el('p', { text: p }))))),
+    el('section.honest', {}, el('.sec-h', {}, el('h2', { text: 'Confidence on screen counts for nothing. The record counts for everything.' })),
+      el('.features', {}, ...[['check', 'Every call is scored', 'Each bullish or bearish call is checked against the S&P 500 afterwards. Experts and shows that keep being right count for more.'],
+        ['trophy', 'We grade ourselves too', 'Econova’s own signal has a public track record, misses included.'],
         ['play', 'Evidence you can check', 'Both sides, in the experts’ own words, each with a link to the second in the video it was said.']]
         .map(([ic, h, p]) => el('div', {}, el('span.dot.info', {}, icon(ic)), el('h3', { text: h }), el('p', { text: p }))))),
     PRIVATE_BETA ? el('section.cta-band', {}, el('div', {}, el('h2', { text: 'Have an invitation?' }), el('p', { text: 'Sign in with the Google account it was sent to, and pick your stocks.' })),
-      el('.cta', {}, google('Member sign in')))
+      el('.cta', {}, google('Member sign in'), el('button.btn.lg', { onclick: signIn }, 'Request an invitation')))
     : el('section.cta-band', {}, el('div', {}, el('h2', { text: 'See who is worth listening to on your stocks.' }), el('p', { text: 'Free during the beta. Sign in with Google and pick your stocks.' })),
-      el('.cta', {}, google('Continue with Google'), el('button.btn.lg.ghost-l', { onclick: e => tryExample(e.currentTarget) }, 'See a live example'))),
+      el('.cta', {}, google('Continue with Google'), el('button.btn.lg', { onclick: e => tryExample(e.currentTarget) }, 'See a live example'))),
     el('footer', {}, el('.foot', {}, el('a.logo', { href: '#/' }, logoMark(), el('span', { text: 'Econova' })), el('span.sp'),
       el('a', { href: '/privacy.html', text: 'Privacy' }), el('a', { href: '/terms.html', text: 'Terms' })),
-      el('p', { text: 'Econova describes what market experts said and how they have done. It is not personal financial advice, and experts are often wrong. Ratings from TipRanks; prices are daily closes and can be delayed.' }))));
+      el('p', { text: 'Econova describes what market experts said and how they have done. It is not personal financial advice, and experts are often wrong. Ratings from TipRanks; odds from Kalshi; prices are daily closes and can be delayed.' }))));
   if (PRIVATE_BETA) return;
   try {
     const d = await data.publicExample();
-    peek.replaceChildren(peek.firstChild, stockTable('peek', d.cards.slice(0, 6), () => el('span')));
+    peek.replaceChildren(el('.bar-t', {}, el('b', { text: 'Today’s views' }), el('span', { text: 'Live' })), stockTable('peek', d.cards.slice(0, 6), () => el('span')));
     peek.querySelectorAll('tr.link').forEach(tr => { tr.onclick = () => example.click(); });
     const o = d.overview;
     if (o && o.calls) {
@@ -70,7 +77,7 @@ async function landing() {
       proof.hidden = false;
     }
     showWorking(working, d.cards);
-  } catch (e) { peek.querySelector('.skel').replaceWith(el('.empty', { text: 'Sign in to see your stocks here.' })); }
+  } catch (e) { /* no example to show: the scorecard stays */ }
 }
 
 // Signed in with an address that is not on the members list: say so plainly, and how to get in.
@@ -100,7 +107,7 @@ function showWorking(box, cards) {
     .sort((a, b) => (b.confidence_pct || 0) - (a.confidence_pct || 0) || (b.mentions || 0) - (a.mentions || 0))[0];
   if (!c) return;
   const quote = (b, cls) => b ? el('blockquote.' + cls, {}, '“' + b.text + '”', el('cite', {}, b.analyst || b.channel, ' · ', day(b.day))) : null;
-  box.replaceChildren(el('.sec-h', {}, el('.eyebrow', { text: 'Every signal shows its working' }), el('h2', { text: `Today’s ${c.ticker}, as you would see it` }), c.story ? el('p.story-l', { text: c.story }) : null),
+  box.replaceChildren(el('.sec-h', {}, el('h2', { text: `Every view shows its working: today’s ${c.ticker}` }), c.story ? el('p.story-l', { text: c.story }) : null),
     el('.work-g', {},
       el('.card.signal', {}, el('.row', {}, el('span.badge', { text: c.ticker }), el('b', { text: c.name || c.ticker }), el('span.sp'), el('b.num', { text: money(c.price, c.currency) })),
         el('.ringrow', {}, ring(c.confidence_pct, COLOR[c.signal]), el('div', {}, sig(c.signal, true), el('p', { style: { marginTop: '8px', fontWeight: 600 }, text: signalSays(c.signal, c.confidence_pct) }),
@@ -253,15 +260,16 @@ async function home(root) {
   }
   const followCard = experts && experts.rows ? following(experts.rows) : null;
   if (followCard) side.prepend(followCard);
+  const left = [];   // the cards under For you today, so the two columns stay even
   const oc = oddsCard(odds, true);
   if (oc) side.append(oc);
   if (!data.example) {
     const P = p.paper;
-    side.append(el('a.card.practice-cta', { href: '#/practice', style: { color: 'inherit', display: 'block' } }, el('h2', {}, icon('wallet'), 'Practice portfolio', el('span.sp'), el('span.small', { text: P ? 'Open' : 'Start' })),
+    left.push(el('a.card.practice-cta', { href: '#/practice', style: { color: 'inherit', display: 'block' } }, el('h2', {}, icon('wallet'), 'Practice portfolio', el('span.sp'), el('span.small', { text: P ? 'Open' : 'Start' })),
       el('p.small', { text: P ? `Your $10,000 of pretend money, at real prices. Started ${day(P.start)}.` : 'Try your ideas with $10,000 of pretend money at real prices, and see how they do against the S&P 500.' })));
   }
   const rec = overview && overview.record;
-  if (rec) side.append(el('a.card.rec', { href: '#/record', style: { color: 'inherit', display: 'block' } }, el('h2', {}, icon('trophy'), 'Econova’s track record', el('span.sp'), el('span.small', { text: 'See it all' })),
+  if (rec) left.unshift(el('a.card.rec', { href: '#/record', style: { color: 'inherit', display: 'block' } }, el('h2', {}, icon('trophy'), 'Econova’s track record', el('span.sp'), el('span.small', { text: 'See it all' })),
     el('p', {}, 'When the signal said Bullish, the stock beat the S&P 500 over the next month ', el('b', { class: rec.yes_hit_pct >= 50 ? 'up' : 'down', text: rec.yes_hit_pct + '%' }), ' of the time (', el('b', { class: tone(rec.yes_excess), text: `${rec.yes_excess > 0 ? '+' : ''}${rec.yes_excess} pts` }), ' on average).'),
     rec.growth ? el('p.small', { style: { marginTop: '4px' } }, '$10,000 following those picks: ', el('b', { text: money(rec.growth.value, 'USD') }), ` (the S&P 500: ${money(rec.growth.sp500, 'USD')}).`) : null,
     el('p.small', { text: `${rec.n} picks replayed, ${day(rec.from)} to ${day(rec.to)}. Misses included.` })));
@@ -275,7 +283,7 @@ async function home(root) {
     el('span.tx', {}, el('b', { text: `${r.ticker} ${r.change_pct_day > 0 ? 'rose' : 'fell'} ${Math.abs(r.change_pct_day).toFixed(1)}%${onDay(r)}` }),
       el('span.small', { text: r.signal === 'none' ? ' · no expert view yet' : ` · the experts are ${SIGNAL[r.signal].toLowerCase()}` })),
     el('span.go', {}, 'What the experts say', icon('right'))))) : null;
-  hold.replaceChildren(...[moverBox, startCard].filter(Boolean), tiles, el('.cols', {}, healthCard ? el('.stack', {}, todoCard, healthCard) : todoCard, side), tableCard,
+  hold.replaceChildren(...[moverBox, startCard].filter(Boolean), tiles, el('.cols', {}, el('.stack', {}, todoCard, healthCard, ...left), side), tableCard,
     el('p.small', { class: 'f4', text: 'Econova describes what market experts said and how they have done; it is not personal financial advice, and experts are often wrong.' }));
   if (!side.children.length) hold.querySelector('.cols').style.gridTemplateColumns = '1fr';
 }

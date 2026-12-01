@@ -30,6 +30,12 @@ Everything about Econova, by who needs it. Start with the product, then the guid
 | [engineering/SECURITY_PRIVACY.md](engineering/SECURITY_PRIVACY.md) | Who can read and write what; secrets; what we keep about members |
 | [engineering/TESTING.md](engineering/TESTING.md) | Automated tests and the manual test plan for real devices |
 
+## Design
+
+| Document | For |
+|---|---|
+| [design/DESIGN.md](design/DESIGN.md) | The design system: colour, type, spacing, components, writing. Read before changing any screen |
+
 ## Operations: keeping it running
 
 | Document | For |

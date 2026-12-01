@@ -31,7 +31,7 @@ const ok = (name, pass, note = '') => { results.push(!!pass); console.log(`${pas
   const html = await head.text();
   ok('share preview: title, description and image', /og:image" content="https:\/\/[^"]+\/og\.png"/.test(html) && /twitter:card/.test(html) && /<meta name="description"/.test(html));
   for (const [path, type] of [['/og.png', 'image/png'], ['/icon-180.png', 'image/png'], ['/icon-512.png', 'image/png'], ['/icon.svg', 'image/svg'],
-    ['/vendor/inter-var-latin.woff2', 'font/woff2'], ['/manifest.webmanifest', 'manifest'], ['/symbols.json', 'json'], ['/styles.css', 'css']]) {
+    ['/vendor/ibm-plex-sans-var-latin.woff2', 'font/woff2'], ['/manifest.webmanifest', 'manifest'], ['/symbols.json', 'json'], ['/styles.css', 'css']]) {
     const r = await req.get(BASE + path);
     ok(`${path} is there`, r.ok() && (r.headers()['content-type'] || '').includes(type.split('/').pop()), `${r.status()} ${r.headers()['content-type'] || ''}`);
   }
@@ -47,9 +47,10 @@ const ok = (name, pass, note = '') => { results.push(!!pass); console.log(`${pas
   await wait(p, 1500);
   const front = await p.locator('.land').textContent();
   ok('front page: private beta, members sign in, no live data', front.includes('Private beta') && front.includes('Member sign in')
-    && await p.locator('.peek tbody tr').count() === 0 && await p.locator('text=See a live example').count() === 0);
-  ok('the Inter typeface is loaded', await p.evaluate(() => document.fonts.check('16px Inter')));
-  ok('front page: what members see, how it works, honest by design, a closing call', await p.locator('.member-list > div').count() === 5
+    && await p.locator('.peek tr.link').count() === 0 && await p.locator('text=See a live example').count() === 0
+    && (await p.locator('.peek').textContent()).includes('invented experts'));   // the scorecard is an example, not live data
+  ok('the IBM Plex Sans typeface is loaded', await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check('16px "IBM Plex Sans"'); }));
+  ok('front page: how it works, what members get, honest by design, a closing call', await p.locator('.members .features > div').count() === 6
     && await p.locator('#how .card').count() === 3 && await p.locator('.honest h3').count() === 3 && await p.locator('.cta-band .gbtn').count() === 1);
   ok('the legal pages are linked', await p.locator('footer a[href="/privacy.html"]').count() === 1 && await p.locator('footer a[href="/terms.html"]').count() === 1);
 
@@ -73,7 +74,7 @@ const ok = (name, pass, note = '') => { results.push(!!pass); console.log(`${pas
   await wait(phone, 1200);
   ok('phone: the front page does not scroll sideways', !(await sideways(phone)));
   const dark = await open({ colorScheme: 'dark' });
-  ok('dark: follows the device', (await dark.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(13, 19, 28)');
+  ok('dark: follows the device', (await dark.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(14, 19, 22)');   // --bg in dark mode
 
   ok('no errors in the browser', !problems.length, problems.slice(0, 3).join(' | '));
   await browser.close();

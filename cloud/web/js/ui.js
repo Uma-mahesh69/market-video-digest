@@ -94,9 +94,10 @@ export function icon(name) {
   s.innerHTML = P[name] || '';
   return s;
 }
+// The mark: an E made of three ranked bars, a leaderboard.
 export function logoMark() {
   const s = svg('svg', { viewBox: '0 0 28 28', 'aria-hidden': 'true' });
-  s.innerHTML = '<rect width="28" height="28" rx="8" fill="var(--brand)"/><path d="M7 18.500 11.500 13l3.500 3.500L21 9.500" fill="none" stroke="var(--on-brand)" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="9.500" r="1.900" fill="var(--on-brand)"/>';
+  s.innerHTML = '<rect width="28" height="28" rx="6" fill="var(--brand)"/><g fill="var(--on-brand)"><rect x="7" y="7" width="3" height="14" rx=".6"/><rect x="7" y="7" width="14" height="3" rx=".6"/><rect x="7" y="12.5" width="11" height="3" rx=".6"/><rect x="7" y="18" width="9" height="3" rx=".6"/></g>';
   return s;
 }
 export function googleMark() {
@@ -149,14 +150,13 @@ export function spark(values, w = 84, h = 26) {
   s.append(svg('polyline', { points: pts.join(' '), fill: 'none', stroke: values[values.length - 1] >= values[0] ? 'var(--green)' : 'var(--red)', 'stroke-width': 1.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
   return s;
 }
+// Confidence as a scoreboard figure: the number, and ten segments that fill with the view's colour.
 export function ring(pctValue, color) {
-  const r = 44, c = 2 * Math.PI * r, s = svg('svg', { viewBox: '0 0 104 104' });
-  s.append(svg('circle', { cx: 52, cy: 52, r, fill: 'none', stroke: 'var(--line-2)', 'stroke-width': 10 }));
-  if (pctValue != null) s.append(svg('circle', { cx: 52, cy: 52, r, fill: 'none', stroke: color, 'stroke-width': 10, 'stroke-linecap': 'round', 'stroke-dasharray': `${c * pctValue / 100} ${c}` }));
-  return el('.ring', {}, s, el('.in', {}, el('b', { text: pctValue == null ? '—' : pctValue + '%' }), el('span', { text: 'confidence' })));
+  const on = pctValue == null ? 0 : Math.round(pctValue / 10);
+  return el('.ring', { role: 'img', 'aria-label': pctValue == null ? 'No confidence yet' : `${pctValue}% confidence` },
+    el('div', {}, el('.in', {}, el('b', { text: pctValue == null ? '—' : pctValue }), el('span', { text: pctValue == null ? 'no view yet' : '% confidence' })),
+      el('.bar10', {}, Array.from({ length: 10 }, (_, i) => el('i', { style: { background: i < on ? color : null } })))));
 }
-
-// The price chart: a line, its area, and a marker for every analyst call (green up, red down). Hover for the price.
 export function priceChart(dates, closes, calls, currency) {
   const box = el('.chart'), W = 760, H = 260, padT = 14, padB = 22;
   if (!closes || closes.length < 2) { box.append(el('.empty', { text: 'No prices yet.' })); return box; }
@@ -166,8 +166,8 @@ export function priceChart(dates, closes, calls, currency) {
   const line = closes.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', role: 'img', 'aria-label': `Price chart, ${pct((closes[closes.length - 1] / closes[0] - 1) * 100)} over the period` });
   for (const v of [min, (min + max) / 2, max]) s.append(svg('line', { x1: 0, x2: W, y1: y(v), y2: y(v), stroke: 'var(--line-2)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }));
-  s.append(svg('path', { d: `M0,${H - padB} L${line.replace(/ /g, ' L')} L${W},${H - padB} Z`, fill: color, opacity: .08 }));
-  s.append(svg('polyline', { points: line, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
+  s.append(svg('path', { d: `M0,${H - padB} L${line.replace(/ /g, ' L')} L${W},${H - padB} Z`, fill: color, opacity: .07 }));
+  s.append(svg('polyline', { points: line, fill: 'none', stroke: color, 'stroke-width': 1.75, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
   const cursor = svg('line', { y1: padT, y2: H - padB, stroke: 'var(--grey)', 'stroke-width': 1, 'stroke-dasharray': '3 3', 'vector-effect': 'non-scaling-stroke', visibility: 'hidden' });
   s.append(cursor);
   box.append(s);

@@ -4,8 +4,8 @@
  "description": "Who to listen to on your stocks: every expert call on finance TV and YouTube, scored.",
  "start_url": "/",
  "display": "standalone",
- "background_color": "#F3F5F9",
- "theme_color": "#2F4FD8",
+ "background_color": "#EEF1EF",
+ "theme_color": "#1D3F73",
  "icons": [
   {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
   {"src": "/icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any"},
