@@ -16,6 +16,7 @@ Everything about Econova, by who needs it. Start with the product, then the guid
 | Document | For |
 |---|---|
 | [guides/MEMBER_GUIDE.md](guides/MEMBER_GUIDE.md) | Members: every page, with screenshots |
+| [guides/USER_JOURNEY.md](guides/USER_JOURNEY.md) | Anyone: the complete member journey as a flowchart |
 | [guides/ADMIN_GUIDE.md](guides/ADMIN_GUIDE.md) | The team: inviting members, feedback, invitation requests, status, emails, sources |
 | [guides/AI_AGENTS.md](guides/AI_AGENTS.md) | Using Econova with an AI trading agent (Robinhood, Public) |
 
