@@ -67,6 +67,7 @@ def make(today=None, seed=7):
         level *= 1 + (0.05 + rng.gauss(0, 0.7)) / 100
         rows.append([d.isoformat(), round(level, 2)])
     closes["^GSPC"] = {"name": "S&P 500", "currency": "USD", "closes": rows}
+    closes["SPY"] = {"name": "SPDR S&P 500 ETF", "currency": "USD", "closes": [[d, round(v / 10, 2)] for d, v in rows]}   # the fund, a tenth of the index
 
     def ahead(t, i, span=15):   # the stock against the S&P 500 over the next span days: what a good analyst "sees"
         r, m = closes[t]["closes"], closes["^GSPC"]["closes"]
@@ -116,6 +117,26 @@ def make(today=None, seed=7):
     return notes, closes, street
 
 
+def long_history(closes, today, years=12, seed=11):
+    """Invented month-end prices ({ticker: {"m0", "c", "a"}}) ending at each stock's latest example close, for the
+    time machine: the example stocks, the S&P 500 fund and the dollar in rupees."""
+    rng = random.Random(seed)
+    n, end = years * 12 + 1, today.strftime("%Y-%m")
+    m0 = engine.longrun.history.add_months(end, -(n - 1))
+
+    def walk(last, drift, swing, dividend):
+        c = [last]
+        for _ in range(n - 1):
+            c.append(c[-1] / (1 + (drift + rng.gauss(0, swing)) / 100))
+        c.reverse()
+        a = [v * (1 + dividend / 1200) ** (i - (n - 1)) for i, v in enumerate(c)]   # dividends reinvested
+        return {"m0": m0, "c": [round(v, 4) for v in c], "a": [round(v, 4) for v in a]}
+    out = {t: walk(closes[t]["closes"][-1][1], drift * 12, swing * 4.5, div) for t, _, _, _, drift, swing, _, _, div in STOCKS}
+    out["SPY"] = walk(600.0, 0.8, 4.2, 1.3)
+    out["INR=X"] = walk(88.0, 0.25, 1.4, 0)
+    return out
+
+
 class FakeTipRanks:
     """Answers like TipRanks' MCP server, from the invented records."""
 
@@ -151,7 +172,7 @@ def fill(store, today=None, work=None, log=print):
     store.set("users", "demo-user", DEMO_USER)
     store.set("members", DEMO_USER["email"], {"email": DEMO_USER["email"], "added": today.isoformat()})   # the private beta
     sources = engine.load_sources()
-    sources["base_tickers"] = [s[0] for s in STOCKS]
+    sources["base_tickers"] = [s[0] for s in STOCKS] + ["SPY"]
     sources["analysts"] = [a[0] for a in ANALYSTS[:3]]
     sources["channels"] = [{"name": c, "url": ""} for c in CHANNELS]
     sources["limits"]["tipranks_calls_per_day"] = 5
@@ -163,8 +184,15 @@ def fill(store, today=None, work=None, log=print):
         if symbol not in closes:
             raise engine.prices.PriceError(f"no example prices for {symbol}")
         return closes[symbol]
+    longer = long_history(closes, today)
+
+    def fetch_history(symbol):
+        if symbol not in longer:
+            raise engine.longrun.history.HistoryError(f"no example history for {symbol}")
+        return longer[symbol]
     return engine.run(store, {"site": "http://localhost:5000/"}, sources=sources, now=now, log=log, work=work, read_videos=False,
-                      price_fetcher=fetch, tipranks_client=FakeTipRanks(street), odds_reader=fake_odds)
+                      price_fetcher=fetch, tipranks_client=FakeTipRanks(street), odds_reader=fake_odds,
+                      history_fetcher=fetch_history)
 
 
 def fake_odds(now=None, log=print):

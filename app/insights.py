@@ -381,30 +381,44 @@ def pct(x):
 SIGNAL = {"positive": "yes", "cautious": "no", "mixed": "wait", "quiet": "none"}
 
 
+def confidence_parts(score, n, has_street, agree, track=None, disagree=False):
+    """Every step of the confidence, for showing the working: {"conviction", "evidence": {"calls", "street", "agree"},
+    "split" (true when the views are split), "base", "track", "disagree", "pct"}. None when there are no views at all."""
+    if score is None:
+        return None
+    # n: how many independent calls stand behind it (recent ones count fully, older ones less)
+    ev = {"calls": 0.5 * min(1.0, n / 6), "street": 0.3 if has_street else 0.0, "agree": 0.2 if agree else 0.0}
+    evidence = sum(ev.values())
+    conviction = min(1.0, abs(score) / 0.7)
+    track_f = disagree_f = 1.0
+    split = abs(score) < YES_AT
+    if split:   # "wait": how sure we are that the views really are split
+        base = 0.9 * evidence * (1 - conviction / 2)
+    else:
+        # one-sidedness leads: plenty of calls that are split 55/45 is not a confident Yes
+        base = conviction * (0.45 + 0.55 * evidence)
+        if track and track["scored"] >= 3:   # earlier calls on it that went wrong take some of the confidence away
+            track_f = 0.8 + 0.4 * track["right"] / track["scored"]
+        if disagree:   # the video analysts lean one way and Wall Street the other: a Yes or No on one side only
+            disagree_f = 0.7
+    value = base * track_f * disagree_f
+    r = lambda x: round(x, 3)
+    return {"conviction": r(conviction), "evidence": {k: r(v) for k, v in ev.items()}, "split": split, "base": r(base),
+            "track": r(track_f), "disagree": r(disagree_f), "pct": int(max(5, min(95, round(value * 100))))}
+
+
 def confidence_pct(score, n, has_street, agree, track=None, disagree=False):
     """How much stands behind the signal, 5 to 95: how one-sided the views are, how much evidence there is
     (calls in the videos, Wall Street's rating, and the two agreeing), and how earlier calls on the stock turned out.
     None when there are no views at all."""
-    if score is None:
-        return None
-    # n: how many independent calls stand behind it (recent ones count fully, older ones less)
-    evidence = 0.5 * min(1.0, n / 6) + (0.3 if has_street else 0) + (0.2 if agree else 0)
-    conviction = min(1.0, abs(score) / 0.7)
-    if abs(score) < YES_AT:   # "wait": how sure we are that the views really are split
-        value = 0.9 * evidence * (1 - conviction / 2)
-    else:
-        # one-sidedness leads: plenty of calls that are split 55/45 is not a confident Yes
-        value = conviction * (0.45 + 0.55 * evidence)
-        if track and track["scored"] >= 3:   # earlier calls on it that went wrong take some of the confidence away
-            value *= 0.8 + 0.4 * track["right"] / track["scored"]
-        if disagree:   # the video analysts lean one way and Wall Street the other: a Yes or No on one side only
-            value *= 0.7
-    return int(max(5, min(95, round(value * 100))))
+    parts = confidence_parts(score, n, has_street, agree, track, disagree)
+    return parts and parts["pct"]
 
 
-def video_votes(mine, records, today):
+def video_votes(mine, records, today, detail=None):
     """The video analysts' weighted bullish and bearish votes on one stock: one vote an analyst (their latest call),
-    worth more from an analyst with a good record, and fading with age. (bull, bear, effective number of calls)."""
+    worth more from an analyst with a good record, and fading with age. (bull, bear, effective number of calls).
+    Pass a list as `detail` to have each vote added to it, with its age, fade and record weight."""
     latest = {}
     for c in sorted(mine, key=lambda c: c["day"]):   # an analyst who has since turned neutral or mixed no longer votes
         latest[c["analyst"] or ("video", c.get("video_id"))] = c
@@ -417,8 +431,12 @@ def video_votes(mine, records, today):
         except (TypeError, ValueError):
             age = 0
         fade = 0.5 ** (age / HALF_LIFE_DAYS)
-        w = analyst_weight(records.get(c["analyst"])) * fade
+        rw = analyst_weight(records.get(c["analyst"]))
+        w = rw * fade
         n_eff += fade
+        if detail is not None:
+            detail.append({"analyst": c["analyst"] or "", "channel": c.get("channel") or "", "day": c["day"], "view": c["view"],
+                           "age": age, "fade": round(fade, 3), "record": rw, "weight": round(w, 3), "link": c.get("link") or ""})
         if c["view"] == BULL:
             bull += w
         else:
@@ -462,7 +480,8 @@ def check_stock(t, calls, cache, records, street, cfg, weights, events, today):
     q = prices.quote(t, cache) or {}
     mine = [c for c in calls if c["ticker"] == t]
     counts = Counter(c["view"] for c in mine)
-    w_bull, w_bear, n_eff = video_votes(mine, records, today)
+    votes = []
+    w_bull, w_bear, n_eff = video_votes(mine, records, today, votes)
     n = counts.get(BULL, 0) + counts.get(BEAR, 0)
     st = street.get(t) or {}
     s_score = street_score(st.get("consensus"))
@@ -552,6 +571,16 @@ def check_stock(t, calls, cache, records, street, cfg, weights, events, today):
         "change_pct_week": q.get("change_pct_week"), "high_52w": q.get("high_52w"), "low_52w": q.get("low_52w"), "pe": q.get("pe"),
         "spark": [c for _, c in closes], "spark_from": closes[0][0] if closes else None,
         "signal": SIGNAL[verdict], "confidence_pct": confidence_pct(score, n_eff, s_score is not None, agree, track, disagree),
+        # the working behind the signal, step by step, for the "How this view was worked out" panel
+        "workings": None if score is None and not mine else {
+            "calls": len(mine), "directional": n, "voters": len(votes),
+            "votes": sorted(votes, key=lambda v: -v["weight"])[:12],
+            "bull": round(w_bull, 3), "bear": round(w_bear, 3), "n_eff": round(n_eff, 2),
+            "video_lean": None if video_lean is None else round(video_lean, 3), "video_w": round(min(1.0, n_eff / 3), 3) if video_lean is not None else 0,
+            "street": s_score, "street_w": STREET_WEIGHT if s_score is not None else 0,
+            "score": None if score is None else round(score, 3), "yes_at": YES_AT, "half_life": HALF_LIFE_DAYS,
+            "agree": agree, "disagree": disagree,
+            "confidence": confidence_parts(score, n_eff, s_score is not None, agree, track, disagree)},
         "factors": factors_of(counts, n, st, s_score, month, q.get("from_high_pct"), w, days_left, disagree, track),
         "track": track, "days_to_earnings": days_left if days_left is not None and days_left >= 0 else None,
         "verdict": verdict, "verdict_text": VERDICT_TEXT[verdict], "confidence": confidence,

@@ -97,6 +97,11 @@ exactly this for written research; nobody has done it for what is said on air.
 | **Emails** | Daily brief after the close, weekly summary, only-when-it-changes; calls from experts you follow | Live |
 | **Econova's track record** | The signal's own record against the S&P 500: replayed, live, and what $10,000 would have become | Live ($10k: 1.0) |
 | **Practice portfolio** | $10,000 of pretend money at real prices, measured against the S&P 500 | 1.0 |
+| **Time machine** | What pretend money put into any stock years ago would be worth: once or monthly, dollars or rupees, against the S&P 500, with the worst fall on the way and how often holding it made money | Next |
+| **The working, shown** | Every view with its arithmetic: the pipeline, a −1 to +1 line with each source, each expert's vote and weight, the score and confidence formulas with the stock's numbers | Next |
+| **Price patterns** | Trend (50/200-day averages, golden and death crosses), momentum against the market, z-score, RSI, calm or turbulent: a separate lens next to the experts | Next |
+| **Portfolio analysis** | In the browser: risk share against money share, correlation heatmap, risk against return, beta, value at risk, monthly range, effective number of stocks, the steadiest mix of the same stocks | Next |
+| **The long run** | Per stock: returns per year over 1 to 10 years vs the S&P 500, worst fall, volatility and beta, year by year, dividends; on Home, how a 10% market fall tends to hit your mix | Next |
 | **What the money says** | Prediction-market odds (Kalshi) on the Fed, inflation, jobs and recession, next to the experts | 1.0 |
 | **For AI agents** | A read-only MCP server: a member's own trading agent (Robinhood, Public) reads Econova's evidence; the member decides | Team preview (1.0); hosted for members: next |
 | **Private beta** | Invitation-only; strangers can ask for an invitation; members' feedback straight to the team | Live (waitlist: 1.0) |

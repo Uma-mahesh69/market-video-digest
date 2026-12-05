@@ -12,7 +12,7 @@ export const docId = t => String(t).replace(/\//g, '-').replace(/\^/g, '_');
 export const cleanTicker = s => { const t = String(s || '').trim().toUpperCase().replace(/\s+/g, ''); return /^\^?[A-Z0-9][A-Z0-9.\-]{0,14}$/.test(t) ? t : ''; };
 
 let auth, db;
-const cache = { cards: new Map(), market: new Map(), charts: new Map() };
+const cache = { cards: new Map(), market: new Map(), charts: new Map(), history: new Map() };
 
 export const data = {
   user: null,        // the Firebase user, or null
@@ -68,7 +68,7 @@ export const data = {
     if (!email) return false;
     try { return (await getDoc(doc(db, 'members', email))).exists(); } catch (e) { return false; }
   },
-  async signOut() { cache.cards.clear(); cache.market.clear(); cache.charts.clear(); await signOut(auth); },
+  async signOut() { cache.cards.clear(); cache.market.clear(); cache.charts.clear(); cache.history.clear(); await signOut(auth); },
   async deleteAccount() {
     await deleteDoc(doc(db, 'users', this.user.uid));
     try { await deleteUser(this.user); }
@@ -201,6 +201,14 @@ export const data = {
     if (this.example) return null;
     const snap = await getDoc(doc(db, 'charts', id)), ch = snap.exists() ? snap.data() : null;
     cache.charts.set(id, ch); return ch;
+  },
+  // Month-end prices since it listed ({ m0, c, a }), for the time machine. Also 'SPY' (the S&P 500) and 'INR=X'.
+  async history(t) {
+    const id = docId(String(t).toUpperCase());
+    if (cache.history.has(id)) return cache.history.get(id);
+    if (this.example) return null;
+    const snap = await getDoc(doc(db, 'history', id)), h = snap.exists() ? snap.data() : null;
+    cache.history.set(id, h); return h;
   },
   async market(name) {
     const c = cache.market.get(name);

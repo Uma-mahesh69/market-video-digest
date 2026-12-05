@@ -2,6 +2,29 @@
 
 What changed in Econova, newest first. (Entries before 26 November are about the earlier desktop version, Market Digest.)
 
+## Unreleased
+
+- **My stocks, Performance view:** 1D, WTD, 1M, 3M, YTD, 12M, RSI (14 day), P/E (trailing) and market cap, sortable.
+  Price changes and RSI are worked out from the daily closes; P/E and market cap come from TipRanks, so they fill in as
+  ratings are refreshed. Forward P/E is not included: the current sources do not provide it.
+- **Time machine** (`#/whatif`): what pretend money put into any stock years ago would be worth today. Once or every
+  month, in dollars or rupees, up to six stocks side by side and together, against the S&P 500, dividends reinvested
+  or not. Shows the return per year, the worst fall on the way, a month-by-month chart, and what history says about
+  holding it for 1, 3, 5 and 10 years. Built on month-end prices since each stock listed (`history/{ticker}`, fetched
+  weekly by the engine).
+- **The long run** on every stock page: returns per year vs the S&P 500, worst fall of five years, volatility and
+  beta, year by year, dividends on $10,000.
+- **How this view was worked out** on every stock page: the pipeline from calls to the view, a number line from −1
+  to +1 with the experts, Wall Street and the price patterns, each expert's vote with its fade and record weight, and
+  the score and confidence formulas with the stock's own numbers (the card now carries `workings`).
+- **What the price says**: trend against the 50- and 200-day averages with golden and death crosses, 12-to-1-month
+  momentum against the S&P 500, z-score, RSI and turbulence (`app/patterns.py`). A separate lens, not counted.
+- **Portfolio analysis** (`#/portfolio`), worked out in the browser: share of risk against share of money,
+  correlation heatmap, risk against return, beta, 1-day-in-20 loss, monthly range, effective number of stocks, and the
+  steadiest (minimum-variance) mix of the same stocks.
+- **Portfolio health** adds how a 10% market fall has tended to hit your holdings, their yearly dividends, and a link
+  to replay your mix over five years. A Time machine card on Home.
+
 ## Econova 1.1: the box-score design (1 Dec 2026)
 
 A full visual redesign, written down as a design system ([docs/design/DESIGN.md](docs/design/DESIGN.md)).

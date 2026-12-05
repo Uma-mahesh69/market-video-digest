@@ -5,6 +5,7 @@ rules_version = '2';
 // secret) can see or save anything. Anyone can sign in with Google, but a signed-in address that is not a member
 // reads nothing and writes nothing; it may only check its own membership and see or delete its own old account.
 //   stocks, charts, market : the shared pages. Members read; nobody writes.
+//   history                : month-end prices since each stock listed (the time machine). Members read; nobody writes.
 //   public                 : the example on the front page. Members only, while the beta is closed.
 //   members/{email}        : the list. An address may read its own entry (to know whether it is in); nobody writes.
 //   users/{uid}            : a member's own list and email choices. Only that member, and only in the expected shape.
@@ -49,6 +50,7 @@ service cloud.firestore {
 
     match /stocks/{ticker} { allow read: if member(); }
     match /charts/{ticker} { allow read: if member(); }
+    match /history/{ticker} { allow read: if member(); }
     match /market/{page}   { allow read: if member(); }
     match /public/{page}   { allow read: if member(); }
     match /members/{email} { allow get: if signedIn() && request.auth.token.email != null && email == myEmail(); }
