@@ -36,7 +36,9 @@ From the top:
 - **Portfolio health**: how your money splits by the experts' view and by sector, and what Wall Street expects.
 - **On the right**: calls from the experts you follow, the market, the most bullish ideas, **What the money says**
   (prediction-market odds), your practice portfolio and Econova's track record.
-- **My stocks**: the full table. Click any column to sort; the ⋯ menu edits what you hold or removes a stock.
+- **My stocks**: the full table. **Experts** shows the views; **Performance** shows the price change over 1 day, week to
+  date, 1 and 3 months, year to date and 12 months, with RSI, P/E and market cap (swipe sideways on a phone). Click any
+  column to sort; the ⋯ menu edits what you hold or removes a stock.
 
 **Add your shares** (⋯ → Edit what I hold): shares and the price you paid. Only you can see them; they turn Home into a
 portfolio view.

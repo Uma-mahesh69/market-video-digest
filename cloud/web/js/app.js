@@ -234,14 +234,16 @@ async function home(root) {
       upside != null && withTarget.length < owned.length ? el('p.small', { style: { marginTop: '8px' }, text: `The 12-month figure covers ${withTarget.length} of your ${owned.length} holdings: the ones with a Wall Street price target.` }) : null);
   }
 
-  let filter = 'all';
+  let filter = 'all', view = localGet('ec.table.view') === 'performance' ? 'performance' : 'experts';
   const tableCard = el('.card.flush');
   const drawTable = () => {
     const list = rows.filter(r => filter === 'all' || (filter === 'own') === r.owned);
     const seg = el('.seg', {}, [['all', `All ${rows.length}`], ['own', `Owned ${rows.filter(r => r.owned).length}`], ['watch', `Watching ${rows.filter(r => !r.owned).length}`]]
       .map(([k, label]) => el('button', { 'aria-pressed': String(k === filter), onclick: () => { filter = k; drawTable(); } }, label)));
-    tableCard.replaceChildren(el('.row', { style: { padding: '14px 16px 6px', flexWrap: 'wrap' } }, el('h2.h2', { style: { margin: 0 }, text: 'My stocks' }), el('span.sp'), seg),
-      list.length ? stockTable('mine', list, r => rowMenu(r, render)) : el('.empty', { text: filter === 'own' ? 'No shares typed yet. Open a stock’s menu and choose “Edit what I hold”.' : 'Nothing here.' }));
+    const views = el('.seg', { 'aria-label': 'Columns' }, [['experts', 'Experts'], ['performance', 'Performance']]
+      .map(([k, label]) => el('button', { 'aria-pressed': String(k === view), onclick: () => { view = k; localSet('ec.table.view', k); drawTable(); } }, label)));
+    tableCard.replaceChildren(el('.row', { style: { padding: '14px 16px 6px', flexWrap: 'wrap' } }, el('h2.h2', { style: { margin: 0 }, text: 'My stocks' }), el('span.sp'), views, seg),
+      list.length ? stockTable('mine', list, r => rowMenu(r, render), view) : el('.empty', { text: filter === 'own' ? 'No shares typed yet. Open a stock’s menu and choose “Edit what I hold”.' : 'Nothing here.' }));
   };
   drawTable();
 

@@ -2,6 +2,12 @@
 
 What changed in Econova, newest first. (Entries before 26 November are about the earlier desktop version, Market Digest.)
 
+## Unreleased
+
+- **My stocks, Performance view:** 1D, WTD, 1M, 3M, YTD, 12M, RSI (14 day), P/E (trailing) and market cap, sortable.
+  Price changes and RSI are worked out from the daily closes; P/E and market cap come from TipRanks, so they fill in as
+  ratings are refreshed. Forward P/E is not included: the current sources do not provide it.
+
 ## Econova 1.1: the box-score design (1 Dec 2026)
 
 A full visual redesign, written down as a design system ([docs/design/DESIGN.md](docs/design/DESIGN.md)).

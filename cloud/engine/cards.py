@@ -18,7 +18,7 @@ import prices
 METHOD = 2
 USER_FIELDS = ("owned", "shares", "cost", "value", "weight_pct", "gain_pct", "for", "against", "worth_knowing", "watch", "latest")
 ROW_FIELDS = ("ticker", "name", "price", "currency", "change_pct_day", "signal", "confidence_pct", "calls", "spark", "low_52w", "high_52w",
-              "verdict_text", "basis", "sector")
+              "verdict_text", "basis", "sector", "perf", "rsi", "pe", "market_cap")
 
 
 def local_day(v):
@@ -217,6 +217,9 @@ def stock_card(t, calls30, calls90, cache, records, street, events, today, prev,
     c["street"] = {k: v for k, v in st.items() if k not in ("ticker", "name", "price", "days_to_earnings", "raw") and v is not None} or None
     c["sector"] = st.get("sector")
     c["pe"] = c.get("pe") if c.get("pe") is not None else st.get("pe")
+    c["market_cap"] = st.get("market_cap")
+    closes = prices.series(t, cache)
+    c["perf"], c["rsi"] = prices.performance(closes), prices.rsi(closes)
     c["calls_list"] = [call_row(x, cache, records) for x in sorted(mine90, key=lambda x: x["day"], reverse=True)[:30]]
     c["bulls"], c["bears"] = case(mine90, insights.BULL), case(mine90, insights.BEAR)
     longer = calls120 if calls120 is not None else calls90

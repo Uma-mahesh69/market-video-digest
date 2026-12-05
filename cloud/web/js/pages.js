@@ -15,17 +15,33 @@ const COLS = [
   ['Target', 'r hide-x4', r => (r.street || {}).upside_pct, 'How far Wall Street\'s 12-month price target is from today\'s price'],
   ['3 months', 'c hide-x2', r => r.spark && r.spark.length > 1 ? r.spark[r.spark.length - 1] / r.spark[0] : null, 'The price over the last three months'],
   ['52-week range', 'c hide-x1', r => r.high_52w > r.low_52w ? (r.price - r.low_52w) / (r.high_52w - r.low_52w) : null, 'Where the price sits between the year\'s low (left) and high (right)'], ['', 'c', null]];
+
+// The performance view: the numbers a screener shows. It has more columns than a phone is wide, so it scrolls sideways.
+const moved = (label, tip, get) => [label, 'r', get, tip, r => el('td.r', { class: tone(get(r)), text: pct(get(r)) })];
+const since = (key, label, tip) => moved(label, tip, r => (r.perf || {})[key]);
+const figure = (label, tip, get, show) => [label, 'r', get, tip, r => el('td.r', { class: get(r) == null ? 'mut' : '', text: get(r) == null ? '—' : show(get(r), r) })];
+const PERF_COLS = [COLS[0], COLS[1],
+  moved('1D', 'The change on the latest market day', r => r.change_pct_day),
+  since('wtd', 'WTD', 'Week to date: the change since the last close of the week before'),
+  since('m1', '1M', 'The change over one month'), since('m3', '3M', 'The change over three months'),
+  since('ytd', 'YTD', 'Year to date: the change since the last close of the year before'), since('m12', '12M', 'The change over twelve months'),
+  figure('RSI', '14-day relative strength index of daily closes. Above 70 is usually read as overbought, below 30 as oversold', r => r.rsi, v => v.toFixed(1)),
+  figure('P/E', 'Price to earnings over the past twelve months (trailing, not forward)', r => r.pe, v => v.toFixed(1)),
+  figure('Market cap', 'The company\'s market value, from TipRanks', r => r.market_cap, (v, r) => money(v, r.currency || 'USD', true)),
+  COLS[COLS.length - 1]];
 const sorts = {};
 
 // rows: cards (with shares/weight when they are the user's). action(row) gives the last cell.
-export function stockTable(id, rows, action) {
+export function stockTable(id, rows, action, view) {
+  const perf = view === 'performance', cols = perf ? PERF_COLS : COLS;
+  if (perf) id += '-performance';   // each view remembers its own sorting
   const wrap = el('.scroll');
   const draw = () => {
     wrap.textContent = '';
     const sort = sorts[id];
-    const list = sort ? [...rows].sort((a, b) => { const g = COLS[sort.col][2], x = g(a), y = g(b); return x == null ? 1 : y == null ? -1 : (x > y ? 1 : x < y ? -1 : 0) * sort.dir; }) : rows;
+    const list = sort ? [...rows].sort((a, b) => { const g = cols[sort.col][2], x = g(a), y = g(b); return x == null ? 1 : y == null ? -1 : (x > y ? 1 : x < y ? -1 : 0) * sort.dir; }) : rows;
     const head = el('tr');
-    COLS.forEach(([label, cls, get, tip], i) => {
+    cols.forEach(([label, cls, get, tip], i) => {
       const th = el('th', { class: cls + (get ? ' sort' : ''), text: label, title: tip ? tip + '. Click to sort.' : null });
       if (get) {
         if (sort && sort.col === i) th.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending');
@@ -40,14 +56,17 @@ export function stockTable(id, rows, action) {
       const names = el('div', {}, el('.n', { text: r.name || r.ticker, title: r.name || '' }));
       if (r.owned) names.append(el('.o', {}, 'You own', r.weight != null ? el('span.hide-s', { text: ` · ${r.weight}%` }) : null));
       else if (r.pending) names.append(el('.o', { text: 'Fetching…' }));
-      tr.append(el('td', {}, el('.sym', {}, el('span.badge', { text: r.ticker }), names)),
-        el('td.r', {}, r.price == null ? '—' : money(r.price, r.currency), r.change_pct_day != null ? el('.day2', { class: tone(r.change_pct_day), text: pct(r.change_pct_day) }) : null),
+      const stock = el('td', {}, el('.sym', {}, el('span.badge', { text: r.ticker }), names));
+      const price = el('td.r', {}, r.price == null ? '—' : money(r.price, r.currency),
+        !perf && r.change_pct_day != null ? el('.day2', { class: tone(r.change_pct_day), text: pct(r.change_pct_day) }) : null);
+      const last = el('td.c', { onclick: e => e.stopPropagation() }, action ? action(r) : el('span.mut', {}, icon('right')));
+      if (perf) tr.append(stock, price, ...cols.slice(2, -1).map(c => c[4](r)), last);
+      else tr.append(stock, price,
         el('td.r.hide-s', { class: tone(r.change_pct_day), text: pct(r.change_pct_day) }),
         el('td.c', {}, sig(r.signal)), el('td', {}, confidence(r)), el('td.hide-x4', {}, split(r.calls)),
         el('td.hide-x3', { text: st.consensus || '—', class: st.consensus ? '' : 'mut', style: { whiteSpace: 'nowrap' } }),
         el('td.r.hide-x4', { class: tone(st.upside_pct), text: pct(st.upside_pct) }),
-        el('td.c.hide-x2', {}, r.spark && r.spark.length > 1 ? spark(r.spark) : '—'), el('td.c.hide-x1', {}, range(r)),
-        el('td.c', { onclick: e => e.stopPropagation() }, action ? action(r) : el('span.mut', {}, icon('right'))));
+        el('td.c.hide-x2', {}, r.spark && r.spark.length > 1 ? spark(r.spark) : '—'), el('td.c.hide-x1', {}, range(r)), last);
       body.append(tr);
     }
     wrap.append(el('table', {}, el('thead', {}, head), body));

@@ -12,6 +12,8 @@ information only.
     python prices.py NVDA AAPL      fetch these now and print the latest close
 Standard library only.
 """
+import bisect
+import calendar
 import csv
 import io
 import json
@@ -239,6 +241,49 @@ def change(rows, sessions):
     if len(rows) <= sessions:
         return None
     return round((rows[-1][1] / rows[-1 - sessions][1] - 1) * 100, 2)
+
+
+def months_before(day, months):
+    """The same day of the month that many months earlier; the month's last day when it is shorter."""
+    y, m = divmod(day.year * 12 + day.month - 1 - months, 12)
+    return date(y, m + 1, min(day.day, calendar.monthrange(y, m + 1)[1]))
+
+
+MAX_GAP_DAYS = 7   # history that starts, or skips, further than this from the wanted day gives no figure
+
+
+def performance(rows):
+    """% change up to the latest close since an earlier close: {"wtd", "m1", "m3", "ytd", "m12"}, None where the history
+    does not reach. wtd and ytd count from the last close of the week and the year before; m1, m3 and m12 from the last
+    close on or before the same date that many months back."""
+    out = dict.fromkeys(("wtd", "m1", "m3", "ytd", "m12"))
+    if not rows:
+        return out
+    end = date.fromisoformat(rows[-1][0])
+    since = {"wtd": end - timedelta(days=end.weekday() + 1), "m1": months_before(end, 1), "m3": months_before(end, 3),
+             "ytd": date(end.year - 1, 12, 31), "m12": months_before(end, 12)}
+    for key, day in since.items():
+        i = bisect.bisect_right(rows, day.isoformat(), key=lambda r: r[0])
+        base = rows[i - 1] if i else None
+        # a year of history can begin a day or two after the date a year ago: its first close stands in
+        if base is None and key == "m12" and (date.fromisoformat(rows[0][0]) - day).days <= MAX_GAP_DAYS:
+            base = rows[0]
+        if base and base[1] and (day - date.fromisoformat(base[0])).days <= MAX_GAP_DAYS:
+            out[key] = round((rows[-1][1] / base[1] - 1) * 100, 2)
+    return out
+
+
+def rsi(rows, period=14):
+    """Wilder's relative strength index of the daily closes, 0 to 100, or None with too little history."""
+    steps = [b[1] - a[1] for a, b in zip(rows, rows[1:])]
+    if len(steps) < period:
+        return None
+    gain = sum(max(x, 0) for x in steps[:period]) / period
+    loss = sum(max(-x, 0) for x in steps[:period]) / period
+    for x in steps[period:]:
+        gain = (gain * (period - 1) + max(x, 0)) / period
+        loss = (loss * (period - 1) + max(-x, 0)) / period
+    return round(100 * gain / (gain + loss), 1) if gain + loss else 50.0
 
 
 def quote(symbol, cache=None):
