@@ -201,15 +201,15 @@ export function priceChart(dates, closes, calls, currency) {
 
 // Money over time, one line a series on one axis: [{ name, values, color, dash }], the first being the one that matters.
 // A legend above, each line named at its end, a crosshair that reads out every series at a month. Linear from zero, or log.
-export function lineChart(months, series, { format = v => String(v), log = false } = {}) {
+export function lineChart(months, series, { format = v => String(v), log = false, zero = true } = {}) {
   const box = el('.chart.lines'), plot = el('.plot'), W = 760, H = 280, padT = 16, padB = 8;
   const vals = series.flatMap(s => s.values).filter(v => v != null && (!log || v > 0));
   if (months.length < 2 || !vals.length) { box.append(el('.empty', { text: 'Not enough history yet.' })); return box; }
   const f = v => log ? Math.log(v) : v;
-  const lo = log ? f(Math.min(...vals)) : 0, hi = f(Math.max(...vals)), span = hi - lo || 1;
+  const lo = log || !zero ? f(Math.min(...vals)) : 0, hi = f(Math.max(...vals)), span = hi - lo || 1;
   const x = i => i * W / (months.length - 1), y = v => padT + (H - padT - padB) * (1 - (f(v) - lo) / span);
   const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', role: 'img', 'aria-label': series.map(z => `${z.name}: ${format(z.values[z.values.length - 1])}`).join('; ') });
-  const ticks = log ? [0, 1, 2, 3].map(k => Math.exp(lo + span * k / 3)) : [0, 1, 2, 3].map(k => hi * k / 3);
+  const ticks = [0, 1, 2, 3].map(k => log ? Math.exp(lo + span * k / 3) : lo + span * k / 3);
   for (const v of ticks) {
     s.append(svg('line', { x1: 0, x2: W, y1: y(v), y2: y(v), stroke: 'var(--line-2)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }));
     plot.append(el('span.yl', { style: { top: `calc(${100 * y(v) / H}% - 15px)` }, text: format(v) }));
@@ -228,7 +228,8 @@ export function lineChart(months, series, { format = v => String(v), log = false
   const ends = series.map(z => { const i = z.values.length - 1; return { z, top: 100 * y(z.values[i] == null ? 0 : z.values[i]) / H }; }).sort((a, b) => a.top - b.top);
   ends.forEach((e, i) => { if (i && e.top - ends[i - 1].top < 9) e.top = ends[i - 1].top + 9; plot.append(el('span.end', { style: { top: `calc(${e.top}% - 3px)` }, text: e.z.name })); });
   const tip = el('.tip', { hidden: true }); plot.append(tip);
-  const month = m => new Date(m + '-15T12:00:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+  // months ('YYYY-MM') or days ('YYYY-MM-DD') along the bottom
+  const month = m => new Date((m.length === 7 ? m + '-15' : m) + 'T12:00:00').toLocaleDateString(undefined, m.length === 7 ? { month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' });
   const move = ev => {
     const r = s.getBoundingClientRect(), i = Math.max(0, Math.min(months.length - 1, Math.round((ev.clientX - r.left) / r.width * (months.length - 1))));
     cursor.setAttribute('x1', x(i)); cursor.setAttribute('x2', x(i)); cursor.setAttribute('visibility', 'visible');

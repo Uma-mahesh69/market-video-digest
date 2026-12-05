@@ -33,6 +33,10 @@ class Globals(unittest.TestCase):
         self.keep = (prices.CACHE, prices.MAX_SYMBOLS, digest.log)
         self.tmp = tempfile.TemporaryDirectory()
         self.work = Path(self.tmp.name)
+        # no network: a run that is not handed example history fetches none (the example data brings its own)
+        no_history = mock.patch("history.fetch", side_effect=OSError("no network in tests"))
+        no_history.start()
+        self.addCleanup(no_history.stop)
 
     def tearDown(self):
         prices.CACHE, prices.MAX_SYMBOLS, digest.log = self.keep

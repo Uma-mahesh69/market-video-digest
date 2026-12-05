@@ -3,6 +3,7 @@ import { el, icon, logoMark, googleMark, pct, tone, money, num, day, ago, sig, c
 import { data, portfolio, forYou, cleanTicker, friendly } from './data.js';
 import { go, has, stockTable, rowMenu, addModal, holdingModal, addStocks, search, welcome, ideas, analysts, analyst, calendar, account, status, help, tile, callsTable, record, feedbackModal, oddsCard, practice, timeMachine } from './pages.js';
 import { addMonths, simulate, withLatest } from './whatif.js';
+import { workingsCard, patternsCard, portfolioPage } from './insight-views.js';
 
 const app = document.getElementById('app');
 const NAV = [['', 'My stocks', 'home'], ['ideas', 'Ideas', 'bulb'], ['analysts', 'Experts', 'users'], ['record', 'Track record', 'trophy'], ['calendar', 'Calendar', 'cal']];
@@ -160,6 +161,7 @@ function shell(active, page) {
       el('nav.nav', { style: { marginTop: '10px', borderTop: '1px solid var(--line-2)', paddingTop: '10px' } }, el('a', { href: '#/help', 'aria-current': active === 'help' ? 'page' : null }, icon('info'), el('span', { text: 'How it works' })),
         data.example ? null : el('a', { href: '#/practice', 'aria-current': active === 'practice' ? 'page' : null }, icon('wallet'), el('span', { text: 'Practice portfolio' })),
         data.example ? null : el('a', { href: '#/whatif', 'aria-current': active === 'whatif' ? 'page' : null }, icon('rewind'), el('span', { text: 'Time machine' })),
+        data.example ? null : el('a', { href: '#/portfolio', 'aria-current': active === 'portfolio' ? 'page' : null }, icon('pie'), el('span', { text: 'Portfolio analysis' })),
         data.example ? null : el('a', { href: '#', class: 'fb-link', onclick: e => { e.preventDefault(); feedbackModal(); } }, icon('chat'), el('span', { text: 'Send feedback' }))),
       watch, freshBox,
       data.example ? el('button.btn.primary', { onclick: signIn }, 'Sign in to save') :
@@ -282,6 +284,8 @@ async function home(root) {
       el('p.small', { text: P ? `Your $10,000 of pretend money, at real prices. Started ${day(P.start)}.` : 'Try your ideas with $10,000 of pretend money at real prices, and see how they do against the S&P 500.' })));
   }
   if (!data.example) left.push(timeMachineCard(rows, cards));
+  if (!data.example && rows.length) left.push(el('a.card.tm-cta', { href: '#/portfolio', style: { color: 'inherit', display: 'block' } }, el('h2', {}, icon('pie'), 'Portfolio analysis', el('span.sp'), el('span.small', { text: 'Open' })),
+    el('p.small', { text: 'The mathematics of your mix: how your stocks move together, which one carries most of the risk, how bumpy the ride is, and the steadiest mix of the same stocks.' })));
   const rec = overview && overview.record;
   if (rec) left.unshift(el('a.card.rec', { href: '#/record', style: { color: 'inherit', display: 'block' } }, el('h2', {}, icon('trophy'), 'Econova’s track record', el('span.sp'), el('span.small', { text: 'See it all' })),
     el('p', {}, 'When the signal said Bullish, the stock beat the S&P 500 over the next month ', el('b', { class: rec.yes_hit_pct >= 50 ? 'up' : 'down', text: rec.yes_hit_pct + '%' }), ' of the time (', el('b', { class: tone(rec.yes_excess), text: `${rec.yes_excess > 0 ? '+' : ''}${rec.yes_excess} pts` }), ' on average).'),
@@ -368,6 +372,7 @@ async function stock(root, t) {
   const signalCard = el('.card.signal', {}, el('.eyebrow', { text: 'Where the experts stand' }),
     el('.ringrow', {}, ring(c.confidence_pct, COLOR[c.signal]), el('div', {}, sig(c.signal, true), el('p', { style: { marginTop: '8px', fontWeight: 600 }, text: signalSays(c.signal, c.confidence_pct) }), el('p.small', { text: c.signal === 'none' ? 'Nobody in the videos or on Wall Street has given a view yet.' : 'Based on ' + c.basis.replace("your channels' videos", 'the videos') + '.' }))),
     el('.factors', {}, (c.factors || []).map(f => el('span.chip.' + f.tone, { text: f.text }))),
+    c.workings ? el('a.small', { href: '#', style: { marginTop: '8px' }, onclick: e => { e.preventDefault(); const w = document.querySelector('.workings'); if (w) w.scrollIntoView({ behavior: 'smooth' }); } }, 'How this was worked out ↓') : null,
     history.length > 1 ? el('.hist', {}, 'Signal history: ', history.map((h, i) => [i ? ' → ' : '', el('span', { style: { fontWeight: 700, color: COLOR[h.s] }, text: h.s === 'none' ? '—' : SIGNAL[h.s] }), el('span', { text: ' ' + day(h.d) })])) : null,
     mine && mine.shares && c.price != null ? el('div', { style: { borderTop: '1px solid var(--line-2)', paddingTop: '12px', marginTop: 'auto' } }, el('.eyebrow', { text: 'Your position', style: { marginBottom: '6px' } }),
       el('.kv', {}, kv('Shares', num(mine.shares, 4)), kv('Value', money(mine.shares * c.price, c.currency)), kv('You paid', mine.cost ? money(mine.cost, c.currency) : null), kv('Your gain', mine.cost ? pct((c.price / mine.cost - 1) * 100) : null, mine.cost ? tone(c.price / mine.cost - 1) : ''))) : null);
@@ -420,6 +425,7 @@ async function stock(root, t) {
     el('.hero', {}, el('.card', {}, el('h2', {}, 'Price', move != null ? el('span', { class: tone(move), style: { fontWeight: 600 }, text: pct(move) }) : null, el('span.sp'), seg), chartBox,
       el('p.small', { style: { marginTop: '6px' }, text: '▲ ▼ mark the days an analyst made a bullish or bearish call. Click one to watch it.' })), signalCard),
     el('.grid.g3', { style: { marginTop: '14px' } }, videoCard, streetCard, stats),
+    ...[workingsCard(c, t), patternsCard(c, ch)].filter(Boolean),
     el('.grid.g2', { style: { marginTop: '14px' } }, says('Bulls say', c.bulls || [], 'bull'), says('Bears say', c.bears || [], 'bear')),
     longRun(c, t),
     (c.experts || []).length || c.trend ? el('.grid.g2', { style: { marginTop: '14px' } }, rightAbout(t, c.experts || []), moodByMonth(c.trend)) : null,
@@ -554,19 +560,20 @@ export function render() {
   const active = name === 's' ? '' : name === 'a' ? 'analysts' : name;
   shell(active, page);
   window.scrollTo(0, 0);
-  const titles = { '': 'My stocks', ideas: 'Ideas', analysts: 'Experts', record: 'Track record', practice: 'Practice portfolio', whatif: 'Time machine', calendar: 'Calendar', account: 'Account', help: 'How it works', status: 'Service status' };
+  const titles = { '': 'My stocks', ideas: 'Ideas', analysts: 'Experts', record: 'Track record', practice: 'Practice portfolio', whatif: 'Time machine', portfolio: 'Portfolio analysis', calendar: 'Calendar', account: 'Account', help: 'How it works', status: 'Service status' };
   document.title = `${titles[name] || arg || 'Econova'} · Econova`;
   const run = fn => Promise.resolve(fn()).catch(e => { console.error(e); page.append(el('.card.empty', {}, el('h3', { text: 'This page could not load' }), friendly(e), el('div', {}, el('button.btn', { onclick: render }, 'Try again')))); });
   if (name === 's') run(() => stock(page, arg));
   else if (name === 'account') { localSet('ec.seen.account', '1'); run(() => account(page, render)); }
   else if (name === 'help' && data.example) run(() => help(page));
-  else if (data.example && name) gate(page, { ideas: 'ideas beyond this list', analysts: 'the experts and their records', a: 'this analyst', record: 'Econova’s track record', practice: 'the practice portfolio', whatif: 'the time machine', calendar: 'the calendar' }[name] || 'this page');
+  else if (data.example && name) gate(page, { ideas: 'ideas beyond this list', analysts: 'the experts and their records', a: 'this analyst', record: 'Econova’s track record', practice: 'the practice portfolio', whatif: 'the time machine', portfolio: 'the analysis of your portfolio', calendar: 'the calendar' }[name] || 'this page');
   else if (name === 'ideas') run(() => ideas(page, render));
   else if (name === 'analysts') run(() => analysts(page));
   else if (name === 'a') run(() => analyst(page, arg));
   else if (name === 'record') { localSet('ec.seen.record', '1'); run(() => record(page)); }
   else if (name === 'practice') run(() => practice(page, render));
   else if (name === 'whatif') run(() => timeMachine(page, arg));
+  else if (name === 'portfolio') run(() => portfolioPage(page));
   else if (name === 'calendar') run(() => calendar(page));
   else if (name === 'status') run(() => status(page));
   else if (name === 'help') run(() => help(page));

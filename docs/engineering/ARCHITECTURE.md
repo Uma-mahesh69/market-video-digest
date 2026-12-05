@@ -100,14 +100,14 @@ flowchart TD
 
 | Path | What it is |
 |---|---|
-| `cloud/web/` | The web app: `index.html`, `styles.css`, `js/app.js` (front page, frame, Home, stock page), `js/pages.js` (every other page), `js/data.js` (sign-in, Firestore, the practice portfolio), `js/ui.js` (formatting, icons, charts), `js/whatif.js` (the time machine's arithmetic, tested by `cloud/tests/whatif.test.mjs`). No build step. |
+| `cloud/web/` | The web app: `index.html`, `styles.css`, `js/app.js` (front page, frame, Home, stock page), `js/pages.js` (every other page), `js/data.js` (sign-in, Firestore, the practice portfolio), `js/ui.js` (formatting, icons, charts), `js/whatif.js` (the time machine's arithmetic, tested by `cloud/tests/whatif.test.mjs`), `js/portfolio-math.js` (portfolio mathematics, in the browser; `cloud/tests/portfolio.test.mjs`), `js/insight-views.js` (the working behind a view, price patterns, the portfolio analysis page). No build step. |
 | `cloud/engine/` | The engine: `run.py` (the order above), `videos.py`, `cards.py`, `record.py`, `odds.py`, `street.py`, `longrun.py` (month-end history), `mail.py`, `access.py`, `store.py` (Firestore or memory). |
 | `cloud/agent/` | The read-only MCP server for AI agents ([AGENT_SERVER.md](AGENT_SERVER.md)). |
 | `cloud/firestore.rules` | Who may read and write what ([SECURITY_PRIVACY.md](SECURITY_PRIVACY.md)). |
 | `cloud/sources.json` | Channels, named analysts, limits, email hours, base tickers, starter packs. |
 | `cloud/tools/` | `demo_data.py` (invented data for tests), `make_symbols.py` (the search list), `check.py` (connection check). |
 | `cloud/tests/` | `e2e.cjs` (the whole product in a browser, against emulators), `live.cjs` (the live site). |
-| `app/` | Shared modules the engine imports: `insights.py` (scoring, the signal), `prices.py`, `tipranks.py`, `digest.py` (Gemini). The rest of `app/` is the retired desktop version. |
+| `app/` | Shared modules the engine imports: `insights.py` (scoring, the signal and its working), `patterns.py` (price patterns), `history.py` (month-end history), `prices.py`, `tipranks.py`, `digest.py` (Gemini). The rest of `app/` is the retired desktop version. |
 | `tests/` | Unit tests (`python -m pytest tests`). |
 | `.github/workflows/` | `engine.yml` (hourly), `deploy.yml` (site and rules on merge to master), `tests.yml`, `check.yml`. |
 

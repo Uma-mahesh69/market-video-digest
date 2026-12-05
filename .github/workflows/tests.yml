@@ -19,4 +19,4 @@ jobs:
         with:
           node-version: "22"
       - run: for f in cloud/web/js/*.js; do node --check "$f"; done
-      - run: node --test cloud/tests/whatif.test.mjs
+      - run: node --test cloud/tests/whatif.test.mjs cloud/tests/portfolio.test.mjs

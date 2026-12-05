@@ -111,6 +111,58 @@ before (a stock's first month uses its own close), and today's value uses the la
 **Portfolio X-ray (Home)**: "If the S&P 500 fell 10%" = −10% × the value-weighted beta of the holdings (shown when
 holdings with a beta make up at least half the value). "Dividends a year" = Σ value × TipRanks' dividend yield.
 
+## 9. The working, shown: every view with its arithmetic
+
+Each stock card carries `workings`, written by the same code that computes the signal (`insights.check_stock`), so
+the page shows the real numbers, not a re-telling: the calls counted, each expert's latest vote with its age, fade
+(½^(age ÷ 10)), record weight (×1.5, ×1 or ×0.6) and vote weight; the weighted bullish and bearish totals; the video
+lean; the weight of the videos (min(1, effective calls ÷ 3)); Wall Street's score and weight; the blended score; and
+each factor of the confidence (conviction, the three parts of the evidence, the base, the earlier-calls and
+disagreement factors). The stock page draws them as a pipeline (calls → votes → lean → score → view), a number line
+from −1 to +1 with every source on it, the table of votes, and the formulas with the stock's own numbers.
+A test rebuilds the score and the confidence from the recorded steps (`tests/test_patterns.py`).
+
+## 10. Price patterns: a separate lens, not part of the signal
+
+From a year of daily closes (`app/patterns.py`), standard formulas only:
+
+- **Trend**: the price against its 50-day and 200-day simple moving averages. Up when price > 50-day > 200-day, down
+  when price < 50-day < 200-day, otherwise no clear trend. The **golden** or **death cross** is the last day in the
+  year the 50-day average crossed above or below the 200-day.
+- **Momentum, 12 to 1 months**: the change from a year ago to a month ago (the latest month left out, the usual
+  definition), and the S&P 500 fund's over the same days. **Relative momentum** = the difference, in points.
+- **Stretch**: (price − 50-day mean) ÷ 50-day standard deviation. Beyond ±2 is unusual.
+- **RSI**: Wilder's 14-day relative strength index. Above 70 is often read as overbought, below 30 as oversold.
+- **Calm or turbulent**: the last month's volatility ÷ the year's.
+- **Pattern lean** = the average of the trend (−1, 0 or +1) and tanh(relative momentum ÷ 20), from −1 to +1. Stretch
+  and RSI are shown but not counted: "far from normal" can mean either way.
+
+The lean sits on the same number line as the experts and Wall Street, marked "not counted". When it points clearly
+the other way from a clear view (both beyond ±0.3), the page says the price has been going the other way.
+
+## 11. Portfolio analysis
+
+Worked out in the member's browser (`cloud/web/js/portfolio-math.js`, tested by `cloud/tests/portfolio.test.mjs`):
+the holdings and their amounts never reach the server. Inputs: a year of daily closes for each holding and for the
+SPY fund, and the weights (what is held, by value; equal weights when no shares are typed).
+
+- Daily log changes on the days every series traded. **Covariance** Σ and **volatility** σᵢ = √Σᵢᵢ, per year (×252).
+- **Portfolio volatility** = √(wᵀΣw). **Share of risk** of holding i = wᵢ(Σw)ᵢ ÷ wᵀΣw; the shares sum to 1.
+- **Correlation** ρᵢⱼ = Σᵢⱼ ÷ (σᵢσⱼ), shown as a heatmap; the average over pairs, and the most and least alike pair.
+- **Spread like N stocks** = 1 ÷ Σ(share of risk)² (by risk) and 1 ÷ Σw² (by money).
+  **Diversification ratio** = Σwᵢσᵢ ÷ σₚ.
+- **Beta** of the mix = covariance of its daily changes with SPY's ÷ SPY's variance.
+- **The year**: the holdings bought a year ago in the proportions held today, not rebalanced, against SPY.
+- **1 day in 20** = the 5th percentile of the mix's daily changes (historical value at risk).
+- **A month**: every 21-trading-day change of the year, as a histogram, with its 5th and 95th percentiles.
+- **The steadiest mix**: the long-only weights (all ≥ 0, summing to 1) with the least variance, found by projected
+  gradient descent on wᵀΣw with projection onto the simplex. Shown next to the member's and equal weights.
+- Sentences on the page are generated from these numbers by fixed rules (for example, a holding whose share of risk
+  exceeds its share of money by 8 points or more is named).
+
+One year of daily changes is a short window, and past co-movement changes. Every figure is a description of the past
+year, never a forecast or a recommendation.
+
 ## Limits, said in the product
 
 Captions can mishear names and numbers. Four months of videos is a small sample. Experts on air are, taken together,

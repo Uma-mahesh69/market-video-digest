@@ -68,6 +68,12 @@ portfolio view.
   (dividends included); its worst fall of the last five years and when it recovered; how bumpy it is and how much it
   tends to move when the market moves 1%; what $10,000 in it pays in dividends. **Year by year** sets each of the last
   ten years against the market.
+- **How this view was worked out**: the pipeline from calls to the view, a line from −1 (bearish) to +1 (bullish)
+  with the experts, Wall Street and the price patterns on it, every expert's vote with how much it counted and why,
+  and the score and confidence worked out with the stock's own numbers.
+- **What the price says**: the price with its 50-day and 200-day averages, the trend and any golden or death cross,
+  momentum against the S&P 500, how stretched the price is (z-score), RSI, and whether it has been calm or turbulent.
+  A separate check on the experts, not counted in the view.
 - **Google Finance ↗** for the live price and news.
 
 ## 5. Experts and shows
@@ -115,7 +121,22 @@ money with real past prices:
 On Home, **Portfolio health** links to *Replay this mix over the past five years*: your holdings, in the weights you
 hold them.
 
-## 9. Ideas and the calendar
+## 9. Portfolio analysis
+
+**Portfolio analysis** (side menu, or the card on Home) works out the mathematics of your mix from the past year of
+daily prices, in your own browser:
+
+- In words first: which stock carries more of your risk than its share of money, how your mix moves with the
+  market, how much your stocks move together, and how many independent stocks your mix is "worth".
+- **Your money against your risk**: each stock's share of each, side by side.
+- **How your stocks move together**: a correlation heatmap.
+- **Risk against return**: each stock, your mix and the S&P 500 on one chart.
+- **What a month has looked like**: every month-long stretch of the year, and the range nine in ten fell in.
+- **Three mixes of the same stocks**: yours, equal amounts, and the steadiest the past year allowed.
+
+Add your shares for your real mix; without them, your stocks are taken in equal amounts.
+
+## 10. Ideas and the calendar
 
 **Ideas**: stocks beyond your list where the experts are most bullish or bearish, the most discussed, where they are
 split, and whose view just changed; plus fresh bullish calls from the best-rated experts.
@@ -124,7 +145,7 @@ Fed decision, inflation and jobs reports.
 
 ![Calendar](../img/cloud-calendar.png)
 
-## 10. Emails, account and feedback
+## 11. Emails, account and feedback
 
 - **Account → Emails**: a daily brief after the US market closes (every weekday, or only when something changes) and
   a Saturday summary. Every email has a link to change or stop them.
@@ -132,7 +153,7 @@ Fed decision, inflation and jobs reports.
 - **Send feedback** (side menu or Account): it goes straight to the team.
 - **Appearance**: light, dark or match your device.
 
-## 11. Words
+## 12. Words
 
 | Word | Meaning |
 |---|---|

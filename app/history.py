@@ -10,7 +10,6 @@ Standard library only.
 """
 import json
 import math
-import statistics
 import sys
 import urllib.parse
 from datetime import datetime, timezone
@@ -163,8 +162,8 @@ def risk(closes, market):
     if len(days) < 120:
         return None
     x, y = [mkt[d] for d in days], [mine[d] for d in days]
-    vx, vy = statistics.pvariance(x), statistics.pvariance(y)
-    mx, my = statistics.fmean(x), statistics.fmean(y)
+    mx, my = sum(x) / len(x), sum(y) / len(y)   # plain floats: the statistics module's exact fractions are slow
+    vx, vy = sum((a - mx) ** 2 for a in x) / len(x), sum((b - my) ** 2 for b in y) / len(y)
     cov = sum((a - mx) * (b - my) for a, b in zip(x, y)) / len(x)
     return {"vol": round(math.sqrt(vy * 252) * 100, 1), "vol_sp": round(math.sqrt(vx * 252) * 100, 1),
             "beta": round(cov / vx, 2) if vx else None}

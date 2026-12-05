@@ -12,6 +12,7 @@ from . import record as record_mod
 import digest as dg
 import history as longhist   # the module; `history` below is a stock's signal history
 import insights
+import patterns
 import prices
 
 # Raise when the way the signal is worked out changes: the first run after starts each stock's history afresh, so a
@@ -223,6 +224,8 @@ def stock_card(t, calls30, calls90, cache, records, street, events, today, prev,
     c["perf"], c["rsi"] = prices.performance(closes), prices.rsi(closes)
     # the long run (month-end prices since it listed) and how bumpy the past year was, next to the S&P 500
     c["risk"] = longhist.risk(closes, prices.series(prices.SP500, cache))
+    # what the price itself says (a separate lens, not part of the signal), against the S&P 500 fund
+    c["patterns"] = patterns.analyse(closes, prices.series("SPY", cache) or prices.series(prices.SP500, cache))
     c["long"] = longhist.long_run((hist or {}).get(t), (hist or {}).get(longhist.BENCHMARK))
     c["calls_list"] = [call_row(x, cache, records) for x in sorted(mine90, key=lambda x: x["day"], reverse=True)[:30]]
     c["bulls"], c["bears"] = case(mine90, insights.BULL), case(mine90, insights.BEAR)

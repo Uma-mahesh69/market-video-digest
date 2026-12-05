@@ -67,6 +67,7 @@ def make(today=None, seed=7):
         level *= 1 + (0.05 + rng.gauss(0, 0.7)) / 100
         rows.append([d.isoformat(), round(level, 2)])
     closes["^GSPC"] = {"name": "S&P 500", "currency": "USD", "closes": rows}
+    closes["SPY"] = {"name": "SPDR S&P 500 ETF", "currency": "USD", "closes": [[d, round(v / 10, 2)] for d, v in rows]}   # the fund, a tenth of the index
 
     def ahead(t, i, span=15):   # the stock against the S&P 500 over the next span days: what a good analyst "sees"
         r, m = closes[t]["closes"], closes["^GSPC"]["closes"]
@@ -171,7 +172,7 @@ def fill(store, today=None, work=None, log=print):
     store.set("users", "demo-user", DEMO_USER)
     store.set("members", DEMO_USER["email"], {"email": DEMO_USER["email"], "added": today.isoformat()})   # the private beta
     sources = engine.load_sources()
-    sources["base_tickers"] = [s[0] for s in STOCKS]
+    sources["base_tickers"] = [s[0] for s in STOCKS] + ["SPY"]
     sources["analysts"] = [a[0] for a in ANALYSTS[:3]]
     sources["channels"] = [{"name": c, "url": ""} for c in CHANNELS]
     sources["limits"]["tipranks_calls_per_day"] = 5

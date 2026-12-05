@@ -161,6 +161,14 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   const longText = await p.locator('.page').textContent();
   ok('stock page: the long run against the S&P 500, year by year, with a way into the time machine', longText.includes('The long run') && longText.includes('Year by year')
     && longText.includes('Worst fall, last 5 years') && await p.locator('a[href="#/whatif/NVDA"]').count() === 1);
+  ok('stock page: how the view was worked out, step by step, with every source on one line', await p.locator('.workings .pstep').count() >= 5
+    && await p.locator('.workings .nkey .nmark').count() === 4 && longText.includes('Each expert gets one vote') && longText.includes('How much stands behind it')
+    && await p.locator('.workings .formula code').count() >= 4);
+  ok('stock page: what the price says, a separate lens', longText.includes('What the price says') && longText.includes('RSI, 14 days') && await p.locator('.patterns .gauge').count() >= 3);
+  await p.goto(BASE + '/#/portfolio'); await p.waitForSelector('.mrbars, .card.empty', { timeout: 15000 }); await wait(p, 600);
+  const pfText = await p.locator('.page').textContent();
+  ok('portfolio analysis: risk against money, how the stocks move together, three mixes', await p.locator('.mrbars .mr').count() >= 2 && await p.locator('table.heat td').count() >= 4
+    && pfText.includes('Three mixes of the same stocks') && pfText.includes('Spread like') && await p.locator('.scatter .dot').count() >= 3);
   await p.goto(BASE + '/#/calendar'); await wait(p, 1200);
   ok('calendar: the market odds next to the dates', (await p.locator('.odds').textContent()).includes('The Fed'));
   await p.click('text=Send feedback'); await p.fill('.modal textarea', 'The track record page is the best part. More channels, please!'); await p.click('.modal .btn.primary'); await wait(p, 1200);
@@ -216,7 +224,7 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   await signIn(phone);
   const fits = async () => !(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth));
   let allFit = await fits();
-  for (const h of ['#/s/NVDA', '#/ideas', '#/analysts', '#/record', '#/practice', '#/whatif/NVDA,AAPL', '#/calendar', '#/account']) { await phone.goto(BASE + '/' + h); await wait(phone, 1100); allFit = allFit && await fits(); }
+  for (const h of ['#/s/NVDA', '#/ideas', '#/analysts', '#/record', '#/practice', '#/whatif/NVDA,AAPL', '#/portfolio', '#/calendar', '#/account']) { await phone.goto(BASE + '/' + h); await wait(phone, 1100); allFit = allFit && await fits(); }
   ok('phone: no page scrolls sideways', allFit);
   ok('phone: the tab bar replaces the side menu', await phone.locator('.tabbar').isVisible() && !(await phone.locator('.side').isVisible()));
   await phone.context().close();
