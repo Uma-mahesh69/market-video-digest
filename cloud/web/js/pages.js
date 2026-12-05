@@ -1,6 +1,7 @@
 // The pages other than Home and the stock page, and two pieces they share with them: the stock table and the picker.
-import { el, icon, logoMark, pct, tone, money, num, day, ago, sig, confidence, split, range, spark, stars, modal, toast, menu, skeleton, SIGNAL, COLOR } from './ui.js';
+import { el, icon, logoMark, pct, tone, money, num, day, ago, sig, confidence, split, range, spark, stars, modal, toast, menu, skeleton, lineChart, SIGNAL, COLOR } from './ui.js';
 import { data, cleanTicker, tickersIn, friendly } from './data.js';
+import { addMonths, monthsBetween, withLatest, simulate, together, holding, parsePicks } from './whatif.js';
 
 export const go = hash => { location.hash = hash; };
 export const has = t => !!(data.profile && data.profile.stocks.some(s => s.t === t));
@@ -622,4 +623,173 @@ function sellModal(x, refresh) {
     if (n <= 0) return;
     try { await data.paperTrade(x.t, 'sell', n, x.px, (x.c && x.c.as_of) || null); done(); toast(`Sold ${num(n, 3)} ${x.t} (pretend)`); refresh(); } catch (e) { toast(e.message || friendly(e)); }
   } }, 'Sell')]);
+}
+
+// ---------------------------------------------------------------- the time machine: what if you had invested back then?
+// Real month-end prices since each stock listed (history/{ticker}), pretend money. Once or every month, in dollars or
+// rupees, one stock or several side by side, against the S&P 500. The arithmetic is in whatif.js.
+const TM_YEARS = [[1, '1Y'], [3, '3Y'], [5, '5Y'], [10, '10Y'], [20, '20Y']];
+const TM_DEFAULT = { USD: { once: 10000, monthly: 500 }, INR: { once: 100000, monthly: 10000 } };
+const monthName = m => new Date(m + '-15T12:00:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+const thisMonth = () => new Date().toISOString().slice(0, 7);
+export async function timeMachine(root, arg) {
+  root.append(el('.head', {}, el('div', {}, el('h1', { text: 'Time machine' }),
+    el('.sub', { text: 'What if you had invested back then? Real past prices, pretend money.' }))));
+  let picks = parsePicks(arg).slice(0, 6);
+  if (!picks.length) {
+    const mine = (data.profile && data.profile.stocks) || [];
+    picks = [{ t: (mine.find(s => s.shares) || mine[0] || { t: 'NVDA' }).t, w: null }];
+  }
+  const st = { cur: 'USD', mode: 'once', amount: null, years: 5, start: null, div: true, focus: null, log: false };
+  const hist = {}, cards = {};
+  const form = el('.card.tm-form'), out = el('div', { style: { marginTop: '14px' } }, skeleton(360));
+  root.append(form, out);
+
+  const load = async () => {
+    const want = [...picks.map(p => p.t), 'SPY', ...(st.cur === 'INR' ? ['INR=X'] : [])].filter(t => !(t in hist));
+    const got = await Promise.all(want.map(t => data.history(t).catch(() => null)));
+    want.forEach((t, i) => { hist[t] = got[i]; });
+    Object.assign(cards, await data.cards([...picks.map(p => p.t), 'SPY']).catch(() => ({})));
+    for (const p of picks) if (!hist[p.t] && !cards[p.t]) data.request(p.t);
+  };
+  const latest = t => { const h = hist[t], c = cards[t]; return h && c && c.price != null ? withLatest(h, c.price, c.as_of) : h; };
+  const redo = async () => { location.hash = '#/whatif/' + picks.map(p => p.t + (p.w ? ':' + p.w : '')).join(','); };
+
+  // ---- the questions
+  const drawForm = () => {
+    const amount = st.amount != null ? st.amount : TM_DEFAULT[st.cur][st.mode];
+    const input = el('input', { placeholder: picks.length < 6 ? 'Add a stock to compare' : 'Six at most', autocomplete: 'off', 'aria-label': 'Add a stock', disabled: picks.length >= 6 });
+    const results = el('.results', { hidden: true });
+    input.oninput = async () => { const q = input.value.trim().toUpperCase(); results.textContent = ''; if (!q) { results.hidden = true; return; }
+      const hits = search(await data.symbols(), q).slice(0, 6), typed = cleanTicker(q);
+      if (typed && !hits.some(h => h[0] === typed)) hits.push([typed, 'This ticker']);
+      for (const [t, nm] of hits) results.append(el('button', { onclick: () => { if (!picks.some(p => p.t === t)) picks.push({ t, w: null }); redo(); } }, el('span.badge', { text: t }), el('span.nm', { text: nm })));
+      results.hidden = !hits.length; };
+    input.onblur = () => setTimeout(() => { results.hidden = true; }, 180);
+    const segOf = (opts, now, set) => el('.seg', {}, opts.map(([k, label]) => el('button', { 'aria-pressed': String(k === now), onclick: async () => { await set(k); drawForm(); drawResult(); } }, label)));
+    const amountBox = el('input.input.tm-amount', { type: 'number', min: 1, step: 'any', inputmode: 'decimal', value: amount, 'aria-label': 'Amount' });
+    amountBox.onchange = () => { const v = Number(amountBox.value); st.amount = v > 0 ? v : null; drawResult(); };
+    const first = picks.map(p => hist[p.t] && hist[p.t].m0).filter(Boolean).sort().pop();
+    const when = el('input.input', { type: 'month', 'aria-label': 'Start month', value: st.start || addMonths(thisMonth(), -12 * st.years), min: first || null, max: thisMonth() });
+    when.onchange = () => { if (/^\d{4}-\d{2}$/.test(when.value)) { st.start = when.value; drawForm(); drawResult(); } };
+    form.replaceChildren(
+      el('.tm-row', {}, el('label', { text: 'Stocks' }), el('.tm-picks', {}, picks.map(p => el('span.chip', {}, el('b', { text: p.t }), p.w ? ` ${Math.round(p.w)}%` : null,
+        picks.length > 1 ? el('button', { 'aria-label': 'Remove ' + p.t, onclick: () => { picks = picks.filter(x => x !== p); redo(); } }, '×') : null)),
+        el('.search', {}, icon('search'), input, results))),
+      el('.tm-row', {}, el('label', { text: 'Money' }), amountBox,
+        segOf([['USD', '$ Dollars'], ['INR', '₹ Rupees']], st.cur, async k => { if (k !== st.cur) { st.cur = k; st.amount = null; await load(); } }),
+        segOf([['once', 'One time'], ['monthly', 'Every month']], st.mode, k => { if (k !== st.mode) { st.mode = k; st.amount = null; } })),
+      el('.tm-row', {}, el('label', { text: 'Starting' }),
+        segOf(TM_YEARS, st.start ? null : st.years, n => { st.years = n; st.start = null; }), el('span.small', { text: 'ago, or from' }), when),
+      el('.tm-row', {}, el('label', { text: '' }), el('label.small', { style: { display: 'inline-flex', gap: '6px', alignItems: 'center', color: 'var(--ink-2)' } },
+        el('input', { type: 'checkbox', checked: st.div, onchange: e => { st.div = e.target.checked; drawResult(); } }), 'Dividends reinvested (how a long-term holder is usually paid)')));
+  };
+
+  // ---- the answer
+  const drawResult = () => {
+    const amount = st.amount != null ? st.amount : TM_DEFAULT[st.cur][st.mode], cur = st.cur, fx = cur === 'INR' ? hist['INR=X'] : null, M = v => money(v, cur);
+    const ready = picks.filter(p => hist[p.t]), missing = picks.filter(p => !hist[p.t]);
+    const notes = [];
+    if (missing.length) notes.push(`We do not have the long history of ${missing.map(p => p.t).join(', ')} yet: it is fetched within a day or two of a stock first being looked at.`);
+    if (cur === 'INR' && !fx) { out.replaceChildren(el('.card.empty', {}, el('h3', { text: 'The rupee’s history is not ready yet' }), 'Try dollars for now.')); return; }
+    if (!ready.length) { out.replaceChildren(el('.card.empty', {}, el('h3', { text: 'No long history yet' }), notes[0] || 'Add a stock above.')); return; }
+    let start = st.start || addMonths(thisMonth(), -12 * st.years);
+    const first = ready.map(p => hist[p.t].m0).sort().pop();
+    if (start < first) { notes.push(`${ready.find(p => hist[p.t].m0 === first).t}’s prices start in ${monthName(first)}, so this starts there.`); start = first; }
+    if (fx && start <= fx.m0) { notes.push(`Rupee prices start in ${monthName(fx.m0)}, so this starts the month after.`); start = addMonths(fx.m0, 1); }
+    if (start > thisMonth()) start = thisMonth();
+    const opts = share => ({ start, amount: st.mode === 'once' ? amount * share : 0, monthly: st.mode === 'monthly' ? amount * share : 0, dividends: st.div, fx });
+    const name = t => { const c = cards[t]; return (c && c.name) || t; };
+    const rows = ready.map(p => ({ key: p.t, label: p.t, name: name(p.t), run: simulate(latest(p.t), opts(1)) })).filter(r => r.run && !r.run.noFx);
+    if (!rows.length) { out.replaceChildren(el('.card.empty', {}, el('h3', { text: 'Nothing to replay from then' }), 'Pick a later start.')); return; }
+    const weighted = ready.some(p => p.w), wsum = ready.reduce((s, p) => s + (p.w || 0), 0);
+    if (rows.length > 1) {
+      const share = r => weighted ? (ready.find(p => p.t === r.key).w || 0) / wsum : 1 / rows.length;
+      const mix = together(rows.map(r => simulate(latest(r.key), opts(share(r)))));
+      if (mix) rows.push({ key: 'mix', label: weighted ? 'Your mix' : 'All together', name: weighted ? 'your mix of these stocks' : `these ${rows.length} stocks, split equally`, run: mix, mix: true });
+    }
+    const spH = latest('SPY'), spRun = spH ? simulate(spH, opts(1)) : null, sp = spRun && !spRun.noFx ? spRun : null;
+    if (!sp && hist.SPY) notes.push(`The S&P 500 comparison starts in ${monthName(addMonths(hist.SPY.m0, 1))}.`);
+    const focus = rows.find(r => r.key === st.focus) || rows.find(r => r.mix) || rows[0], f = focus.run;
+
+    // in words
+    const story = [];
+    story.push(st.mode === 'once'
+      ? `If you had put ${M(amount)} into ${focus.name} at the start of ${monthName(f.start)}, it would be worth ${M(f.value)} today: ${pct(f.gainPct)}${f.perYear != null ? `, or ${pct(f.perYear)} a year` : ''}.`
+      : `If you had put ${M(amount)} into ${focus.name} every month since ${monthName(f.start)} (${M(f.invested)} in all), it would be worth ${M(f.value)} today: ${pct(f.gainPct)} on the money put in${f.perYear != null ? `, like earning ${pct(f.perYear)} a year` : ''}.`);
+    if (sp) story.push(`The same money in the S&P 500 would be ${M(sp.value)} (${pct(sp.gainPct)}).`);
+    const lines = [el('p', { text: story.join(' ') })];
+    if (f.fall && f.fall.pct <= -20) lines.push(el('p', { text: `The hard part: on the way it fell ${Math.abs(f.fall.pct).toFixed(0)}% from its high in ${monthName(f.fall.peak)} to its low in ${monthName(f.fall.low)}, ${f.fall.back ? `and was back above that high by ${monthName(f.fall.back)}` : 'and has not been back to that high since'}. This result is only for someone who held on through that.` }));
+    if (fx) {
+      const r0 = fx.c[Math.max(0, Math.min(fx.c.length - 1, monthsBetween(fx.m0, f.from)))], r1 = fx.c[fx.c.length - 1], d = (r1 / r0 - 1) * 100;
+      lines.push(el('p.small', { text: `In rupees: a dollar went from ₹${num(r0, 1)} to ₹${num(r1, 1)} over this time. That ${d >= 0 ? 'added' : 'took'} about ${Math.abs(d).toFixed(0)}% ${d >= 0 ? 'to' : 'from'} a rupee investor’s result, on top of what the stock did in dollars.` }));
+    }
+    const storyCard = el('.card.tm-story', {}, ...lines);
+
+    // the numbers for the one in focus
+    const tiles = el('.grid.g4', { style: { marginTop: '14px' } },
+      tile('Value today', M(f.value), `from ${M(f.invested)} put in`),
+      tile('Gain', pct(f.gainPct), `${f.gain >= 0 ? '+' : '−'}${M(Math.abs(f.gain))}`, tone(f.gainPct)),
+      tile('Per year', f.perYear == null ? '—' : pct(f.perYear), f.perYear == null ? 'needs a year or more' : st.mode === 'once' ? 'compounded' : 'on the money as it went in', tone(f.perYear)),
+      tile('Worst fall on the way', f.fall ? pct(f.fall.pct) : 'None', f.fall ? `${monthName(f.fall.peak)} → ${monthName(f.fall.low)}` : 'it never fell below a past high', f.fall && f.fall.pct <= -20 ? 'down' : ''));
+
+    // over time
+    const months = f.path.map(x => x.m), spBy = new Map((sp ? sp.path : []).map(x => [x.m, x.v]));
+    const series = [{ name: focus.label, values: f.path.map(x => x.v), color: 'var(--brand)' }];
+    if (sp) series.push({ name: 'S&P 500', values: months.map(m => spBy.has(m) ? spBy.get(m) : null), color: 'var(--grey)', dash: '6 4' });
+    if (st.mode === 'monthly') series.push({ name: 'Money put in', values: f.path.map(x => x.in), color: 'var(--muted)', dash: '1.5 3.5' });
+    const scale = el('.seg', {}, [[false, 'Linear'], [true, 'Log']].map(([k, l]) => el('button', { 'aria-pressed': String(k === st.log), onclick: () => { st.log = k; drawResult(); } }, l)));
+    const chartCard = el('.card', { style: { marginTop: '14px' } }, el('h2', {}, `What ${M(amount)}${st.mode === 'monthly' ? ' a month' : ''} became`, el('span.sp'), scale),
+      lineChart(months, series, { format: v => v == null ? '—' : v === 0 ? '0' : money(v, cur, true), log: st.log }));
+
+    // side by side
+    const body = el('tbody');
+    for (const r of [...rows, ...(sp ? [{ key: 'sp', label: 'S&P 500', name: 'the S&P 500', run: sp, bench: true }] : [])]) {
+      const x = r.run, vs = r.bench || !sp ? null : x.perYear != null && sp.perYear != null ? x.perYear - sp.perYear : x.gainPct - sp.gainPct;
+      body.append(el('tr' + (r.bench ? '' : '.link'), { class: r === focus ? 'on' : '', tabindex: r.bench ? null : 0, onclick: r.bench ? null : () => { st.focus = r.key; drawResult(); },
+        onkeydown: r.bench ? null : e => { if (e.key === 'Enter') { st.focus = r.key; drawResult(); } } },
+        el('td', {}, r.mix || r.bench ? el('b', { text: r.label }) : el('span.badge', { text: r.label }), el('.small', { text: r.mix || r.bench ? '' : r.name })),
+        el('td.r', { text: M(x.value) }), el('td.r', { class: tone(x.gainPct), text: pct(x.gainPct) }), el('td.r', { class: tone(x.perYear), text: x.perYear == null ? '—' : pct(x.perYear) }),
+        el('td.r.hide-s', { class: x.fall && x.fall.pct <= -20 ? 'down' : '', text: x.fall ? pct(x.fall.pct) : '—' }),
+        el('td.r.hide-s', { class: tone(vs), text: vs == null ? '' : `${vs > 0 ? '+' : ''}${vs.toFixed(1)} pts` })));
+    }
+    const table = el('.card.flush', { style: { marginTop: '14px' } }, el('h2', { style: { padding: '16px 20px 0' }, text: 'Side by side' }),
+      el('p.small', { style: { padding: '4px 20px 0' }, text: `${st.mode === 'once' ? M(amount) + ' once' : M(amount) + ' every month'} from ${monthName(start)}. Click a row to chart it.` }),
+      el('.scroll', {}, el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Investment' }), el('th.r', { text: 'Value today' }), el('th.r', { text: 'Gain' }), el('th.r', { text: 'Per year' }),
+        el('th.r.hide-s', { text: 'Worst fall' }), el('th.r.hide-s', { text: 'vs S&P 500', title: 'Per year, or gain under a year, minus the S&P 500’s, in percentage points' }))), body)));
+
+    // what history says about holding it, for one stock in focus
+    let holdCard = null;
+    if (!focus.mix) {
+      const h = latest(focus.key), hb = hist.SPY ? latest('SPY') : null, hb_ = n => hb ? holding(hb, n, st.div) : null;
+      const hbody = el('tbody');
+      for (const n of [1, 3, 5, 10]) {
+        const r = holding(h, n, st.div), b = hb_(n);
+        if (!r) continue;
+        hbody.append(el('tr', {}, el('td', { style: { whiteSpace: 'nowrap' }, text: `${n} year${n > 1 ? 's' : ''}` }), el('td.r.hide-s', { text: r.n }),
+          el('td.r', {}, el('b', { class: r.up >= 50 ? 'up' : 'down', text: r.up + '%' }), b ? el('.small', { text: `S&P 500: ${b.up}%` }) : null),
+          el('td.r', { class: tone(r.worst.r), text: pct(r.worst.r) }, el('.small', { text: 'from ' + monthName(r.worst.m) })),
+          el('td.r', { class: tone(r.typical), text: pct(r.typical) }, b ? el('.small', { text: `S&P 500: ${pct(b.typical)}` }) : null),
+          el('td.r.hide-s', { class: tone(r.best.r), text: pct(r.best.r) }, el('.small', { text: 'from ' + monthName(r.best.m) }))));
+      }
+      if (hbody.children.length) holdCard = el('.card.flush', { style: { marginTop: '14px' } }, el('h2', { style: { padding: '16px 20px 0' }, text: `What history says about holding ${focus.label}` }),
+        el('p.small', { style: { padding: '4px 20px 0' }, text: `Every start month since ${monthName(h.m0)}, held for each length of time${hb ? ` (the S&P 500 since ${monthName(hb.m0)})` : ''}. Returns are per year. Timing matters less the longer the hold: that is what this shows.` }),
+        el('.scroll', {}, el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Held for' }), el('th.r.hide-s', { text: 'Times' }), el('th.r', { text: 'Made money' }), el('th.r', { text: 'Worst' }),
+          el('th.r', { text: 'Typical' }), el('th.r.hide-s', { text: 'Best' }))), hbody)));
+    }
+
+    out.replaceChildren(...[storyCard, notes.length ? el('.banner', { style: { marginTop: '14px' } }, notes.join(' ')) : null, tiles, chartCard, table, holdCard,
+      el('.card', { style: { marginTop: '14px' } }, el('h2', { text: 'How this is worked out' }), el('ul.small.notes', {}, ...[
+        'Real month-end prices, adjusted for share splits. Money goes in at the start of a month (the close of the month before); today’s value uses the latest close.',
+        st.div ? 'Dividends reinvested: each payout buys more shares, as a fund does. Untick it to see the price alone.' : 'Price alone: dividends paid out are left out.',
+        'Pretend money: no trading costs, taxes or currency fees, which would all take something off.',
+        '"Per year" for one sum is its compound growth; for money every month it is the steady yearly return that would end at the same value.',
+        'Past prices do not promise future ones. This is a look back, not advice.'].map(x => el('li', { text: x }))),
+        el('div', { style: { marginTop: '12px' } }, el('a.btn', { href: '#/practice', style: { whiteSpace: 'normal' } }, icon('wallet'), 'Try your ideas from today, with pretend money')))].filter(Boolean));
+  };
+
+  drawForm();
+  await load();
+  drawForm();
+  drawResult();
 }

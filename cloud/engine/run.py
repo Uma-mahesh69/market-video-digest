@@ -8,7 +8,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import CLOUD, ROOT, access, cards as cards_mod, mail, odds as odds_mod, street as street_mod, videos
+from . import CLOUD, ROOT, access, cards as cards_mod, longrun, mail, odds as odds_mod, street as street_mod, videos
 from .store import doc_id
 import digest as dg
 import prices
@@ -94,7 +94,7 @@ def themes_of(cfg, made_today, log):
 
 
 def run(store, settings, sources=None, now=None, log=print, work=None, read_videos=True, force_mail=None, reader=videos.read,
-        price_fetcher=None, tipranks_client=None, mail_sender=mail.send, odds_reader=None):
+        price_fetcher=None, tipranks_client=None, mail_sender=mail.send, odds_reader=None, history_fetcher=None):
     now = now or datetime.now(timezone.utc)
     today = now.date()
     sources = sources or load_sources()
@@ -158,6 +158,9 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
                                                   now=now, limit=len(universe) + 1))
     cache = prices.load()
 
+    # 3b. the long run: month-end prices since each stock listed, for the time machine; a few a run, weekly each
+    hist = step("History", lambda: longrun.refresh(store, state, work, universe, mine, today, log, fetcher=history_fetcher), {}) or {}
+
     # 4. Wall Street's ratings, a few batches a weekday
     prev = work.json("cards.json", None)
     if prev is None:
@@ -173,7 +176,7 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
         if got:
             state["themes"] = {"day": today.isoformat(), "items": got}
     themes = (state.get("themes") or {}).get("items") or []
-    built = step("Build", lambda: cards_mod.build(pairs, cache, street, prev, universe, today, sources, themes))
+    built = step("Build", lambda: cards_mod.build(pairs, cache, street, prev, universe, today, sources, themes, hist))
     written = 0
     if built:
         new_cards, charts, docs = built

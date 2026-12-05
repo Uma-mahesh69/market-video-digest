@@ -9,7 +9,7 @@ that matters is enforced by Firestore itself.
 |---|---|---|
 | Anyone, signed out | Nothing (the front page is static) | Nothing |
 | Signed in, **not a member** | Whether they are a member; their own invitation request; their own old account | One invitation request in their own name; delete their old account |
-| **Member** (address in `members/`, verified email) | Stock cards, charts, market pages; their own account | Their own account, in a fixed shape (at most 60 stocks, 50 follows, a practice portfolio of 60 holdings and 200 trades); requests to cover a stock; feedback in their own name |
+| **Member** (address in `members/`, verified email) | Stock cards, charts, long price histories, market pages; their own account | Their own account, in a fixed shape (at most 60 stocks, 50 follows, a practice portfolio of 60 holdings and 200 trades); requests to cover a stock; feedback in their own name |
 | The engine (service account) | Everything | Everything (not bound by the rules) |
 
 Nobody can read the members list, other members' accounts, feedback, invitation requests of others, the video notes,

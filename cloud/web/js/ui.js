@@ -87,6 +87,7 @@ const P = {
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   wallet: '<path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15V7"/><path d="M16 14h.01"/>',
+  rewind: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
 };
 export function icon(name) {
@@ -195,6 +196,48 @@ export function priceChart(dates, closes, calls, currency) {
   s.addEventListener('pointermove', move); s.addEventListener('pointerdown', move);
   s.addEventListener('pointerleave', () => { tip.hidden = true; cursor.setAttribute('visibility', 'hidden'); });
   box.append(el('.axis', {}, el('span', { text: day(dates[0]) }), el('span', { text: `${money(min, currency)} – ${money(max, currency)}` }), el('span', { text: day(dates[dates.length - 1]) })));
+  return box;
+}
+
+// Money over time, one line a series on one axis: [{ name, values, color, dash }], the first being the one that matters.
+// A legend above, each line named at its end, a crosshair that reads out every series at a month. Linear from zero, or log.
+export function lineChart(months, series, { format = v => String(v), log = false } = {}) {
+  const box = el('.chart.lines'), plot = el('.plot'), W = 760, H = 280, padT = 16, padB = 8;
+  const vals = series.flatMap(s => s.values).filter(v => v != null && (!log || v > 0));
+  if (months.length < 2 || !vals.length) { box.append(el('.empty', { text: 'Not enough history yet.' })); return box; }
+  const f = v => log ? Math.log(v) : v;
+  const lo = log ? f(Math.min(...vals)) : 0, hi = f(Math.max(...vals)), span = hi - lo || 1;
+  const x = i => i * W / (months.length - 1), y = v => padT + (H - padT - padB) * (1 - (f(v) - lo) / span);
+  const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', role: 'img', 'aria-label': series.map(z => `${z.name}: ${format(z.values[z.values.length - 1])}`).join('; ') });
+  const ticks = log ? [0, 1, 2, 3].map(k => Math.exp(lo + span * k / 3)) : [0, 1, 2, 3].map(k => hi * k / 3);
+  for (const v of ticks) {
+    s.append(svg('line', { x1: 0, x2: W, y1: y(v), y2: y(v), stroke: 'var(--line-2)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }));
+    plot.append(el('span.yl', { style: { top: `calc(${100 * y(v) / H}% - 15px)` }, text: format(v) }));
+  }
+  for (const z of [...series].reverse()) {
+    const pts = z.values.map((v, i) => v == null || (log && !(v > 0)) ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean).join(' ');
+    s.append(svg('polyline', { points: pts, fill: 'none', stroke: z.color, 'stroke-width': z === series[0] ? 2 : 1.5, 'stroke-dasharray': z.dash || null,
+      'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
+  }
+  const cursor = svg('line', { y1: 0, y2: H, stroke: 'var(--grey)', 'stroke-width': 1, 'stroke-dasharray': '3 3', 'vector-effect': 'non-scaling-stroke', visibility: 'hidden' });
+  s.append(cursor);
+  const key = z => { const k = svg('svg', { viewBox: '0 0 18 4', width: 18, height: 4, 'aria-hidden': 'true' }); k.append(svg('line', { x1: 0, x2: 18, y1: 2, y2: 2, stroke: z.color, 'stroke-width': 2, 'stroke-dasharray': z.dash || null })); return k; };
+  plot.append(s);
+  box.append(el('.legend', {}, series.map(z => el('span', {}, key(z), z.name))), plot);
+  // the names at the ends of the lines, pushed apart when they would overlap
+  const ends = series.map(z => { const i = z.values.length - 1; return { z, top: 100 * y(z.values[i] == null ? 0 : z.values[i]) / H }; }).sort((a, b) => a.top - b.top);
+  ends.forEach((e, i) => { if (i && e.top - ends[i - 1].top < 9) e.top = ends[i - 1].top + 9; plot.append(el('span.end', { style: { top: `calc(${e.top}% - 3px)` }, text: e.z.name })); });
+  const tip = el('.tip', { hidden: true }); plot.append(tip);
+  const month = m => new Date(m + '-15T12:00:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+  const move = ev => {
+    const r = s.getBoundingClientRect(), i = Math.max(0, Math.min(months.length - 1, Math.round((ev.clientX - r.left) / r.width * (months.length - 1))));
+    cursor.setAttribute('x1', x(i)); cursor.setAttribute('x2', x(i)); cursor.setAttribute('visibility', 'visible');
+    tip.replaceChildren(el('div', { style: { opacity: .8 }, text: month(months[i]) }), ...series.map(z => el('div', {}, key(z), ' ', el('b', { text: format(z.values[i]) }), ' ' + z.name)));
+    tip.hidden = false; tip.style.left = Math.max(80, Math.min(r.width - 80, (x(i) / W) * r.width)) + 'px'; tip.style.top = '8px';
+  };
+  s.addEventListener('pointermove', move); s.addEventListener('pointerdown', move);
+  s.addEventListener('pointerleave', () => { tip.hidden = true; cursor.setAttribute('visibility', 'hidden'); });
+  box.append(el('.axis', {}, el('span', { text: month(months[0]) }), el('span', { text: log ? 'Log scale: equal steps are equal % changes' : '' }), el('span', { text: month(months[months.length - 1]) })));
   return box;
 }
 

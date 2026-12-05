@@ -74,6 +74,43 @@ never reported as a change of view.
   the last trade, as a percentage. Soonest open event for the Fed, CPI and jobs; next year for a recession.
 - **Practice portfolio**: trades at the latest close; result against the S&P 500 since the start date.
 
+## 8. The long run and the time machine
+
+**Prices.** Month-end prices since each stock listed (Yahoo Finance, fetched weekly a stock): the close adjusted for
+splits, and the adjusted close with dividends reinvested. The S&P 500 is the SPY fund with its dividends; rupees are
+the INR=X rate. The latest daily close stands in for the running month. Code: `app/history.py`,
+`cloud/engine/longrun.py`, `cloud/web/js/whatif.js`.
+
+- **Return per year** over N years = (price now ÷ price N years ago)^(1/N) − 1, dividends reinvested; under a year,
+  the plain change. "Since it listed" uses the first month there is; the S&P 500 is shown over the same span when its
+  data reaches that far (from 1993).
+- **Worst fall** = the deepest drop from a month-end high to a later month-end low, with the month it was back above
+  that high (or "not yet"). Month-end prices miss falls within a month, so the true worst was a little deeper.
+- **How bumpy** = yearly volatility: the standard deviation of daily log changes over the past year × √252.
+  **Beta** = how much the stock has tended to move when the S&P 500 moved 1% (covariance ÷ variance of daily changes,
+  past year, 120 shared days at least).
+- **Year by year** = the change from one December's close to the next (this year: to the latest close).
+
+**The time machine** replays pretend money: money goes in at the start of a month, which is the close of the month
+before (a stock's first month uses its own close), and today's value uses the latest close.
+
+- **Once**: units = amount ÷ price; value = units × price. **Per year** = compound growth, shown from a year on.
+- **Every month**: the same amount each month from the start month to this one. **Per year** is the money-weighted
+  return (IRR): the steady yearly rate at which those payments would grow to today's value.
+- **In rupees**: each payment buys dollars at that month's rate; today's value is converted at today's. The rupee's
+  fall against the dollar is reported separately, because it is part of an Indian investor's result.
+- **Several stocks**: each line puts the whole amount into one stock; "All together" splits it equally (or by the
+  weights in the link, as the Home page's "replay this mix" does) and holds without rebalancing.
+- **Worst fall on the way** is measured on the stock's own price from the first purchase, in the investor's
+  currency, so it is the fall a holder sat through, not one caused by the timing of payments.
+- **What history says about holding it**: every start month there is, held 1, 3, 5 and 10 years: how many of those
+  holds made money, the worst, the typical (median) and the best return per year. The windows overlap, so they are
+  not independent samples.
+- No trading costs, taxes or currency fees. A look back, never a forecast.
+
+**Portfolio X-ray (Home)**: "If the S&P 500 fell 10%" = −10% × the value-weighted beta of the holdings (shown when
+holdings with a beta make up at least half the value). "Dividends a year" = Σ value × TipRanks' dividend yield.
+
 ## Limits, said in the product
 
 Captions can mishear names and numbers. Four months of videos is a small sample. Experts on air are, taken together,

@@ -100,8 +100,8 @@ flowchart TD
 
 | Path | What it is |
 |---|---|
-| `cloud/web/` | The web app: `index.html`, `styles.css`, `js/app.js` (front page, frame, Home, stock page), `js/pages.js` (every other page), `js/data.js` (sign-in, Firestore, the practice portfolio), `js/ui.js` (formatting, icons, charts). No build step. |
-| `cloud/engine/` | The engine: `run.py` (the order above), `videos.py`, `cards.py`, `record.py`, `odds.py`, `street.py`, `mail.py`, `access.py`, `store.py` (Firestore or memory). |
+| `cloud/web/` | The web app: `index.html`, `styles.css`, `js/app.js` (front page, frame, Home, stock page), `js/pages.js` (every other page), `js/data.js` (sign-in, Firestore, the practice portfolio), `js/ui.js` (formatting, icons, charts), `js/whatif.js` (the time machine's arithmetic, tested by `cloud/tests/whatif.test.mjs`). No build step. |
+| `cloud/engine/` | The engine: `run.py` (the order above), `videos.py`, `cards.py`, `record.py`, `odds.py`, `street.py`, `longrun.py` (month-end history), `mail.py`, `access.py`, `store.py` (Firestore or memory). |
 | `cloud/agent/` | The read-only MCP server for AI agents ([AGENT_SERVER.md](AGENT_SERVER.md)). |
 | `cloud/firestore.rules` | Who may read and write what ([SECURITY_PRIVACY.md](SECURITY_PRIVACY.md)). |
 | `cloud/sources.json` | Channels, named analysts, limits, email hours, base tickers, starter packs. |
@@ -117,6 +117,7 @@ flowchart TD
 |---|---|---|---|
 | `stocks/{ticker}` | stock: the card (signal, confidence, story, calls, experts, Wall Street, history) | engine | members |
 | `charts/{ticker}` | stock: a year of closes | engine | members |
+| `history/{ticker}` | stock (and `SPY`, `INR=X`): month-end prices since it listed, for the time machine and the long run | engine (weekly a stock) | members |
 | `market/{name}` | page: `overview`, `analysts`, `calendar`, `videos`, `meta`, `record`, `odds`, `status` | engine | members |
 | `public/demo` | the example (unused while the beta is closed) | engine | members |
 | `members/{email}` | invited address | engine (from `BETA_MEMBERS`) | that address only |

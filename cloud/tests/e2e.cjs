@@ -146,6 +146,21 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   ok('practice: buying puts the stock in the holdings, with the experts\' view, and takes the cash', await p.locator('.card.flush tbody tr').count() === 1 && paperText.includes('$9,000') && await p.locator('.card.flush tbody .sig').count() === 1);
   await p.click('.card.flush tbody >> text=Sell'); await p.click('.modal .btn.primary'); await wait(p, 1200);
   ok('practice: selling it all empties the holdings and lists both trades', (await p.locator('.page').textContent()).includes('Nothing bought yet') && await p.locator('.list .pill').count() === 2);
+  // the time machine: pretend money in the past, against the S&P 500
+  await p.goto(BASE + '/#/whatif/NVDA'); await p.waitForSelector('.tm-story', { timeout: 15000 });
+  const tmText = await p.locator('.page').textContent();
+  ok('time machine: what $10,000 in NVDA five years ago is worth, against the S&P 500, with the worst fall', /If you had put \$10,000 into .+ it would be worth/.test(tmText)
+    && tmText.includes('The same money in the S&P 500') && tmText.includes('Worst fall on the way') && await p.locator('.chart.lines polyline').count() === 2);
+  ok('time machine: what history says about holding it', tmText.includes('What history says about holding NVDA'));
+  await p.click('text=Every month'); await p.click('text=₹ Rupees'); await p.waitForSelector('text=Money put in'); await wait(p, 500);
+  const tmRupee = await p.locator('.tm-story').textContent();
+  ok('time machine: every month, in rupees, says what the rupee did', tmRupee.includes('every month since') && tmRupee.includes('In rupees: a dollar went from'));
+  await p.goto(BASE + '/#/whatif/NVDA,AAPL'); await p.waitForSelector('.tm-story'); await wait(p, 500);
+  ok('time machine: two stocks side by side and together', (await p.locator('.page').textContent()).includes('All together') && await p.locator('.tm-picks .chip').count() === 2);
+  await p.goto(BASE + '/#/s/NVDA'); await p.waitForSelector('.quote'); await wait(p, 800);
+  const longText = await p.locator('.page').textContent();
+  ok('stock page: the long run against the S&P 500, year by year, with a way into the time machine', longText.includes('The long run') && longText.includes('Year by year')
+    && longText.includes('Worst fall, last 5 years') && await p.locator('a[href="#/whatif/NVDA"]').count() === 1);
   await p.goto(BASE + '/#/calendar'); await wait(p, 1200);
   ok('calendar: the market odds next to the dates', (await p.locator('.odds').textContent()).includes('The Fed'));
   await p.click('text=Send feedback'); await p.fill('.modal textarea', 'The track record page is the best part. More channels, please!'); await p.click('.modal .btn.primary'); await wait(p, 1200);
@@ -201,7 +216,7 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   await signIn(phone);
   const fits = async () => !(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth));
   let allFit = await fits();
-  for (const h of ['#/s/NVDA', '#/ideas', '#/analysts', '#/record', '#/practice', '#/calendar', '#/account']) { await phone.goto(BASE + '/' + h); await wait(phone, 1100); allFit = allFit && await fits(); }
+  for (const h of ['#/s/NVDA', '#/ideas', '#/analysts', '#/record', '#/practice', '#/whatif/NVDA,AAPL', '#/calendar', '#/account']) { await phone.goto(BASE + '/' + h); await wait(phone, 1100); allFit = allFit && await fits(); }
   ok('phone: no page scrolls sideways', allFit);
   ok('phone: the tab bar replaces the side menu', await phone.locator('.tabbar').isVisible() && !(await phone.locator('.side').isVisible()));
   await phone.context().close();

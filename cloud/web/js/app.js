@@ -1,7 +1,8 @@
 // The app: the front page, the frame around every page, Home ("My stocks") and the stock page.
 import { el, icon, logoMark, googleMark, pct, tone, money, num, day, ago, sig, confidence, split, spark, ring, meter, stars, priceChart, toast, skeleton, safeUrl, SIGNAL, SIGNAL_SAYS, says as signalSays, COLOR } from './ui.js';
 import { data, portfolio, forYou, cleanTicker, friendly } from './data.js';
-import { go, has, stockTable, rowMenu, addModal, holdingModal, addStocks, search, welcome, ideas, analysts, analyst, calendar, account, status, help, tile, callsTable, record, feedbackModal, oddsCard, practice } from './pages.js';
+import { go, has, stockTable, rowMenu, addModal, holdingModal, addStocks, search, welcome, ideas, analysts, analyst, calendar, account, status, help, tile, callsTable, record, feedbackModal, oddsCard, practice, timeMachine } from './pages.js';
+import { addMonths, simulate, withLatest } from './whatif.js';
 
 const app = document.getElementById('app');
 const NAV = [['', 'My stocks', 'home'], ['ideas', 'Ideas', 'bulb'], ['analysts', 'Experts', 'users'], ['record', 'Track record', 'trophy'], ['calendar', 'Calendar', 'cal']];
@@ -158,6 +159,7 @@ function shell(active, page) {
     el('aside.side', {}, el('a.logo', { href: '#/' }, logoMark(), el('span', { text: 'Econova' })), nav('nav.nav'),
       el('nav.nav', { style: { marginTop: '10px', borderTop: '1px solid var(--line-2)', paddingTop: '10px' } }, el('a', { href: '#/help', 'aria-current': active === 'help' ? 'page' : null }, icon('info'), el('span', { text: 'How it works' })),
         data.example ? null : el('a', { href: '#/practice', 'aria-current': active === 'practice' ? 'page' : null }, icon('wallet'), el('span', { text: 'Practice portfolio' })),
+        data.example ? null : el('a', { href: '#/whatif', 'aria-current': active === 'whatif' ? 'page' : null }, icon('rewind'), el('span', { text: 'Time machine' })),
         data.example ? null : el('a', { href: '#', class: 'fb-link', onclick: e => { e.preventDefault(); feedbackModal(); } }, icon('chat'), el('span', { text: 'Send feedback' }))),
       watch, freshBox,
       data.example ? el('button.btn.primary', { onclick: signIn }, 'Sign in to save') :
@@ -221,6 +223,11 @@ async function home(root) {
     const withTarget = owned.filter(r => r.street && r.street.upside_pct != null), tv = withTarget.reduce((a, r) => a + r.value, 0);
     const upside = tv ? withTarget.reduce((a, r) => a + r.value * r.street.upside_pct, 0) / tv : null;
     const biggest = [...owned].sort((x, y) => y.value - x.value)[0];
+    // how hard a market fall tends to hit this mix (beta, weighted by value) and the dividends it pays
+    const withBeta = owned.filter(r => r.risk && r.risk.beta != null), bv = withBeta.reduce((a, r) => a + r.value, 0);
+    const drop = bv >= pf.total * 0.5 ? -10 * withBeta.reduce((a, r) => a + r.value * r.risk.beta, 0) / bv : null;
+    const divs = owned.reduce((a, r) => a + (r.street && r.street.dividend_yield_pct ? r.value * r.street.dividend_yield_pct / 100 : 0), 0);
+    const replay = '#/whatif/' + [...owned].sort((x, y) => y.value - x.value).slice(0, 6).map(r => `${r.ticker}:${Math.max(1, Math.round(r.weight || 0))}`).join(',');
     const line = no >= 30 ? [`${Math.round(no)}% of your money is in stocks the experts are bearish on`, 'down'] : yes >= 60 ? [`${Math.round(yes)}% of your money is in stocks the experts are bullish on`, 'up']
       : ['Your money is spread across mixed views', ''];
     healthCard = el('.card', {}, el('h2', { text: 'Portfolio health' }), el('p', { class: line[1], style: { fontWeight: 700, marginBottom: '8px' }, text: line[0] }),
@@ -228,10 +235,14 @@ async function home(root) {
       el('.small', { style: { margin: '6px 0 12px' }, text: `By value: Bullish ${Math.round(yes)}% · Split ${Math.round(wait)}% · Bearish ${Math.round(no)}%` }),
       el('.grid.g2', { style: { gap: '4px 28px' } },
         el('.kv.one', {}, kv('Wall Street expects, 12 months', upside == null ? null : pct(upside), tone(upside)), kv('Biggest position', `${biggest.ticker} · ${Math.round(biggest.weight)}%`, biggest.weight >= 35 ? 'down' : ''),
-          kv('Your gain so far', pf.gain_pct == null ? null : pct(pf.gain_pct), tone(pf.gain_pct))),
+          kv('Your gain so far', pf.gain_pct == null ? null : pct(pf.gain_pct), tone(pf.gain_pct)),
+          kv('If the S&P 500 fell 10%', drop == null ? null : `yours, about ${pct(drop, 0)}`, drop != null && drop <= -12 ? 'down' : ''),
+          kv('Dividends a year, roughly', divs ? money(divs, pf.currency) : null)),
         el('.mini', { style: { alignContent: 'start', paddingTop: '6px' } }, Object.entries(sectors).sort((x, y) => y[1] - x[1]).slice(0, 4).flatMap(([name, v]) =>
           [el('span.small', { text: name }), meter([[v, 'var(--brand)'], [100 - v, 'transparent']]), el('b', { text: Math.round(v) + '%' })]))),
-      upside != null && withTarget.length < owned.length ? el('p.small', { style: { marginTop: '8px' }, text: `The 12-month figure covers ${withTarget.length} of your ${owned.length} holdings: the ones with a Wall Street price target.` }) : null);
+      upside != null && withTarget.length < owned.length ? el('p.small', { style: { marginTop: '8px' }, text: `The 12-month figure covers ${withTarget.length} of your ${owned.length} holdings: the ones with a Wall Street price target.` }) : null,
+      el('p.small', { style: { marginTop: '8px' } }, drop != null ? 'The 10% line is how your stocks have moved with the market over the past year (beta), not a forecast. ' : '',
+        el('a', { href: replay, text: 'Replay this mix over the past five years' }), '.'));
   }
 
   let filter = 'all', view = localGet('ec.table.view') === 'performance' ? 'performance' : 'experts';
@@ -270,6 +281,7 @@ async function home(root) {
     left.push(el('a.card.practice-cta', { href: '#/practice', style: { color: 'inherit', display: 'block' } }, el('h2', {}, icon('wallet'), 'Practice portfolio', el('span.sp'), el('span.small', { text: P ? 'Open' : 'Start' })),
       el('p.small', { text: P ? `Your $10,000 of pretend money, at real prices. Started ${day(P.start)}.` : 'Try your ideas with $10,000 of pretend money at real prices, and see how they do against the S&P 500.' })));
   }
+  if (!data.example) left.push(timeMachineCard(rows, cards));
   const rec = overview && overview.record;
   if (rec) left.unshift(el('a.card.rec', { href: '#/record', style: { color: 'inherit', display: 'block' } }, el('h2', {}, icon('trophy'), 'Econova’s track record', el('span.sp'), el('span.small', { text: 'See it all' })),
     el('p', {}, 'When the signal said Bullish, the stock beat the S&P 500 over the next month ', el('b', { class: rec.yes_hit_pct >= 50 ? 'up' : 'down', text: rec.yes_hit_pct + '%' }), ' of the time (', el('b', { class: tone(rec.yes_excess), text: `${rec.yes_excess > 0 ? '+' : ''}${rec.yes_excess} pts` }), ' on average).'),
@@ -409,9 +421,66 @@ async function stock(root, t) {
       el('p.small', { style: { marginTop: '6px' }, text: '▲ ▼ mark the days an analyst made a bullish or bearish call. Click one to watch it.' })), signalCard),
     el('.grid.g3', { style: { marginTop: '14px' } }, videoCard, streetCard, stats),
     el('.grid.g2', { style: { marginTop: '14px' } }, says('Bulls say', c.bulls || [], 'bull'), says('Bears say', c.bears || [], 'bear')),
+    longRun(c, t),
     (c.experts || []).length || c.trend ? el('.grid.g2', { style: { marginTop: '14px' } }, rightAbout(t, c.experts || []), moodByMonth(c.trend)) : null,
     calls.length ? el('.card.flush', { style: { marginTop: '14px' } }, el('h2', { style: { padding: '16px 20px 0' }, text: `Every call in the last three months (${calls.length})` }), callsTable(calls, false)) : null,
     el('p.small', { style: { marginTop: '14px' }, text: 'Econova describes what market experts said and how they have done; it is not personal financial advice, and experts are often wrong. Prices are daily closes and can be delayed.' }));
+}
+
+// The long run: returns per year with dividends against the S&P 500, the worst fall, how bumpy it is, year by year.
+const monthName = m => m ? new Date(m + '-15T12:00:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '';
+function longRun(c, t) {
+  const L = c.long, R = c.risk, st = c.street || {};
+  const link = el('a.btn', { href: '#/whatif/' + encodeURIComponent(t) }, icon('rewind'), 'What if you had invested? The time machine');
+  if (!L && !R) return el('.card', { style: { marginTop: '14px' } }, el('h2', { text: 'The long run' }),
+    el('p.small', { text: 'Its long price history arrives within a day or two of a stock first being looked at.' }), el('div', { style: { marginTop: '12px' } }, link));
+  const body = el('tbody');
+  const line = (label, mine, market) => body.append(el('tr', {}, el('td', { text: label }), el('td.r', { class: tone(mine), text: mine == null ? '—' : pct(mine) }),
+    el('td.r', { class: tone(market), text: market == null ? '—' : pct(market) })));
+  if (L) {
+    for (const [label, k] of [['1 year', '1y'], ['3 years', '3y'], ['5 years', '5y'], ['10 years', '10y']]) if (L.r[k] != null) line(label, L.r[k], (L.sp || {})[k]);
+    line(`Since ${monthName(L.since)}`, L.r_max, L.sp_max);
+  }
+  const f = L && L.fall5, yieldPct = st.dividend_yield_pct;
+  const facts = el('.kv.one', { style: { marginTop: '12px' } },
+    f ? kv('Worst fall, last 5 years', `${pct(f.pct)} · ${monthName(f.peak)} → ${monthName(f.low)}`, f.pct <= -30 ? 'down' : '') : null,
+    f ? kv('Back above that high', f.back ? monthName(f.back) : 'Not yet') : null,
+    R ? kv('How bumpy, past year', `${num(R.vol, 0)}% a year · S&P 500 ${num(R.vol_sp, 0)}%`) : null,
+    R && R.beta != null ? kv('When the S&P 500 moves 1%', `it has tended to move ${num(R.beta, 1)}%`) : null,
+    yieldPct != null ? kv('Dividends on $10,000', yieldPct >= 0.01 ? `about ${money(100 * yieldPct, 'USD')} a year (${num(yieldPct, 2)}%)` : 'None paid') : null);
+  const runCard = el('.card', {}, el('h2', { text: 'The long run' }),
+    L ? el('table.compact', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Per year, dividends in' }), el('th.r', { text: t }), el('th.r', { text: 'S&P 500' }))), body) : null,
+    facts, el('p.small', { style: { marginTop: '10px' }, text: 'From month-end prices since it listed, and a year of daily closes for how bumpy it is. Past returns do not promise future ones.' }),
+    el('div', { style: { marginTop: '12px' } }, link));
+  if (!L || !(L.years || []).length) return el('div', { style: { marginTop: '14px' } }, runCard);
+  const yb = el('tbody');
+  for (const y of L.years) yb.append(el('tr', {}, el('td', { text: y.y === L.years[0].y ? `${y.y} so far` : y.y }),
+    el('td.r', { class: tone(y.s), text: pct(y.s) }), el('td.r', { class: tone(y.m), text: y.m == null ? '—' : pct(y.m) }),
+    el('td.r.small', { text: y.m == null ? '' : y.s > y.m ? 'ahead' : 'behind' })));
+  const yearsCard = el('.card', {}, el('h2', { text: 'Year by year' }),
+    el('table.compact', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Year' }), el('th.r', { text: t }), el('th.r', { text: 'S&P 500' }), el('th.r', { text: '' }))), yb),
+    el('p.small', { style: { marginTop: '10px' }, text: `${L.years.filter(y => y.m != null && y.s > y.m).length} of the last ${L.years.filter(y => y.m != null).length} years ahead of the market, dividends included.` }));
+  return el('.grid.g2', { style: { marginTop: '14px' } }, runCard, yearsCard);
+}
+
+// Home: what $10,000 in one of your stocks five years ago would be today, and a way into the time machine.
+function timeMachineCard(rows, cards) {
+  const box = el('a.card.tm-cta', { href: '#/whatif', style: { color: 'inherit', display: 'block' } }, el('h2', {}, icon('rewind'), 'Time machine', el('span.sp'), el('span.small', { text: 'Open' })),
+    el('p.small', { text: 'What if you had invested years ago? Any stock, once or every month, in dollars or rupees, against the S&P 500.' }));
+  const r = rows.find(x => x.owned) || rows[0];
+  if (!r) return box;
+  (async () => {
+    const [h, sp, spc] = await Promise.all([data.history(r.ticker), data.history('SPY'), data.card('SPY')]);
+    const c = cards[r.ticker], start = addMonths(new Date().toISOString().slice(0, 7), -60);
+    const mine = h && c ? simulate(withLatest(h, c.price, c.as_of), { start, amount: 10000 }) : null;
+    const market = sp ? simulate(spc ? withLatest(sp, spc.price, spc.as_of) : sp, { start, amount: 10000 }) : null;
+    if (!mine) return;
+    box.href = '#/whatif/' + encodeURIComponent(r.ticker);
+    box.replaceChildren(box.firstChild, el('p', {}, '$10,000 in ', el('b', { text: r.ticker }), ` in ${monthName(mine.start)} would be `,
+      el('b', { class: tone(mine.gainPct), text: money(mine.value, 'USD') }), ` today (${pct(mine.gainPct)}).`),
+      market ? el('p.small', { text: `The same in the S&P 500: ${money(market.value, 'USD')} (${pct(market.gainPct)}). Try any stock, amount and date.` }) : null);
+  })().catch(() => {});
+  return box;
 }
 
 // Before you decide: a first-principles checklist. Econova does not say what to do; it lines up the evidence an
@@ -485,18 +554,19 @@ export function render() {
   const active = name === 's' ? '' : name === 'a' ? 'analysts' : name;
   shell(active, page);
   window.scrollTo(0, 0);
-  const titles = { '': 'My stocks', ideas: 'Ideas', analysts: 'Experts', record: 'Track record', practice: 'Practice portfolio', calendar: 'Calendar', account: 'Account', help: 'How it works', status: 'Service status' };
+  const titles = { '': 'My stocks', ideas: 'Ideas', analysts: 'Experts', record: 'Track record', practice: 'Practice portfolio', whatif: 'Time machine', calendar: 'Calendar', account: 'Account', help: 'How it works', status: 'Service status' };
   document.title = `${titles[name] || arg || 'Econova'} · Econova`;
   const run = fn => Promise.resolve(fn()).catch(e => { console.error(e); page.append(el('.card.empty', {}, el('h3', { text: 'This page could not load' }), friendly(e), el('div', {}, el('button.btn', { onclick: render }, 'Try again')))); });
   if (name === 's') run(() => stock(page, arg));
   else if (name === 'account') { localSet('ec.seen.account', '1'); run(() => account(page, render)); }
   else if (name === 'help' && data.example) run(() => help(page));
-  else if (data.example && name) gate(page, { ideas: 'ideas beyond this list', analysts: 'the experts and their records', a: 'this analyst', record: 'Econova’s track record', practice: 'the practice portfolio', calendar: 'the calendar' }[name] || 'this page');
+  else if (data.example && name) gate(page, { ideas: 'ideas beyond this list', analysts: 'the experts and their records', a: 'this analyst', record: 'Econova’s track record', practice: 'the practice portfolio', whatif: 'the time machine', calendar: 'the calendar' }[name] || 'this page');
   else if (name === 'ideas') run(() => ideas(page, render));
   else if (name === 'analysts') run(() => analysts(page));
   else if (name === 'a') run(() => analyst(page, arg));
   else if (name === 'record') { localSet('ec.seen.record', '1'); run(() => record(page)); }
   else if (name === 'practice') run(() => practice(page, render));
+  else if (name === 'whatif') run(() => timeMachine(page, arg));
   else if (name === 'calendar') run(() => calendar(page));
   else if (name === 'status') run(() => status(page));
   else if (name === 'help') run(() => help(page));

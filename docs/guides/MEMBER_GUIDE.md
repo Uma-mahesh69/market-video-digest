@@ -33,7 +33,9 @@ From the top:
   Bearish on, the expert mood, and your next results date.
 - **For you today**: the few things worth your attention: a view that changed, a stock you own that experts are
   bearish on, results coming, too much money in one stock.
-- **Portfolio health**: how your money splits by the experts' view and by sector, and what Wall Street expects.
+- **Portfolio health**: how your money splits by the experts' view and by sector, what Wall Street expects, how much
+  your stocks have tended to fall when the S&P 500 falls 10%, and roughly what they pay in dividends a year.
+- **Time machine**: what $10,000 in one of your stocks five years ago would be worth today.
 - **On the right**: calls from the experts you follow, the market, the most bullish ideas, **What the money says**
   (prediction-market odds), your practice portfolio and Econova's track record.
 - **My stocks**: the full table. **Experts** shows the views; **Performance** shows the price change over 1 day, week to
@@ -62,6 +64,10 @@ portfolio view.
   turned out, next to their overall stars. **Expert mood by month** shows whether the mood is turning.
 - **Every call in the last three months**: date, expert, view (Upgraded, Downgraded, Reiterated or New against
   their last call), reason, result against the S&P 500, and the video link.
+- **The long run**: its return per year over 1, 3, 5 and 10 years and since it listed, next to the S&P 500's
+  (dividends included); its worst fall of the last five years and when it recovered; how bumpy it is and how much it
+  tends to move when the market moves 1%; what $10,000 in it pays in dividends. **Year by year** sets each of the last
+  ten years against the market.
 - **Google Finance ↗** for the live price and news.
 
 ## 5. Experts and shows
@@ -92,7 +98,24 @@ $10,000 of pretend money to try your ideas at real prices (the latest close). Se
 **Buy**; **Sell** from the holdings. The tiles compare your result with simply holding the S&P 500. Each holding shows
 the experts' view. Nothing real is bought or sold; **Start again** whenever you like.
 
-## 8. Ideas and the calendar
+## 8. The time machine
+
+What if you had invested years ago? **Time machine** (side menu, the card on Home, or any stock page) replays pretend
+money with real past prices:
+
+- **Any stock**, or up to six side by side, against the S&P 500.
+- **Once or every month** (like a SIP), in **dollars or rupees**: in rupees it also shows how much the dollar's rise
+  against the rupee added.
+- **From 1, 3, 5, 10 or 20 years ago**, or any month you pick, with dividends reinvested (or the price alone).
+- You get the value today, the gain, the return per year, and **the worst fall on the way**, because a result is
+  only real for someone who held on through its worst months. A chart shows it month by month.
+- **What history says about holding it**: across every start month, how often holding it for 1, 3, 5 or 10 years
+  made money, and the worst, typical and best result.
+
+On Home, **Portfolio health** links to *Replay this mix over the past five years*: your holdings, in the weights you
+hold them.
+
+## 9. Ideas and the calendar
 
 **Ideas**: stocks beyond your list where the experts are most bullish or bearish, the most discussed, where they are
 split, and whose view just changed; plus fresh bullish calls from the best-rated experts.
@@ -101,7 +124,7 @@ Fed decision, inflation and jobs reports.
 
 ![Calendar](../img/cloud-calendar.png)
 
-## 9. Emails, account and feedback
+## 10. Emails, account and feedback
 
 - **Account → Emails**: a daily brief after the US market closes (every weekday, or only when something changes) and
   a Saturday summary. Every email has a link to change or stop them.
@@ -109,7 +132,7 @@ Fed decision, inflation and jobs reports.
 - **Send feedback** (side menu or Account): it goes straight to the team.
 - **Appearance**: light, dark or match your device.
 
-## 10. Words
+## 11. Words
 
 | Word | Meaning |
 |---|---|

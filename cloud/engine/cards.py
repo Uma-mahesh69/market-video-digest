@@ -10,6 +10,7 @@ from datetime import timedelta
 from . import ROOT  # noqa: F401
 from . import record as record_mod
 import digest as dg
+import history as longhist   # the module; `history` below is a stock's signal history
 import insights
 import prices
 
@@ -207,7 +208,7 @@ def fingerprint(doc):
     return hashlib.sha1(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
-def stock_card(t, calls30, calls90, cache, records, street, events, today, prev, calls120=None):
+def stock_card(t, calls30, calls90, cache, records, street, events, today, prev, calls120=None, hist=None):
     c = insights.check_stock(t, calls30, cache, records, street, {}, {}, events, today)
     for k in USER_FIELDS:
         c.pop(k, None)
@@ -220,6 +221,9 @@ def stock_card(t, calls30, calls90, cache, records, street, events, today, prev,
     c["market_cap"] = st.get("market_cap")
     closes = prices.series(t, cache)
     c["perf"], c["rsi"] = prices.performance(closes), prices.rsi(closes)
+    # the long run (month-end prices since it listed) and how bumpy the past year was, next to the S&P 500
+    c["risk"] = longhist.risk(closes, prices.series(prices.SP500, cache))
+    c["long"] = longhist.long_run((hist or {}).get(t), (hist or {}).get(longhist.BENCHMARK))
     c["calls_list"] = [call_row(x, cache, records) for x in sorted(mine90, key=lambda x: x["day"], reverse=True)[:30]]
     c["bulls"], c["bears"] = case(mine90, insights.BULL), case(mine90, insights.BEAR)
     longer = calls120 if calls120 is not None else calls90
@@ -338,7 +342,7 @@ def market_docs(cards, pairs, calls30, cache, sources, today, themes=None):
     return {"overview": overview, "calendar": calendar, "videos": {"rows": vids, "updated": today.isoformat()}, "meta": meta}
 
 
-def build(pairs, cache, street, prev, universe, today, sources, themes=None):
+def build(pairs, cache, street, prev, universe, today, sources, themes=None, hist=None):
     """Everything to write: ({ticker: card}, {ticker: chart}, {name: market doc})."""
     since = lambda days: [(v, n) for v, n in pairs if local_day(v) >= today - timedelta(days=days)]
     calls30, calls90, calls120 = insights.calls_in(since(30)), insights.calls_in(since(90)), insights.calls_in(since(120))
@@ -349,7 +353,7 @@ def build(pairs, cache, street, prev, universe, today, sources, themes=None):
     events = insights.upcoming(since(30), today)
     cards, charts = {}, {}
     for t in universe:
-        cards[t] = stock_card(t, calls30, calls90, cache, records, street, events, today, prev.get(t), calls120)
+        cards[t] = stock_card(t, calls30, calls90, cache, records, street, events, today, prev.get(t), calls120, hist)
         ch = chart(t, cache)
         if ch:
             charts[t] = ch

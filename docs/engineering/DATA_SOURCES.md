@@ -6,6 +6,7 @@ Every outside source Econova uses, what for, how often, and what must change bef
 |---|---|---|---|---|---|
 | **YouTube** (6 finance channels, `cloud/sources.json`) | New videos on each channel | Public uploads feed (RSS) | Hourly | Free | Check YouTube's and each channel's terms for commercial summarising; we keep short notes and link to the moment |
 | **Google Gemini** | Reads each video once: calls, speakers, reasons, moments | Gemini API (`GEMINI_API_KEY`) | Once per video | Free tier | Paid key (the free tier may use inputs to improve Google's products; low daily limits) |
+| **Yahoo Finance** | Month-end prices since listing (with dividends), SPY and INR=X, for the time machine | Public chart endpoint | Weekly a stock | No contract | The same licensed feed, with history and dividends; `app/history.py` |
 | **Yahoo Finance**, Stooq fallback | Daily closes, a year per stock | Public chart endpoints | Until the day's close is in, at most every 2 hours | No contract | A licensed price feed with display rights (Polygon, Twelve Data, Finnhub, EODHD); one function in `app/prices.py` |
 | **TipRanks** | Consensus, price target, Smart Score, sentiment, insider and hedge-fund scores, results date | TipRanks MCP (`TIPRANKS_API_KEY`) | A few batches a weekday, within 50 calls a month | Free developer key | A commercial licence to show their data to customers |
 | **Kalshi** | Odds: Fed decision, CPI, jobs, recession | Public market-data API, no key | Once a day | Free | Check Kalshi's terms for commercial display |
