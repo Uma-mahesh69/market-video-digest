@@ -26,7 +26,9 @@ def _folder(work):
 def load(store, work, log=print):
     """Every stored series, {ticker: series}, from the work folder (or from Firestore when the folder is gone)."""
     folder = _folder(work)
-    if not work.warm and not any(folder.iterdir()):
+    # an empty folder is read back from Firestore even when the rest of the cache is there: otherwise a series fetched
+    # by a run with another cache (or before the folder existed) would be marked fetched yet be missing for a week
+    if not any(folder.iterdir()):
         got = store.all("history") or {}
         for doc in got.values():
             if doc.get("t"):

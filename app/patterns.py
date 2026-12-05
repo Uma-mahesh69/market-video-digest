@@ -50,7 +50,7 @@ def _cross(values, fast=50, slow=200):
 
 
 def _vol(values):
-    steps = [math.log(b / a) for a, b in zip(values, values[1:]) if a and b]
+    steps = [math.log(b / a) for a, b in zip(values, values[1:]) if a and b and a > 0 and b > 0]
     return _pstdev(steps) * math.sqrt(252) if len(steps) >= 2 else None
 
 
@@ -77,7 +77,7 @@ def analyse(closes, market=None):
 
     # momentum: 12 months to 1 month ago, against the market over the same days
     start = max(0, len(v) - 253)
-    mom = (v[-22] / v[start] - 1) * 100 if len(v) > 22 and v[start] else None
+    mom = (v[-22] / v[start] - 1) * 100 if len(v) > 22 and v[start] > 0 else None
     out["momentum"] = _r(mom, 1)
     out["momentum_from"] = days[start]
     rel = None

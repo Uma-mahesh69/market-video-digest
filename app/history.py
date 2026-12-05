@@ -89,7 +89,9 @@ def _at(h, month):
 def growth(h, months, key="a"):
     """Return per year over the last `months` months (plain return under a year), or None without that much history."""
     v = h[key]
-    if len(v) <= months or not v[-1 - months]:
+    # a zero or negative price (Yahoo's dividend-adjusted closes can go below zero after very large payouts) has no
+    # meaningful return, and a negative ratio to a fractional power is a complex number: no figure then
+    if len(v) <= months or not (v[-1 - months] > 0 and v[-1] > 0):
         return None
     total = v[-1] / v[-1 - months]
     return round((total ** (12 / months) - 1) * 100 if months >= 12 else (total - 1) * 100, 1)
@@ -151,7 +153,7 @@ def long_run(h, bench=None):
 
 
 def _steps(closes):
-    return {d: math.log(b / a) for (_, a), (d, b) in zip(closes, closes[1:]) if a and b}
+    return {d: math.log(b / a) for (_, a), (d, b) in zip(closes, closes[1:]) if a and b and a > 0 and b > 0}
 
 
 def risk(closes, market):
