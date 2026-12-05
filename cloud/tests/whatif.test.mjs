@@ -51,6 +51,11 @@ test('in rupees: a falling rupee adds to a dollar gain', () => {
   assert.ok(simulate(h, { start: '2020-01', amount: 1, fx: { m0: '2020-06', c: [80] } }).noFx);
 });
 
+test('a zero or negative price leaves nothing to replay', () => {
+  assert.equal(simulate({ m0: '2020-01', c: flat(5), a: [100, -1, 100, 100, 100] }, { start: '2020-02', amount: 1 }), null);
+  assert.ok(simulate({ m0: '2020-01', c: flat(5), a: [100, -1, 100, 100, 100] }, { start: '2020-04', amount: 1 }));
+});
+
 test('before a stock listed there is nothing to replay', () => {
   assert.equal(simulate({ m0: '2020-01', c: flat(5), a: flat(5) }, { start: '2019-06', amount: 1 }), null);
 });
