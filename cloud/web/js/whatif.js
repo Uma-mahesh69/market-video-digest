@@ -55,6 +55,7 @@ export function simulate(h, { start, amount = 0, monthly = 0, dividends = true, 
   const p = h[dividends ? 'a' : 'c'], L = p.length - 1, s = monthsBetween(h.m0, start);
   if (s < 0 || s > L) return null;
   const buy = i => Math.max(0, i - 1), month = i => addMonths(h.m0, i), from = buy(s);
+  for (let i = from; i <= L; i++) if (!(p[i] > 0)) return null;   // a zero or negative (adjusted) price: nothing sound to replay
   if (rateAt(fx, month(from)) == null) return { noFx: true, first: fx.m0 };
   let units = 0, invested = 0;
   const flows = [], path = [];
@@ -100,7 +101,7 @@ export function together(runs) {
 // hold. { n, up (% of holds that made money), worst, typical (median), best } with the start month of worst and best.
 export function holding(h, years, dividends = true) {
   const p = h[dividends ? 'a' : 'c'], k = years * 12, out = [];
-  for (let s = 0; s + k < p.length; s++) if (p[s] > 0) out.push({ r: (Math.pow(p[s + k] / p[s], 1 / years) - 1) * 100, m: addMonths(h.m0, s) });
+  for (let s = 0; s + k < p.length; s++) if (p[s] > 0 && p[s + k] > 0) out.push({ r: (Math.pow(p[s + k] / p[s], 1 / years) - 1) * 100, m: addMonths(h.m0, s) });
   if (!out.length) return null;
   const sorted = out.map(x => x.r).sort((a, b) => a - b), mid = sorted.length >> 1;
   const worst = out.reduce((a, b) => b.r < a.r ? b : a), best = out.reduce((a, b) => b.r > a.r ? b : a);

@@ -69,13 +69,13 @@ def make(today=None, seed=7):
     closes["^GSPC"] = {"name": "S&P 500", "currency": "USD", "closes": rows}
     closes["SPY"] = {"name": "SPDR S&P 500 ETF", "currency": "USD", "closes": [[d, round(v / 10, 2)] for d, v in rows]}   # the fund, a tenth of the index
 
-    def ahead(t, i, span=15):   # the stock against the S&P 500 over the next span days: what a good analyst "sees"
+    def ahead(t, i, span=63):   # the stock against the S&P 500 over the next span days (about three months): what a good analyst "sees"
         r, m = closes[t]["closes"], closes["^GSPC"]["closes"]
         j = min(len(r) - 1, i + span)
         return (r[j][1] / r[i][1]) - (m[j][1] / m[i][1])
 
     notes, n = {}, 0
-    for i in range(len(days) - 85, len(days)):
+    for i in range(len(days) - 170, len(days)):   # about eight months of videos, so many calls are old enough to judge
         for _ in range(rng.choice([1, 1, 2, 2, 3])):
             n += 1
             who, firm, skill = rng.choice(ANALYSTS)

@@ -160,7 +160,7 @@ def make_tools(data):
         rp, lv = r.get("replay") or {}, r.get("live") or {}
         return {"replay": {k: rp.get(k) for k in ("yes", "no", "all", "from", "to", "horizon")}, "ten_thousand": rp.get("growth"),
                 "live": {k: lv.get(k) for k in ("since", "yes", "no", "judged", "waiting")}, "all_calls": r.get("calls"), "shows": (r.get("shows") or [])[:10],
-                "method": "Replay: the signal from the video calls known at each weekly check (no hindsight), judged on the next 21 market days against the S&P 500. "
+                "method": "Replay: the signal from the video calls known at each weekly check (no hindsight), judged on the next 63 market days (about three months) against the S&P 500. "
                           "Small samples swing a lot; past results do not promise future ones."}
 
     def market_odds():

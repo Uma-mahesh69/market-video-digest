@@ -324,12 +324,15 @@ class Scoring(unittest.TestCase):
     """How a call is judged, and when the weekly and monthly digests are due."""
 
     def setUp(self):
-        days = ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06"]
-        self.cache = {"^GSPC": {"closes": [[d, 100 + i] for i, d in enumerate(days)]},          # S&P 500: +4%
-                      "UP": {"closes": [[d, 50 + 5 * i] for i, d in enumerate(days)]},          # +40%
-                      "DOWN": {"closes": [[d, 50 - 5 * i] for i, d in enumerate(days)]}}        # -40%
+        from datetime import date, timedelta
+        days = [d.isoformat() for d in (date(2026, 8, 3) + timedelta(n) for n in range(140)) if d.weekday() < 5][:81]   # 80 trading days after the first
+        self.days = days
+        k = len(days) - 1
+        self.cache = {"^GSPC": {"closes": [[d, 100 + 4 * i / k] for i, d in enumerate(days)]},          # S&P 500: +4%
+                      "UP": {"closes": [[d, 50 + 20 * i / k] for i, d in enumerate(days)]},             # +40%
+                      "DOWN": {"closes": [[d, 50 - 20 * i / k] for i, d in enumerate(days)]}}           # -40%
 
-    def call(self, ticker, view, day="2026-11-01"):
+    def call(self, ticker, view, day="2026-08-02"):
         return {"ticker": ticker, "view": view, "day": day}
 
     def test_a_call_is_right_when_it_beats_the_sp500_its_way(self):
@@ -338,11 +341,23 @@ class Scoring(unittest.TestCase):
         self.assertFalse(insights.score(self.call("DOWN", "bullish"), self.cache)["right"])
         self.assertTrue(insights.score(self.call("DOWN", "bearish"), self.cache)["right"])
         s = insights.score(self.call("UP", "bullish"), self.cache)
-        self.assertEqual((s["stock_pct"], s["sp500_pct"], s["edge"], s["since"]), (40.0, 4.0, 36.0, "2026-11-02"))
+        self.assertEqual((s["stock_pct"], s["sp500_pct"], s["edge"], s["since"], s["until"]), (40.0, 4.0, 36.0, "2026-08-03", self.days[-1]))
+
+    def test_a_call_is_judged_on_the_long_term_only(self):
+        import insights
+        # about three months of trading days must pass: 62 is too soon, 63 is enough
+        self.assertIsNone(insights.score(self.call("UP", "bullish", day=self.days[-63]), self.cache))
+        self.assertIsNotNone(insights.score(self.call("UP", "bullish", day=self.days[-64]), self.cache))
+        # a call older than a year is judged on its first year: the price after that does not count
+        from datetime import date, timedelta
+        days = [d.isoformat() for d in (date(2025, 1, 6) + timedelta(n) for n in range(500)) if d.weekday() < 5][:320]
+        cache = {"^GSPC": {"closes": [[d, 100.0] for d in days]}, "X": {"closes": [[d, 100.0 + i if i <= 252 else 50.0] for i, d in enumerate(days)]}}
+        s = insights.score({"ticker": "X", "view": "bullish", "day": days[0]}, cache)
+        self.assertEqual((s["until"], s["stock_pct"], s["right"]), (days[252], 252.0, True))
 
     def test_too_soon_or_neutral_is_not_scored(self):
         import insights
-        self.assertIsNone(insights.score(self.call("UP", "bullish", day="2026-11-05"), self.cache))   # 1 trading day since
+        self.assertIsNone(insights.score(self.call("UP", "bullish", day=self.days[-2]), self.cache))   # 1 trading day since
         self.assertIsNone(insights.score(self.call("UP", "neutral"), self.cache))
         self.assertIsNone(insights.score(self.call("NOPRICE", "bullish"), self.cache))
 

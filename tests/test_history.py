@@ -69,6 +69,15 @@ class WhatItSays(unittest.TestCase):
         self.assertEqual(L["r"]["3y"], 100.0)
         self.assertIsNone(history.long_run({"m0": "2026-01", "c": [1] * 6, "a": [1] * 6}, b))
 
+    def test_a_price_at_or_below_zero_gives_no_return_rather_than_a_complex_number(self):
+        h = {"m0": "2020-01", "c": [10.0] * 30, "a": [-1.0] + [10.0] * 29}   # an adjusted close that went negative
+        self.assertIsNone(history.growth(h, 29))
+        self.assertEqual(history.growth(h, 12), 0.0)
+        L = history.long_run(h, None)
+        self.assertIsNone(L["r_max"])
+        self.assertIsNone(history.risk([["d%03d" % i, 0.0 if i == 5 else 10.0 + i % 3] for i in range(200)],
+                                       [["d%03d" % i, -1.0] for i in range(200)]))
+
     def test_the_worst_fall_and_the_way_back(self):
         self.assertEqual(history.worst_fall([100, 120, 60, 90, 130], "2021-01"), {"pct": -50.0, "peak": "2021-02", "low": "2021-03", "back": "2021-05"})
         self.assertIsNone(history.worst_fall([100, 50, 80], "2021-01")["back"])
@@ -123,6 +132,9 @@ class Engine(unittest.TestCase):
             self.assertEqual((asked, set(again)), ([], {"SPY", "INR=X", "NVDA"}))
         with tempfile.TemporaryDirectory() as fresh:   # the work folder gone: read back from the store
             back = longrun.load(store, self.Work(fresh, warm=False), log=lambda m: None)
+            self.assertEqual(set(back), {"SPY", "INR=X", "NVDA"})
+        with tempfile.TemporaryDirectory() as warm:   # the rest of the cache there, but no history in it yet
+            back = longrun.load(store, self.Work(warm, warm=True), log=lambda m: None)
             self.assertEqual(set(back), {"SPY", "INR=X", "NVDA"})
 
     def test_a_stock_no_longer_covered_is_forgotten(self):

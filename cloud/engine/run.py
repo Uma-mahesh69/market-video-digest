@@ -13,7 +13,7 @@ from .store import doc_id
 import digest as dg
 import prices
 
-KEEP_DAYS = 125
+KEEP_DAYS = 400   # a call is judged up to a year after it was made, so its video is kept that long
 MAX_UNIVERSE = 900
 
 

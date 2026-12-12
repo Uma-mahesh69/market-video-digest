@@ -67,6 +67,25 @@ data (see "How it makes money").
 | Buy and sell calls on the same day | One view per stock, with both sides quoted |
 | Tips with no accountability | Every call and our own signal scored against the market |
 
+## Why someone uses Econova (and not the obvious alternatives)
+
+Three moments bring a member to Econova:
+
+1. **"I just heard a tip on TV."** Before acting on it: has this person been right before, about this stock?
+2. **"My morning check."** A minute a day: has the view on any stock I own changed, and is anything coming up?
+3. **"I am about to decide."** Both sides in the experts' own words, who has a record on it, and the evidence lined up.
+
+| They already have | What it answers | What it cannot answer, and Econova does |
+|---|---|---|
+| **Google Finance** | What is the price, what is the news? | Which of the people talking about this stock should I believe? |
+| **TipRanks** | What do Wall Street analysts' reports say, and how good are those analysts? | What did the people on TV and YouTube say, where most retail investors actually listen, and were they right? |
+| **An AI assistant (Claude, ChatGPT)** | Anything I think to ask, from what it can find | Who said what on air, and who turned out right: it keeps no record, and does not watch my stocks each day |
+| **Econova** | Where the experts with a real record stand on my stocks, every day, with the evidence | |
+
+The product must make that answer obvious in the first minute: the first screen after sign-up is the member's own
+stocks with a view on each; a first-visit guide explains the three marks (view, confidence, stars); every page leads
+with its answer and folds its working away.
+
 ## Competitors, and how we differ
 
 | | What they do well | What they miss | Econova's difference |
@@ -75,7 +94,7 @@ data (see "How it makes money").
 | **Seeking Alpha** | Long articles, quant ratings | Hours of reading; contributors are not scored on outcomes in a simple way | A minute a day; every view scored |
 | **Google / Yahoo Finance** | Prices, charts, news, free | No opinions summed up, no accountability | The "why" behind the move, and who to trust on it |
 | **YouTube itself** | The content | No memory: last month's wrong call is forgotten | The memory and the scorecard |
-| **AI chat (ChatGPT, Perplexity)** | Answers any question | Answers without a track record; can be confidently wrong | Every statement traceable to a scored, dated call |
+| **AI assistants (Claude, ChatGPT, Perplexity)** | Answers any question | Answers without a track record; can be confidently wrong | Every statement traceable to a scored, dated call |
 | **Tickertape, Smallcase (India)** | Indian screeners and baskets | Fundamentals, not expert opinion | Complementary: the expert layer |
 
 **The edge we want:** to be *the* record of what market experts said and how it turned out. That edge compounds:

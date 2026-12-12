@@ -17,7 +17,8 @@ import prices
 
 # Raise when the way the signal is worked out changes: the first run after starts each stock's history afresh, so a
 # signal that moved only because the rules did is not reported (or emailed) as "turned WAIT (was YES)".
-METHOD = 2
+METHOD = 3
+RECORD_DAYS = 365   # the calls behind an expert's record, and behind "who has been right about it"
 USER_FIELDS = ("owned", "shares", "cost", "value", "weight_pct", "gain_pct", "for", "against", "worth_knowing", "watch", "latest")
 ROW_FIELDS = ("ticker", "name", "price", "currency", "change_pct_day", "signal", "confidence_pct", "calls", "spark", "low_52w", "high_52w",
               "verdict_text", "basis", "sector", "perf", "rsi", "pe", "market_cap")
@@ -209,7 +210,7 @@ def fingerprint(doc):
     return hashlib.sha1(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
-def stock_card(t, calls30, calls90, cache, records, street, events, today, prev, calls120=None, hist=None):
+def stock_card(t, calls30, calls90, cache, records, street, events, today, prev, calls120=None, hist=None, year=None):
     c = insights.check_stock(t, calls30, cache, records, street, {}, {}, events, today)
     for k in USER_FIELDS:
         c.pop(k, None)
@@ -230,7 +231,7 @@ def stock_card(t, calls30, calls90, cache, records, street, events, today, prev,
     c["calls_list"] = [call_row(x, cache, records) for x in sorted(mine90, key=lambda x: x["day"], reverse=True)[:30]]
     c["bulls"], c["bears"] = case(mine90, insights.BULL), case(mine90, insights.BEAR)
     longer = calls120 if calls120 is not None else calls90
-    c["experts"] = experts_on(t, longer, cache, records)
+    c["experts"] = experts_on(t, year if year is not None else longer, cache, records)
     c["top_view"] = top_view(t, longer, records, today)
     c["trend"] = trend(t, longer, today)
     c["mentions"] = c["calls"][insights.BULL] + c["calls"][insights.BEAR]
@@ -349,19 +350,22 @@ def build(pairs, cache, street, prev, universe, today, sources, themes=None, his
     """Everything to write: ({ticker: card}, {ticker: chart}, {name: market doc})."""
     since = lambda days: [(v, n) for v, n in pairs if local_day(v) >= today - timedelta(days=days)]
     calls30, calls90, calls120 = insights.calls_in(since(30)), insights.calls_in(since(90)), insights.calls_in(since(120))
-    acts = actions(calls120)   # upgraded, downgraded, reiterated or new: from the longest window, for all three
-    for c in (*calls30, *calls90, *calls120):
+    # a year of calls for the records: a call is judged three months after it is made, so a shorter window would leave
+    # little to judge
+    year = insights.calls_in(since(RECORD_DAYS))
+    acts = actions(year)   # upgraded, downgraded, reiterated or new: from the longest window, for all of them
+    for c in (*calls30, *calls90, *calls120, *year):
         c["action"] = acts.get(_key(c))
-    records = {a["analyst"]: a for a in insights.analysts_table(calls120, cache, sources["analysts"])}
+    records = {a["analyst"]: a for a in insights.analysts_table(year, cache, sources["analysts"])}
     events = insights.upcoming(since(30), today)
     cards, charts = {}, {}
     for t in universe:
-        cards[t] = stock_card(t, calls30, calls90, cache, records, street, events, today, prev.get(t), calls120, hist)
+        cards[t] = stock_card(t, calls30, calls90, cache, records, street, events, today, prev.get(t), calls120, hist, year)
         ch = chart(t, cache)
         if ch:
             charts[t] = ch
     docs = market_docs(cards, pairs, calls30, cache, sources, today, themes)
-    docs["analysts"] = analysts_doc(calls120, cache, sources["analysts"], pairs, today)
+    docs["analysts"] = analysts_doc(year, cache, sources["analysts"], pairs, today)
     docs["overview"]["top_calls"] = top_calls(docs["analysts"]["rows"], cards, today)
     docs["record"] = record_mod.build(insights.calls_in(pairs), cards, cache, today)
     docs["overview"]["record"] = record_mod.headline(docs["record"])

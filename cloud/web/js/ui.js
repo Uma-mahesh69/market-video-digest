@@ -88,6 +88,7 @@ const P = {
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   wallet: '<path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15V7"/><path d="M16 14h.01"/>',
   rewind: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
 };
 export function icon(name) {
@@ -240,6 +241,11 @@ export function lineChart(months, series, { format = v => String(v), log = false
   s.addEventListener('pointerleave', () => { tip.hidden = true; cursor.setAttribute('visibility', 'hidden'); });
   box.append(el('.axis', {}, el('span', { text: month(months[0]) }), el('span', { text: log ? 'Log scale: equal steps are equal % changes' : '' }), el('span', { text: month(months[months.length - 1]) })));
   return box;
+}
+
+// A section of a long page kept closed until wanted: the title, a one-line summary of what is inside, and the detail.
+export function fold(title, summary, content, open) {
+  return el('details.fold', { open: open || null }, el('summary', {}, el('b', { text: title }), el('span', { text: summary || '' })), el('.fbody', {}, content));
 }
 
 // ---------------------------------------------------------------- modal, toast, menu

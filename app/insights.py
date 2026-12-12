@@ -15,7 +15,11 @@ import prices
 from digest_export import COMPANY_WORDS, load_tickers, norm, resolve_ticker
 from pathlib import Path
 
-MIN_SESSIONS = 3      # a call is scored once this many trading days have passed
+# Calls are judged on the long term only: once about three months of trading days have passed, from the close after
+# the call to the latest close, for at most a year, against the S&P 500 over the same days.
+JUDGE_AFTER = 63      # trading days, about three months
+HOLD = 252            # trading days, about a year: an older call is judged on its first year
+MIN_SESSIONS = JUDGE_AFTER   # the older name, still used by the track record
 BULL, BEAR = "bullish", "bearish"
 VIEWS = ("bullish", "bearish", "neutral", "mixed")
 
@@ -127,20 +131,24 @@ def calls_in(videos):
 # ---------------------------------------------------------------- scoring calls against the S&P 500
 
 def score(call, cache):
-    """{"edge", "right", "stock_pct", "sp500_pct", "since"} for a bullish or bearish call, or None when it cannot
-    be scored yet (no prices, or fewer than MIN_SESSIONS trading days since)."""
+    """{"edge", "right", "stock_pct", "sp500_pct", "since", "until"} for a bullish or bearish call, or None when it
+    cannot be judged yet: no prices, or under JUDGE_AFTER trading days since. Measured from the close after the call to
+    the latest close, or to a year after the call when it is older than that, against the S&P 500 over the same days."""
     if call["view"] not in (BULL, BEAR):
         return None
     stock, sp = prices.series(call["ticker"], cache), prices.series(prices.SP500, cache)
     a, b = prices.close_on(stock, call["day"]), prices.close_on(sp, call["day"])
     if not a or not b or not stock or not sp:
         return None
-    if sum(1 for d, _ in stock if d > a[0]) < MIN_SESSIONS:
+    after = [r for r in stock if r[0] > a[0]]
+    if len(after) < JUDGE_AFTER:
         return None
-    s_pct = (stock[-1][1] / a[1] - 1) * 100
-    m_pct = (sp[-1][1] / b[1] - 1) * 100
+    end = after[min(len(after), HOLD) - 1]
+    m_end = prices.close_on(sp, end[0]) or sp[-1]
+    s_pct = (end[1] / a[1] - 1) * 100
+    m_pct = (m_end[1] / b[1] - 1) * 100
     edge = s_pct - m_pct if call["view"] == BULL else m_pct - s_pct   # positive = the call was right
-    return {"edge": round(edge, 1), "right": edge > 0, "stock_pct": round(s_pct, 1), "sp500_pct": round(m_pct, 1), "since": a[0]}
+    return {"edge": round(edge, 1), "right": edge > 0, "stock_pct": round(s_pct, 1), "sp500_pct": round(m_pct, 1), "since": a[0], "until": end[0]}
 
 
 # ---------------------------------------------------------------- the tables
