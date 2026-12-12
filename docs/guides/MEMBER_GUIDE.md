@@ -27,20 +27,21 @@ or a broker export: Econova finds the tickers in it. Then **Show my dashboard**.
 
 From the top:
 
+- **One line under the greeting**: how many of your stocks the experts are Bullish, Split and Bearish on.
+- **How to read Econova** (first visit only): the view, the confidence and the stars, in three marks, and the two
+  steps that make it yours. **Got it** puts it away.
 - **Big moves**: any of your stocks that moved 4% or more, with what the experts say.
-- **Getting started**: six steps that make Econova useful (hide it with the ×).
-- **Tiles**: your portfolio's value (once you add shares), how many of your stocks the experts are Bullish, Split or
-  Bearish on, the expert mood, and your next results date.
-- **For you today**: the few things worth your attention: a view that changed, a stock you own that experts are
-  bearish on, results coming, too much money in one stock.
-- **Portfolio health**: how your money splits by the experts' view and by sector, what Wall Street expects, how much
-  your stocks have tended to fall when the S&P 500 falls 10%, and roughly what they pay in dividends a year.
-- **Time machine**: what $10,000 in one of your stocks five years ago would be worth today.
-- **On the right**: calls from the experts you follow, the market, the most bullish ideas, **What the money says**
-  (prediction-market odds), your practice portfolio and Econova's track record.
+- **Tiles**: your portfolio's value (once you add shares), the experts' views on your stocks, the expert mood, and
+  your next results date.
+- **Worth a look today**: up to four things: a view that changed, a stock you own that experts are bearish on,
+  results coming, too much money in one stock.
 - **My stocks**: the full table. **Experts** shows the views; **Performance** shows the price change over 1 day, week to
   date, 1 and 3 months, year to date and 12 months, with RSI, P/E and market cap (swipe sideways on a phone). Click any
   column to sort; the ⋯ menu edits what you hold or removes a stock.
+
+- **Below the table**: **Your portfolio** (how your money splits by view and sector, how a 10% market fall has tended
+  to hit it, dividends a year), a **Try** card (the time machine with a result from your own list, portfolio analysis,
+  the practice portfolio, and how Econova's own signal has done), the experts worth following and the market.
 
 **Add your shares** (⋯ → Edit what I hold): shares and the price you paid. Only you can see them; they turn Home into a
 portfolio view.
@@ -49,31 +50,20 @@ portfolio view.
 
 ![A stock page](../img/cloud-stock.png)
 
-- **In short**: what is going on, in plain words.
-- **Before you decide**: six questions an investor would ask, each answered from the data: what the experts say,
-  whether they have been right about it before, whether Wall Street agrees, how the price has moved, what could move
-  it soon, and how much of your money it is. Econova lines up the evidence; the decision is yours.
-- **Where the experts stand**: **Bullish**, **Split** or **Bearish**, with a confidence from 5% to 95%.
+The page answers the question first and keeps the detail one click away.
+
+- **The verdict**: **Bullish**, **Split** or **Bearish**, the confidence (5% to 95%) and one sentence on why, with the
+  few facts behind it, what the top-rated experts say and, if you hold it, your position.
 - **The price chart**: ▲ and ▼ mark the days an expert made a bullish or bearish call. Click one to watch the moment.
-- **Experts in the videos**, **Wall Street** (TipRanks consensus, target, Smart Score) and **Key numbers**.
-- **Bulls say / Bears say**: both sides in the experts' words, each with a link to the second it was said.
-
-![Who has been right about it](../img/cloud-stock-experts.png)
-
-- **Who has been right about this stock**: every expert who called it, ranked by how their calls on *this* stock
-  turned out, next to their overall stars. **Expert mood by month** shows whether the mood is turning.
-- **Every call in the last three months**: date, expert, view (Upgraded, Downgraded, Reiterated or New against
-  their last call), reason, result against the S&P 500, and the video link.
-- **The long run**: its return per year over 1, 3, 5 and 10 years and since it listed, next to the S&P 500's
-  (dividends included); its worst fall of the last five years and when it recovered; how bumpy it is and how much it
-  tends to move when the market moves 1%; what $10,000 in it pays in dividends. **Year by year** sets each of the last
-  ten years against the market.
-- **How this view was worked out**: the pipeline from calls to the view, a line from −1 (bearish) to +1 (bullish)
-  with the experts, Wall Street and the price patterns on it, every expert's vote with how much it counted and why,
-  and the score and confidence worked out with the stock's own numbers.
-- **What the price says**: the price with its 50-day and 200-day averages, the trend and any golden or death cross,
-  momentum against the S&P 500, how stretched the price is (z-score), RSI, and whether it has been calm or turbulent.
-  A separate check on the experts, not counted in the view.
+- **Bulls say / Bears say**: the best of both sides, in the experts' words, each linked to the second it was said.
+- **Who has been right about this stock**, ranked by their calls on *this* stock over the last year, next to
+  **Wall Street** (TipRanks consensus, target, Smart Score, next results).
+- **More on the stock**, folded, each with a one-line summary so you can see what is inside before opening it:
+  **Before you decide** (six questions answered from the data), **How this view was worked out** (every vote, the
+  score and the confidence with the stock's own numbers), **What the price says** (trend, crosses, momentum, RSI),
+  **Key numbers**, **The long run** (returns per year against the S&P 500, worst falls, year by year), **Expert mood
+  by month** and **Every call in the last three months** (each with its result once it is three months old, or the
+  date it will be judged).
 - **Google Finance ↗** for the live price and news.
 
 ## 5. Experts and shows
@@ -91,12 +81,20 @@ in your daily email.
 
 ![Track record](../img/cloud-record.png)
 
-We score our own signal the way we score the experts. **The replay** works out the signal week by week from the calls
-known at the time and judges each pick on the month after. **What $10,000 would have become** follows the Bullish
-picks month by month, next to the S&P 500. **Live** follows the real signals since the rules last changed. Misses are
-shown next to hits; a few months is a small sample.
+We score our own signal the way we score the experts, on the long term: every signal is judged **three months
+later** against the S&P 500. The page leads with four numbers: how often Bullish signals were right, how often Bearish
+ones were, how often every expert call was, and how many live signals are old enough to judge. Every figure reads the
+same way: above zero means the call was right. **What $10,000 would have become** follows the Bullish signals, next
+to the S&P 500. The detail (signal by signal, the live signals, the shows, the best and worst) is folded below.
+Misses are shown next to hits; a few months is a small sample.
 
-## 7. The practice portfolio
+## 7. Tools
+
+**Tools** (in the menu) gathers what you use now and then: the **time machine**, **portfolio analysis**, the
+**practice portfolio** and the **calendar**. The menu itself is five places: My stocks, Ideas, Experts, Track record
+and Tools.
+
+## 7a. The practice portfolio
 
 ![Practice portfolio](../img/cloud-practice.png)
 

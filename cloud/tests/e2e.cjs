@@ -40,6 +40,7 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   const front = await p.locator('.land').textContent();
   ok('front page: a private beta, members sign in, strangers can ask for an invitation, no live data shown', front.includes('Private beta') && front.includes('Member sign in') && front.includes('Request an invitation')
     && await p.locator('.peek tr.link').count() === 0 && await p.locator('text=See a live example').count() === 0);
+  ok('front page: why Econova over Google Finance, TipRanks and AI, and which shows it watches', ['Google Finance', 'TipRanks', 'AI assistant', 'Schwab Network', 'judged three months later'].every(x => front.includes(x)));
   ok('signed out: the example cannot be read', denied(await fire(p, async (fs, db) => (await fs.getDoc(fs.doc(db, 'public', 'demo'))).exists())));
   ok('signed out: stock cards cannot be read', denied(await fire(p, async (fs, db) => (await fs.getDoc(fs.doc(db, 'stocks', 'NVDA'))).exists())));
   ok('signed out: no account can be read', denied(await fire(p, async (fs, db) => (await fs.getDoc(fs.doc(db, 'users', 'demo-user'))).exists())));
@@ -77,14 +78,17 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   ok('a list, a search and a paste all add stocks', chosen.length === 10 && chosen.some(c => c.startsWith('ORCL')) && chosen.some(c => c.startsWith('PLTR')) && chosen.some(c => c.startsWith('JPM')), chosen.length + ' chosen');
   await p.click('text=Show my dashboard'); await p.waitForSelector('.shell'); await wait(p, 1500);
   ok('the dashboard shows every chosen stock', await rows(p) === 10);
-  ok('"For you today" has something to say', await p.locator('.todo a').count() >= 1);
-  ok('a new member gets a getting-started checklist', (await p.locator('.start').textContent()).includes('Getting started · 1 of 6'));
+  ok('"Worth a look today" has something to say', await p.locator('.todo a').count() >= 1);
+  ok('a new member is shown how to read the page, with the steps that make it theirs', (await p.locator('.intro').textContent()).includes('How to read Econova') && await p.locator('.intro-next .btn').count() === 2);
+  ok('the first screen leads with my stocks: the table comes before the tools and the market', await p.evaluate(() => { const t = document.querySelector('.card.flush'), c = document.querySelector('.cols'); return !!t && !!c && (t.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING) > 0; }));
+  await p.click('.intro >> text=Got it'); await wait(p, 300);
+  ok('and the guide goes away for good once read', await p.locator('.intro').count() === 0);
 
   // ---- 3. holdings, adding and removing
   await p.locator('.card.flush tbody tr.link').first().locator('.icon-btn').click(); await p.click('text=Edit what I hold');
   await p.locator('.modal input').nth(0).fill('10'); await p.locator('.modal input').nth(1).fill('100'); await p.click('.modal >> text=Save'); await wait(p, 1200);
   ok('typing shares shows the portfolio value', (await p.locator('.tile .k').first().textContent()).includes('Portfolio value'));
-  ok('and a portfolio health card: by signal, by sector, what Wall Street expects', await (async () => { const t = await p.locator('.page').textContent(); return ['Portfolio health', 'By value: Bullish', 'Wall Street expects', 'Biggest position'].every(x => t.includes(x)); })());
+  ok('and a portfolio card: by signal, by sector, how a market fall tends to hit it', await (async () => { const t = await p.locator('.page').textContent(); return ['Your portfolio', 'Biggest position', 'If the S&P 500 fell 10%', 'Full analysis'].every(x => t.includes(x)); })());
   await p.click('text=Add stocks'); await p.fill('.modal input.input', 'costco'); await wait(p, 400); await p.locator('.modal .results button').first().click();
   await p.click('.modal >> text=Add to my stocks'); await wait(p, 1500);
   ok('a stock can be added from the dashboard', await rows(p) === 11);
@@ -94,17 +98,23 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   ok('the list is still there after a reload', await rows(p) === 10 && (await p.locator('.tile .k').first().textContent()).includes('Portfolio value'));
 
   // ---- 4. every page
-  await p.fill('.search input', 'nvid'); await wait(p, 400); await p.locator('.search .results button').first().click(); await p.waitForSelector('.signal'); await wait(p);
+  await p.fill('.search input', 'nvid'); await wait(p, 400); await p.locator('.search .results button').first().click(); await p.waitForSelector('.verdict'); await wait(p);
   ok('search opens a stock page', (await p.evaluate(() => location.hash)) === '#/s/NVDA');
   const text = await p.locator('.page').textContent();
-  ok('stock page: signal, Wall Street, key numbers, bulls and bears, calls', ['Where the experts stand', 'Wall Street', 'Key numbers', 'Bulls say', 'Bears say', 'Every call'].every(t => text.includes(t)));
-  ok('stock page: the signal describes the experts (Bullish, Split or Bearish), never Yes or No', /^(BULLISH|SPLIT|BEARISH|—)$/i.test((await p.locator('.signal .sig').first().textContent()).trim()) && !/Should I invest/.test(text));
+  ok('stock page: the verdict, the chart, both sides, who has been right and Wall Street come first; the rest is folded', ['Where the experts stand', 'Wall Street', 'Bulls say', 'Bears say', 'More on'].every(t => text.includes(t))
+    && await p.locator('details.fold').count() >= 6 && await p.locator('details.fold[open]').count() === 0);
+  const shown = (await p.locator('.page').innerText()).split(/\s+/).length;
+  ok('stock page: short enough to read at a glance (folded detail hidden)', shown < 700, shown + ' words shown');
+  ok('stock page: the signal describes the experts (Bullish, Split or Bearish), never Yes or No', /^(BULLISH|SPLIT|BEARISH|—)$/i.test((await p.locator('.verdict .sig').first().textContent()).trim()) && !/Should I invest/.test(text));
   ok('stock page: who has been right about it, and the mood by month', (await p.locator('.right-about').textContent()).includes('Who has been right about NVDA') && await p.locator('.right-about .list > div').count() >= 2
     && await p.locator('.mood .mbar').count() === 4);
-  ok('stock page: each call says whether it upgraded, downgraded or reiterated the view', await p.locator('.card.flush tbody .act').count() >= 3);
+  ok('stock page: each call says whether it upgraded, downgraded or reiterated the view', await p.locator('.fold tbody .act').count() >= 3);
+  ok('stock page: a call too young to judge says when it will be', (await p.locator('.fold tbody').last().textContent()).includes('judged '));
   ok('stock page: "Before you decide" lines up the evidence in six questions', await p.locator('.decide .q').count() === 6 && (await p.locator('.decide').textContent()).includes('Have they been right about it before?'));
   ok('stock page: a link out to Google Finance', (await p.locator('a.gf').getAttribute('href')) === 'https://www.google.com/finance?q=NVDA');
-  ok('stock page: the stock in plain words first', ((await p.locator('.story p').textContent()) || '').length > 80);
+  ok('stock page: the view in plain words, in one sentence', ((await p.locator('.verdict .v-says').textContent()) || '').length > 30);
+  await p.click('.verdict >> text=How this was worked out'); await wait(p, 500);
+  ok('stock page: "How this was worked out" opens its section', await p.locator('#f-working[open]').count() === 1);
   ok('the side menu lists my stocks, the open one marked', await p.locator('.wl-row').count() === 10 && await p.locator('.wl-row[aria-current=page] b').textContent() === 'NVDA');
   ok('stock page: the chart marks analyst calls', await p.locator('.chart a').count() >= 1);
   await p.click('.seg >> text=1Y'); await wait(p, 300);
@@ -131,13 +141,16 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   ok('analysts: the ones I follow are marked, and the shows are scored', await p.locator('.chip.info >> text=Following').count() === 1 && (await p.locator('.shows').textContent()).includes('whose guests are right most often') && await p.locator('.shows tbody tr').count() >= 2);
   await p.goto(BASE + '/#/'); await p.waitForSelector('.follows'); await wait(p, 900);
   ok('Home: calls from the experts I follow', (await p.locator('.follows').textContent()).includes('From the experts you follow'), followed);
-  ok('Home: Econova\'s own track record, with a link to it all', await p.locator('a.rec[href="#/record"]').count() === 1);
-  ok('Home: what the money says (prediction-market odds) and the practice portfolio', (await p.locator('.odds').textContent()).includes('What the money says') && await p.locator('a.practice-cta').count() === 1);
-  await p.goto(BASE + '/#/record'); await p.waitForSelector('.replay'); await wait(p, 900);
+  ok('Home: one card to try the tools, with Econova\'s own record', await p.locator('.try a[href="#/record"]').count() === 1 && await p.locator('.try a[href="#/practice"]').count() === 1 && await p.locator('.try a[href^="#/whatif"]').count() === 1);
+  ok('Home: no betting odds on Home (they live in the calendar)', await p.locator('.page .odds').count() === 0);
+  await p.goto(BASE + '/#/tools'); await wait(p, 600);
+  ok('tools: one place for the time machine, the analysis, practice and the calendar', await p.locator('a.toolc').count() === 4 && await p.locator('.side a[aria-current=page] >> text=Tools').count() === 1);
+  await p.goto(BASE + '/#/record'); await p.waitForSelector('.folds'); await wait(p, 900);
   const rec = await p.locator('.page').textContent();
-  ok('track record: the replay, the live record, the expert calls and the method', ['Bullish signals that beat the S&P 500', 'The signal, replayed week by week', 'Live: the real signals', 'Every expert call, scored', 'How this is worked out'].every(x => rec.includes(x))
-    && await p.locator('.replay tbody tr').count() >= 3, (await p.locator('.replay tbody tr').count()) + ' checks');
-  ok('track record: what $10,000 would have become, next to the S&P 500', (await p.locator('.growth').textContent()).includes('Left in the S&P 500') && await p.locator('.growth .list > div').count() >= 2);
+  ok('track record: bullish and bearish signals, every call, then the detail folded', ['Bullish signals right', 'Bearish signals right', 'Expert calls right', 'Signal by signal', 'Live signals', 'How this is worked out'].every(x => rec.includes(x))
+    && await p.locator('.folds tbody tr').count() >= 3, (await p.locator('.folds tbody tr').count()) + ' rows');
+  ok('track record: judged three months on, and every figure reads "above zero means right"', rec.includes('judged three months later') && !/below zero means right/i.test(rec));
+  ok('track record: what $10,000 would have become, next to the S&P 500', (await p.locator('.growth').textContent()).includes('Left in the S&P 500'));
   await p.goto(BASE + '/#/practice'); await p.waitForSelector('text=Start with $10,000'); await p.click('text=Start with $10,000'); await p.waitForSelector('.paper-buy');
   ok('practice: starts with $10,000 of pretend money', (await p.locator('.tile .v').first().textContent()).includes('10,000'));
   await p.fill('.paper-buy input.input >> nth=0', 'nvda'); await wait(p, 500); await p.locator('.paper-buy .results button').first().click();
@@ -176,7 +189,8 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   await p.goto(BASE + '/#/calendar'); await wait(p, 1200);
   ok('calendar: earnings for my stocks and the latest videos', await p.locator('.list a .badge').count() >= 3 && (await p.locator('.page').textContent()).includes('Latest videos read'));
   await p.goto(BASE + '/#/help'); await wait(p, 600);
-  ok('how it works: questions and a glossary', await (async () => { const t = await p.locator('.page').textContent(); return ['Is this financial advice?', 'Confidence', 'Smart Score', 'P/E'].every(x => t.includes(x)); })() && (await p.locator('.theme').count()) >= 15);
+  ok('how it works: why Econova over Google Finance, TipRanks and AI, then questions and words that open one at a time', await (async () => { const t = await p.locator('.page').textContent(); return ['Google Finance', 'TipRanks', 'AI assistant', 'Is this financial advice?', 'Confidence', 'Smart Score', 'P/E', 'The shows we watch'].every(x => t.includes(x)); })()
+    && await p.locator('.why-g > div').count() === 4 && await p.locator('details.fold').count() >= 15);
   await p.goto(BASE + '/#/status'); await wait(p, 900);
   ok('status page shows the last run and how many members are active', await (async () => { const t = await p.locator('.page').textContent(); return ['Last run', 'Active this week', 'Asking to join'].every(x => t.includes(x)); })());
 
@@ -224,7 +238,7 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   await signIn(phone);
   const fits = async () => !(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth));
   let allFit = await fits();
-  for (const h of ['#/s/NVDA', '#/ideas', '#/analysts', '#/record', '#/practice', '#/whatif/NVDA,AAPL', '#/portfolio', '#/calendar', '#/account']) { await phone.goto(BASE + '/' + h); await wait(phone, 1100); allFit = allFit && await fits(); }
+  for (const h of ['#/s/NVDA', '#/ideas', '#/analysts', '#/record', '#/tools', '#/practice', '#/whatif/NVDA,AAPL', '#/portfolio', '#/calendar', '#/help', '#/account']) { await phone.goto(BASE + '/' + h); await wait(phone, 1100); allFit = allFit && await fits(); }
   ok('phone: no page scrolls sideways', allFit);
   ok('phone: the tab bar replaces the side menu', await phone.locator('.tabbar').isVisible() && !(await phone.locator('.side').isVisible()));
   await phone.context().close();

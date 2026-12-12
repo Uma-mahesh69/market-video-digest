@@ -11,8 +11,10 @@ bearish, neutral or mixed), **the reason** in their words, and **the moment** (a
 
 ## 2. Is a call right?
 
-A bullish or bearish call is scored once **3 market days** have passed, from the close on the day of the video to
-the latest close, against the S&P 500 over the same days:
+Calls are judged on the **long term only**. A bullish or bearish call is judged once **63 market days (about three
+months)** have passed: from the close on the day of the video to the latest close, or to a year (252 market days) after
+the call when it is older than that, against the S&P 500 over the same days. Until then it is "too early" and the
+page says on which day it will be judged.
 
 - **Edge** = stock's change − S&P 500's change (for a bearish call, the other way round), in percentage points.
 - **Right** = edge > 0: a bullish call beat the market; a bearish call trailed it.
@@ -21,7 +23,8 @@ Neutral and mixed calls are not scored.
 
 ## 3. An expert's record and stars
 
-Over the last 120 days: calls, scored calls, **hit rate** (right ÷ scored) and **average edge**.
+Over the last year (`cards.RECORD_DAYS`; videos are kept 400 days): calls, judged calls, **hit rate** (right ÷ judged)
+and **average edge**.
 **Stars** (0.5 to 5, after 3 scored calls) = 60% hit rate + 40% edge (−10 pts → 0, +10 pts → full), in half stars.
 **Rank** is among experts with stars. The same scoring per channel gives the **shows scorecard**, and per stock gives
 **who has been right about it**.
@@ -47,7 +50,7 @@ Over the last 120 days: calls, scored calls, **hit rate** (right ÷ scored) and 
   stock) once 3 are scored, and × 0.7 if the videos and Wall Street disagree.
 - Split: 0.9 × evidence × (1 − conviction ÷ 2): how sure we are that views really are divided.
 
-When the rules change, `cards.METHOD` goes up and each stock's signal history starts afresh, so a change of rules is
+The switch to long-term judging raised `cards.METHOD` to 3. When the rules change, `cards.METHOD` goes up and each stock's signal history starts afresh, so a change of rules is
 never reported as a change of view.
 
 ## 6. Econova's track record
@@ -55,14 +58,15 @@ never reported as a change of view.
 - **Replay**: a check every 5 market days over the months of videos already read. At each check the signal is
   worked out from the **video calls of the 30 days before** (same vote rules, no records, no Wall Street: we do not
   have their history, and using today's would be hindsight). Stocks need 2+ bullish or bearish calls. Each pick is
-  judged on the next **21 market days** against the S&P 500.
-- **Bullish minus Bearish**: the average edge of Bullish picks minus that of Bearish picks: does the signal separate
-  winners from losers? "Every stock discussed" is the baseline.
-- **What $10,000 would have become**: at a check, split equally across that check's Bullish picks, hold 21 market
+  judged on the next **63 market days** (about three months) against the S&P 500.
+- **In the call's favour**: every figure on the page reads the same way, above zero means right. A Bearish pick is
+  right when the stock trails the market, so its figure is turned round (`favour` = −excess); no page asks the reader
+  to remember that "below zero means right".
+- **What $10,000 would have become**: at a check, split equally across that check's Bullish picks, hold 63 market
   days, then move to the first check after that (no overlap). No Bullish pick: cash. No costs or taxes. Next to the
   same $10,000 in the S&P 500.
 - **Live**: each real Bullish or Bearish signal since the rules last changed, from the day it was given until it
-  changed (or today), judged after 3 market days.
+  changed (or today), judged once it is 63 market days old.
 
 ## 7. Other numbers
 

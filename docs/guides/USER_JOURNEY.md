@@ -29,7 +29,7 @@ flowchart TD
   end
 
   subgraph s3 [3. Home, the daily starting point]
-    home[Home: big moves, for you today,<br/>portfolio health, my stocks]
+    home[Home: my stocks with a view on each,<br/>what is worth a look today]
     shares[Optional: add shares and price paid<br/>to see portfolio value]
     home -.-> shares -.-> home
   end
@@ -40,7 +40,7 @@ flowchart TD
     experts[Experts and shows:<br/>who has been right]
     follow[Follow an expert]
     ideas[Ideas: stocks<br/>beyond my list]
-    calendar[Calendar: results dates,<br/>market events, odds]
+    calendar[Tools: time machine, analysis,<br/>practice, calendar]
     record[Econova's own<br/>track record]
     stock --> video
     experts --> follow

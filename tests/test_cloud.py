@@ -221,7 +221,10 @@ class Engine(Globals):
         self.assertTrue(all((o["rows"][t]["confidence_pct"] or 0) >= 50 for t in o["lists"]["yes"]))
         leaders = store.get("market", "analysts")["rows"]
         self.assertEqual(len(leaders), 8)
-        self.assertEqual([a["stars"] for a in leaders], sorted([a["stars"] for a in leaders], reverse=True))
+        rated = [a["stars"] for a in leaders if a["stars"] is not None]
+        self.assertEqual(rated, sorted(rated, reverse=True))   # best first; anyone not rated yet comes after
+        self.assertEqual([a["stars"] is None for a in leaders], sorted(a["stars"] is None for a in leaders))
+        self.assertGreaterEqual(len(rated), 5)   # months of calls: most are old enough to judge
         self.assertTrue(all(a["role"] for a in leaders))
         demo = store.get("public", "demo")
         self.assertEqual([c["ticker"] for c in demo["cards"]], ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA"])
@@ -578,7 +581,7 @@ class TrackRecord(unittest.TestCase):
     END = date(2026, 11, 13)
 
     def setUp(self):
-        self.days = [d.isoformat() for d in demo_data.trading_days(self.END, 80)]
+        self.days = [d.isoformat() for d in demo_data.trading_days(self.END, 160)]   # calls are judged three months on
         grow = lambda rate: [[d, round(100 * (1 + rate) ** i, 4)] for i, d in enumerate(self.days)]
         self.cache = {"^GSPC": {"closes": grow(0)}, "UP": {"closes": grow(0.004)}, "DOWN": {"closes": grow(-0.004)}, "FLAT": {"closes": grow(0)}}
 
@@ -587,8 +590,8 @@ class TrackRecord(unittest.TestCase):
 
     def test_bullish_picks_that_rose_and_bearish_picks_that_fell_are_right(self):
         d = self.days
-        calls = [self.call("UP", "bullish", a, d[i]) for a in ("Ann", "Bo") for i in range(0, 60, 4)]
-        calls += [self.call("DOWN", "bearish", a, d[i]) for a in ("Ann", "Bo") for i in range(0, 60, 4)]
+        calls = [self.call("UP", "bullish", a, d[i]) for a in ("Ann", "Bo") for i in range(0, 100, 4)]
+        calls += [self.call("DOWN", "bearish", a, d[i]) for a in ("Ann", "Bo") for i in range(0, 100, 4)]
         r = record.replay(calls, self.cache)
         self.assertGreaterEqual(len(r["checks"]), 5)
         self.assertEqual((r["yes"]["hit_pct"], r["no"]["hit_pct"]), (100, 100))
@@ -599,7 +602,7 @@ class TrackRecord(unittest.TestCase):
 
     def test_a_check_uses_only_the_calls_made_before_it(self):
         d = self.days
-        late = [self.call("UP", "bullish", a, d[60]) for a in ("Ann", "Bo")]   # said after every check that can be judged
+        late = [self.call("UP", "bullish", a, d[100]) for a in ("Ann", "Bo")]   # said after every check that can be judged
         early = [self.call("FLAT", "bullish", "Cy", d[0]), self.call("FLAT", "bearish", "Di", d[0])]
         r = record.replay(early + late, self.cache)
         self.assertNotIn("UP", {t for c in r["checks"] for t in c["picks"]})
@@ -613,14 +616,14 @@ class TrackRecord(unittest.TestCase):
 
     def test_the_live_record_judges_each_signal_until_it_changed(self):
         d = self.days
-        card = {"history": [{"d": d[40], "s": "yes", "c": 70}, {"d": d[50], "s": "wait", "c": 30}, {"d": d[60], "s": "yes", "c": 60}, {"d": d[78], "s": "no", "c": 40}]}
+        card = {"history": [{"d": d[10], "s": "yes", "c": 70}, {"d": d[80], "s": "wait", "c": 30}, {"d": d[85], "s": "yes", "c": 60}, {"d": d[155], "s": "no", "c": 40}]}
         lv = record.live({"UP": card}, self.cache, self.END)
         by = {r["from"]: r for r in lv["rows"]}
-        self.assertTrue(by[d[40]]["right"] and by[d[40]]["to"] == d[50])
-        self.assertTrue(by[d[60]]["right"])
-        self.assertNotIn("excess", by[d[78]], "a day old: too new to judge")
-        self.assertTrue(by[d[78]]["open"])
-        self.assertEqual((lv["yes"]["n"], lv["yes"]["right"], lv["waiting"], lv["since"]), (2, 2, 1, d[40]))
+        self.assertTrue(by[d[10]]["right"] and by[d[10]]["to"] == d[80])
+        self.assertTrue(by[d[85]]["right"])
+        self.assertNotIn("excess", by[d[155]], "days old: too new to judge (three months)")
+        self.assertTrue(by[d[155]]["open"])
+        self.assertEqual((lv["yes"]["n"], lv["yes"]["right"], lv["waiting"], lv["since"]), (2, 2, 1, d[10]))
 
     def test_shows_with_too_few_scored_calls_come_last(self):
         d = self.days
@@ -659,8 +662,8 @@ class WhoWasRight(unittest.TestCase):
         d, today = self.days, date.fromisoformat(self.days[-1])
         good = {"scored": 10, "hit_pct": 80, "edge": 8}
         records = {"Star": good, "Star2": good, "Weak": {"scored": 10, "hit_pct": 20, "edge": -8}}
-        calls = [self.call("UP", "bearish", "Star", d[60]), self.call("UP", "bullish", "Star", d[70]), self.call("UP", "bullish", "Star2", d[65]),
-                 self.call("UP", "bearish", "Weak", d[70])]
+        calls = [self.call("UP", "bearish", "Star", d[-40]), self.call("UP", "bullish", "Star", d[-20]), self.call("UP", "bullish", "Star2", d[-25]),
+                 self.call("UP", "bearish", "Weak", d[-20])]
         v = cards.top_view("UP", calls, records, today)
         self.assertEqual((v["bullish"], v["bearish"], v["analysts"]), (2, 0, ["Star", "Star2"]))
         self.assertIsNone(cards.top_view("UP", calls[-1:], records, today))

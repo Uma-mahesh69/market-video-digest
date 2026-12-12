@@ -5,7 +5,7 @@ Two records, kept apart because they mean different things:
 
 - The replay goes back over the months of videos already read. At a check every week it works out the signal from
   the video calls of the 30 days before (the same rules as the live signal: one vote an analyst, fresh views count
-  most), then looks at the month after. Wall Street's rating is left out, because we do not have its history and
+  most), then looks at the three months after. Wall Street's rating is left out, because we do not have its history and
   using today's would be cheating; analysts' records are left out for the same reason (they use later prices).
 - The live record follows each stock's real signal since the signal's rules last changed (cards.METHOD), from the day
   it was given until it changed, or until today.
@@ -16,7 +16,7 @@ from datetime import date, timedelta
 import insights
 import prices
 
-HORIZON = 21      # trading days after a check: about a month
+HORIZON = 63      # trading days after a check: about three months (long-term calls only)
 STEP = 5          # trading days between checks: about a week
 WINDOW = 30       # days of calls behind the signal at a check, as for the live signal
 MIN_CALLS = 2     # bullish or bearish calls needed before a stock has a signal at a check
@@ -50,14 +50,17 @@ def summary(picks, signal):
     """How the picks with this signal did: how many, how often right, the average lead over the S&P 500."""
     xs = [p for p in picks if p["s"] == signal]
     if not xs:
-        return {"n": 0, "right": 0, "hit_pct": None, "excess": None, "stocks": 0}
+        return {"n": 0, "right": 0, "hit_pct": None, "excess": None, "favour": None, "stocks": 0}
     right = sum((p["excess"] > 0) if signal == "yes" else (p["excess"] < 0) for p in xs) if signal in ("yes", "no") else None
+    excess = round(sum(p["excess"] for p in xs) / len(xs), 1)
+    # "favour": the same figure turned so that above zero always means the call was right (a Bearish pick is right when
+    # the stock trails the market), so no page has to say "below zero means right"
     return {"n": len(xs), "right": right, "hit_pct": round(100 * right / len(xs)) if right is not None else None,
-            "excess": round(sum(p["excess"] for p in xs) / len(xs), 1), "stocks": len({p["t"] for p in xs})}
+            "excess": excess, "favour": -excess if signal == "no" else excess, "stocks": len({p["t"] for p in xs})}
 
 
 def replay(calls, cache):
-    """The signal replayed at weekly checks over the videos already read, each judged on the month after."""
+    """The signal replayed at weekly checks over the videos already read, each judged on the three months after."""
     sp = prices.series(prices.SP500, cache)
     empty = {"checks": [], "yes": summary([], "yes"), "no": summary([], "no"), "wait": summary([], "wait"), "all": summary([], "all"),
              "best": [], "worst": [], "from": None, "to": None, "horizon": HORIZON, "growth": None}
@@ -98,7 +101,7 @@ def replay(calls, cache):
 
 def growth(checks, start=10_000):
     """What $10,000 would have become following the Bullish picks: at a check, split it equally across the stocks the
-    signal called Bullish, hold them a month, then do it again at the next check after that month (no overlap). With no
+    signal called Bullish, hold them three months, then do it again at the next check after that (no overlap). With no
     Bullish pick the money waits in cash. Next to the same $10,000 left in the S&P 500. No costs or taxes counted."""
     path, mine, market, until = [], float(start), float(start), ""
     for c in sorted(checks, key=lambda c: c["d"]):
@@ -116,7 +119,7 @@ def growth(checks, start=10_000):
 
 def live(cards, cache, today):
     """Each real Bullish or Bearish signal since the rules last changed, from the day it was given to when it changed
-    (or to today), against the S&P 500 over the same days. Too new to judge: fewer than 3 market days."""
+    (or to today), against the S&P 500 over the same days. Too new to judge: under about three months (JUDGE_AFTER)."""
     sp = prices.series(prices.SP500, cache)
     out, since = [], None
     for t, c in cards.items():

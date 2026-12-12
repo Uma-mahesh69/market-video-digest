@@ -1,12 +1,14 @@
 // The app: the front page, the frame around every page, Home ("My stocks") and the stock page.
-import { el, icon, logoMark, googleMark, pct, tone, money, num, day, ago, sig, confidence, split, spark, ring, meter, stars, priceChart, toast, skeleton, safeUrl, SIGNAL, SIGNAL_SAYS, says as signalSays, COLOR } from './ui.js';
+import { el, icon, logoMark, googleMark, pct, tone, money, num, day, ago, sig, confidence, split, spark, ring, meter, stars, priceChart, toast, skeleton, safeUrl, fold, SIGNAL, SIGNAL_SAYS, says as signalSays, COLOR } from './ui.js';
 import { data, portfolio, forYou, cleanTicker, friendly } from './data.js';
-import { go, has, stockTable, rowMenu, addModal, holdingModal, addStocks, search, welcome, ideas, analysts, analyst, calendar, account, status, help, tile, callsTable, record, feedbackModal, oddsCard, practice, timeMachine } from './pages.js';
+import { go, has, stockTable, rowMenu, addModal, holdingModal, addStocks, search, welcome, ideas, analysts, analyst, calendar, account, status, help, tile, callsTable, record, feedbackModal, oddsCard, practice, timeMachine, tools, WHY } from './pages.js';
 import { addMonths, simulate, withLatest } from './whatif.js';
 import { workingsCard, patternsCard, portfolioPage } from './insight-views.js';
 
 const app = document.getElementById('app');
-const NAV = [['', 'My stocks', 'home'], ['ideas', 'Ideas', 'bulb'], ['analysts', 'Experts', 'users'], ['record', 'Track record', 'trophy'], ['calendar', 'Calendar', 'cal']];
+const NAV = [['', 'My stocks', 'home'], ['ideas', 'Ideas', 'bulb'], ['analysts', 'Experts', 'users'], ['record', 'Track record', 'trophy'], ['tools', 'Tools', 'grid']];
+// the pages under Tools light up Tools in the menu
+const UNDER = { whatif: 'tools', portfolio: 'tools', practice: 'tools', calendar: 'tools' };
 const signIn = () => data.signIn().catch(e => toast(e.message));
 // The private beta: only invited members get in (the database rules enforce it). While it is on, the front page shows
 // no live data and no example; set it to false (and open public/demo in firestore.rules) to open the doors again.
@@ -22,18 +24,12 @@ async function landing() {
     el('table.board', {}, el('tbody', {}, board.map(([rk, who, show, view, t, hit]) => el('tr', {}, el('td.rk', { text: rk }),
       el('td.who', {}, el('b', { text: who }), el('span', { text: show })), el('td', {}, el('span.pill.' + view, { text: view }), ' ', el('span.badge', { text: t })),
       el('td.r', {}, el('div.hit', { class: hit >= 50 ? 'up' : 'down', text: hit + '%' }), el('span.small', { text: 'calls right' })))))),
-    el('.board-foot', { text: 'Every call is checked against the S&P 500 in the weeks after it is made. Members see the real ranking.' }));
+    el('.board-foot', { text: 'Every call is judged three months later against the S&P 500. Members see the real ranking.' }));
   const tryExample = async b => { b.disabled = true; try { await data.startExample(); render(); } catch (e) { toast(e.message || friendly(e)); b.disabled = false; } };
   const example = el('button.btn.lg', { onclick: () => tryExample(example) }, 'See a live example');
   const google = label => el('button.btn.primary.lg.gbtn', { onclick: signIn }, el('span.g', {}, googleMark()), label);
   const proof = el('.proof', { hidden: true }), working = el('section.working', { hidden: true });
   const cta = PRIVATE_BETA ? [google('Member sign in'), el('button.btn.lg', { onclick: signIn }, 'Request an invitation')] : [google('Continue with Google'), example];
-  const features = [['Where the experts stand', 'Bullish, Split or Bearish on each of your stocks, weighted by who has been right, with both sides quoted.'],
-    ['Who has been right about it', 'Every expert and every show ranked by how their calls turned out, overall and stock by stock.'],
-    ['Before you decide', 'The evidence on a stock, question by question: the experts, their record, Wall Street, the price, what is coming.'],
-    ['Our own track record', 'When Econova said Bullish, did the stock beat the market? Replayed and live, misses included.'],
-    ['A practice portfolio', 'Try your ideas with $10,000 of pretend money at real prices, against the S&P 500.'],
-    ['One short email', 'After the US market closes: what changed on your stocks, and new calls from the experts you follow.']];
   app.replaceChildren(el('.land', {},
     el('header', {}, el('a.logo', { href: '#/' }, logoMark(), el('span', { text: 'Econova' })), el('span.sp'),
       el('a.hide-m', { href: '#how', class: 'navlink', onclick: e => { e.preventDefault(); document.getElementById('how').scrollIntoView({ behavior: 'smooth' }); } }, 'How it works'),
@@ -41,22 +37,23 @@ async function landing() {
     el('.hero-l', {},
       el('div', {}, el('span.kicker', {}, el('i'), PRIVATE_BETA ? 'Private beta, by invitation' : 'Free during the beta'),
         el('h1', {}, 'Finance TV is full of stock calls. ', el('em', { text: 'We keep score.' })),
-        el('p.lede', { text: 'Econova watches the finance shows on TV and YouTube every day, checks every stock call against the market, and tells you where the experts with real track records stand on the stocks you own.' }),
+        el('p.lede', { text: 'Before you act on a stock tip from TV, see whether the person giving it has been right. Econova hears every call on the finance shows, judges each one months later against the market, and tells you where the experts with real records stand on your stocks.' }),
         el('.cta', {}, ...cta),
         el('p.fine', {}, PRIVATE_BETA ? 'Invited members sign in with the Google account their invitation went to. No invitation yet? Sign in with Google and ask for one. By continuing you agree to the '
           : 'No card, nothing to install. By continuing you agree to the ', el('a', { href: '/terms.html', text: 'terms' }), ' and the ', el('a', { href: '/privacy.html', text: 'privacy policy' }), '.'),
         proof),
       peek),
     working,
+    el('section.why', {}, el('.sec-h', {}, el('h2', { text: 'The one thing the others do not do' })),
+      el('.why-g', {}, WHY.map(([who, what], i) => el('div', { class: i === WHY.length - 1 ? 'us' : '' }, el('b', { text: who }), el('p', { text: what }))))),
     el('section.how', { id: 'how' }, el('.sec-h', {}, el('h2', { text: 'Set up once. Read it in a minute a day.' })),
-      el('.how-g', {}, ...[['Pick your stocks', 'Choose a starter list, search any US stock, or paste your Google Finance watchlist. That is the whole setup.'],
-        ['We watch and keep score', 'Every day we note each expert’s call in the finance videos, with the reason and the moment, and score it against the S&P 500 as the weeks pass.'],
-        ['You see who to listen to', 'For each stock, where the experts stand, weighted by who has been right, with both sides quoted. On one page and in a short daily email.']]
-        .map(([h, p], i) => el('.card', {}, el('.n', { text: i + 1 }), el('h3', { text: h }), el('p', { text: p }))))),
-    el('section.members', {}, el('.sec-h', {}, el('h2', { text: 'What members get' })),
-      el('.features', {}, ...features.map(([h, p]) => el('div', {}, el('h3', { text: h }), el('p', { text: p }))))),
+      el('.how-g', {}, ...[['Pick your stocks', 'A starter list, a search, or paste your Google Finance watchlist. That is all.'],
+        ['We listen and keep score', 'Every call on the shows we watch, with who said it, why, and the moment. Judged three months later against the S&P 500.'],
+        ['You see who to listen to', 'For each of your stocks: Bullish, Split or Bearish, weighted by who has been right, with both sides quoted.']]
+        .map(([h, p], i) => el('.card', {}, el('.n', { text: i + 1 }), el('h3', { text: h }), el('p', { text: p })))),
+      el('p.channels', { text: 'We watch CNBC Television, Bloomberg Television, Yahoo Finance, Schwab Network, Fox Business and TheStreet.' })),
     el('section.honest', {}, el('.sec-h', {}, el('h2', { text: 'Confidence on screen counts for nothing. The record counts for everything.' })),
-      el('.features', {}, ...[['check', 'Every call is scored', 'Each bullish or bearish call is checked against the S&P 500 afterwards. Experts and shows that keep being right count for more.'],
+      el('.features', {}, ...[['check', 'Every call is scored', 'Each bullish or bearish call is judged three months later against the S&P 500. Experts who keep being right count for more.'],
         ['trophy', 'We grade ourselves too', 'Econova’s own signal has a public track record, misses included.'],
         ['play', 'Evidence you can check', 'Both sides, in the experts’ own words, each with a link to the second in the video it was said.']]
         .map(([ic, h, p]) => el('div', {}, el('span.dot.info', {}, icon(ic)), el('h3', { text: h }), el('p', { text: p }))))),
@@ -155,13 +152,10 @@ function shell(active, page) {
   const top = el('.top', {}, el('a.logo', { href: '#/' }, logoMark()), el('.search', {}, icon('search'), input, results), el('span.top-sp'),
     data.example ? el('button.btn.primary.sm', { onclick: signIn }, el('span.hide-m', { text: 'Sign in to save' }), el('span.hide-desktop', { text: 'Sign in' })) :
       el('a', { href: '#/account', 'aria-label': 'Account', class: 'hide-desktop' }, data.user && data.user.photoURL ? el('img.avatar', { src: data.user.photoURL, alt: '', referrerpolicy: 'no-referrer' }) : el('.avatar', { text: name[0].toUpperCase() })));
-  const main = el('.main', {}, top, page);
+  const main = el('.main', {}, top, page, el('p.foot', { text: 'Econova describes what experts said and how they have done. It is not financial advice, and experts are often wrong. Prices are daily closes.' }));
   app.replaceChildren(el('.shell', {},
     el('aside.side', {}, el('a.logo', { href: '#/' }, logoMark(), el('span', { text: 'Econova' })), nav('nav.nav'),
       el('nav.nav', { style: { marginTop: '10px', borderTop: '1px solid var(--line-2)', paddingTop: '10px' } }, el('a', { href: '#/help', 'aria-current': active === 'help' ? 'page' : null }, icon('info'), el('span', { text: 'How it works' })),
-        data.example ? null : el('a', { href: '#/practice', 'aria-current': active === 'practice' ? 'page' : null }, icon('wallet'), el('span', { text: 'Practice portfolio' })),
-        data.example ? null : el('a', { href: '#/whatif', 'aria-current': active === 'whatif' ? 'page' : null }, icon('rewind'), el('span', { text: 'Time machine' })),
-        data.example ? null : el('a', { href: '#/portfolio', 'aria-current': active === 'portfolio' ? 'page' : null }, icon('pie'), el('span', { text: 'Portfolio analysis' })),
         data.example ? null : el('a', { href: '#', class: 'fb-link', onclick: e => { e.preventDefault(); feedbackModal(); } }, icon('chat'), el('span', { text: 'Send feedback' }))),
       watch, freshBox,
       data.example ? el('button.btn.primary', { onclick: signIn }, 'Sign in to save') :
@@ -177,44 +171,47 @@ function shell(active, page) {
 async function home(root) {
   const p = data.profile, first = (p.name || '').split(' ')[0];
   const hour = new Date().getHours();
-  root.append(el('.head', {}, el('div', {}, el('h1', { text: `Good ${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}${first ? ', ' + first : ''}` }),
-    el('.sub', { text: new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) })), el('span.sp'),
+  const sub = el('.sub', { text: new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) });
+  root.append(el('.head', {}, el('div', {}, el('h1', { text: `Good ${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}${first ? ', ' + first : ''}` }), sub), el('span.sp'),
     el('button.btn.primary', { onclick: () => addModal(render) }, icon('plus'), 'Add stocks')));
   if (data.example) root.append(el('.banner', { style: { marginBottom: '14px' } }, 'This is a live example with today’s real signals. Make it yours: your stocks, your emails.', el('span.sp'), el('button.btn.primary.sm', { onclick: signIn }, 'Continue with Google')));
   const hold = el('div', {}, el('.grid.g4', {}, skeleton(96), skeleton(96), skeleton(96), skeleton(96)), el('div', { style: { height: '14px' } }), skeleton(360));
   root.append(hold);
   if (!p.stocks.length) { hold.replaceChildren(el('.card.empty', {}, el('h3', { text: 'Add your stocks to see their signals' }), 'Pick a starter list, search, or paste your watchlist.', el('div', {}, el('button.btn.primary', { onclick: () => addModal(render) }, icon('plus'), 'Add stocks')))); return; }
-  const [cards, overview, experts, odds] = await Promise.all([data.cards(p.stocks.map(s => s.t)), data.market('overview').catch(() => null), data.example ? null : data.market('analysts').catch(() => null),
-    data.example ? null : data.market('odds').catch(() => null)]);
+  const [cards, overview, experts] = await Promise.all([data.cards(p.stocks.map(s => s.t)), data.market('overview').catch(() => null), data.example ? null : data.market('analysts').catch(() => null)]);
   const pf = portfolio(p, cards), rows = pf.rows, bull = rows.reduce((a, r) => a + (r.calls.bullish || 0), 0), bear = rows.reduce((a, r) => a + (r.calls.bearish || 0), 0);
   const next = rows.filter(r => r.days_to_earnings != null).sort((a, b) => a.days_to_earnings - b.days_to_earnings)[0];
+  const quiet = rows.length - pf.counts.yes - pf.counts.wait - pf.counts.no;
+  // the day in one line, under the greeting
+  sub.textContent = `Across your ${rows.length} stock${rows.length === 1 ? '' : 's'}, the experts are Bullish on ${pf.counts.yes}, Split on ${pf.counts.wait} and Bearish on ${pf.counts.no}`
+    + (quiet ? `; ${quiet} ${quiet === 1 ? 'has' : 'have'} no view yet.` : '.');
 
   const tiles = el('.grid.g4', {},
     pf.total != null ? el('.card.tile', {}, el('.k', { text: 'Portfolio value' }), el('.v', { text: money(pf.total, pf.currency) }),
       el('.s', {}, el('span', { class: tone(pf.dayChange), text: pct(pf.dayChange, 2) }), ' today', pf.gain_pct != null ? [' · ', el('span', { class: tone(pf.gain_pct), text: pct(pf.gain_pct) }), ' overall'] : null))
-      : el('.card.tile', {}, el('.k', { text: 'Your list' }), el('.v', { text: `${rows.length} stock${rows.length === 1 ? '' : 's'}` }), el('.s', {}, el('a', { href: '#', onclick: e => { e.preventDefault(); holdingModal(rows[0], render); } }, 'Add your shares'), ' to see your portfolio value')),
+      : el('.card.tile', {}, el('.k', { text: 'Your list' }), el('.v', { text: `${rows.length} stock${rows.length === 1 ? '' : 's'}` }), el('.s', {}, el('a', { href: '#', onclick: e => { e.preventDefault(); holdingModal(rows[0], render); } }, 'Add your shares'), ' to see their value')),
     el('.card.tile', {}, el('.k', { text: 'The experts on your stocks' }),
       el('.counts', {}, el('div', {}, el('b.up', { text: pf.counts.yes }), el('span.up', { text: 'Bullish' })), el('div', {}, el('b', { text: pf.counts.wait }), el('span.mut', { text: 'Split' })), el('div', {}, el('b.down', { text: pf.counts.no }), el('span.down', { text: 'Bearish' }))),
       meter([[pf.counts.yes, 'var(--green)'], [pf.counts.wait, 'var(--grey)'], [pf.counts.no, 'var(--red)']])),
-    tile('Expert mood on your stocks', bull + bear ? Math.round(100 * bull / (bull + bear)) + '% bullish' : '—', bull + bear ? `${bull} bullish, ${bear} bearish calls in 30 days` : 'No calls on your stocks yet', bull + bear ? (bull >= bear ? 'up' : 'down') : ''),
+    tile('Expert mood', bull + bear ? Math.round(100 * bull / (bull + bear)) + '% bullish' : '—', bull + bear ? 'on your stocks, this month' : 'No calls on your stocks yet', bull + bear ? (bull >= bear ? 'up' : 'down') : ''),
     tile('Next earnings', next ? next.ticker : '—', next ? `${day((next.street || {}).next_earnings)} · ${next.days_to_earnings === 0 ? 'today' : next.days_to_earnings === 1 ? 'tomorrow' : `in ${next.days_to_earnings} days`}` : 'None known for your stocks'));
 
-  // getting started: the few things that make Econova useful, until they are done (or put away)
-  const steps = [['Add your stocks', p.stocks.length > 0, null], ['Add the shares you own', p.stocks.some(s => s.shares), () => holdingModal(rows[0], render)],
-    ['Follow an expert with a good record', (p.follows || []).length > 0, '#/analysts'], ['Try the practice portfolio', !!p.paper, '#/practice'],
-    ['See how Econova’s own signal has done', localGet('ec.seen.record') === '1', '#/record'], ['Choose your emails', localGet('ec.seen.account') === '1', '#/account']];
-  const done = steps.filter(s => s[1]).length;
-  const startCard = !data.example && done < steps.length && localGet('ec.start.hidden') !== '1' ? el('.card.start', {}, el('h2', {}, `Getting started · ${done} of ${steps.length}`, el('span.sp'),
-      el('button.icon-btn', { 'aria-label': 'Hide getting started', title: 'Hide', onclick: e => { localSet('ec.start.hidden', '1'); e.currentTarget.closest('.card').remove(); } }, icon('x'))),
-    el('div', { style: { margin: '6px 0 12px' } }, meter([[done, 'var(--brand)'], [steps.length - done, 'var(--line-2)']])),
-    el('.steps', {}, steps.map(([label, ok, go_]) => el(typeof go_ === 'string' && !ok ? 'a' : 'div', { class: 'step' + (ok ? ' ok' : ''), href: typeof go_ === 'string' && !ok ? go_ : null,
-      onclick: typeof go_ === 'function' && !ok ? go_ : null }, el('span.dot.' + (ok ? 'good' : 'info'), {}, icon(ok ? 'check' : 'right')), el('span', { text: label }))))) : null;
-  const todo = forYou(rows);
-  const todoCard = el('.card', {}, el('h2', { text: 'For you today' }), todo.length ? el('.todo', {}, todo.map(t => el('a', { href: '#/s/' + encodeURIComponent(t.ticker) },
-    el('span.dot.' + t.tone, {}, icon(t.icon)), el('span.tx', {}, el('b', { text: t.ticker + ' ' }), t.text), el('span.go', {}, icon('right')))))
-    : el('p.small', { text: 'Nothing needs your attention today. Signals on your stocks are unchanged.' }));
+  // first visit: how to read the page, in three marks, and the two steps that make it yours
+  const steps = [['Add the shares you own', p.stocks.some(s => s.shares), () => holdingModal(rows[0], render)], ['Follow an expert with a good record', (p.follows || []).length > 0, '#/analysts']];
+  const intro = !data.example && localGet('ec.intro.hidden') !== '1' ? el('.card.intro', {},
+    el('h2', {}, 'How to read Econova', el('span.sp'), el('button.btn.sm', { onclick: e => { localSet('ec.intro.hidden', '1'); e.currentTarget.closest('.card').remove(); } }, 'Got it')),
+    el('.intro-g', {},
+      el('div', {}, el('.mark', {}, sig('yes'), ' ', sig('wait'), ' ', sig('no')), el('p', { text: 'Where the experts on finance TV stand on a stock, counting most the ones who have been right.' })),
+      el('div', {}, el('.mark', {}, el('b.big', { text: '72%' })), el('p', { text: 'Confidence: how much evidence is behind that view. Low means few calls, or experts who disagree.' })),
+      el('div', {}, el('.mark', {}, stars(4)), el('p', { text: 'An expert’s record: how often their calls beat the S&P 500, judged at least three months later.' }))),
+    steps.some(s => !s[1]) ? el('.intro-next', {}, el('span.small', { text: 'Make it yours:' }), steps.filter(s => !s[1]).map(([label, , to]) =>
+      typeof to === 'string' ? el('a.btn.sm', { href: to }, label) : el('button.btn.sm', { onclick: to }, label))) : null) : null;
 
-  // where the money is: by signal, by sector, and what Wall Street expects of it
+  const todo = forYou(rows).slice(0, 4);
+  const todoCard = todo.length ? el('.card', {}, el('h2', { text: 'Worth a look today' }), el('.todo', {}, todo.map(t => el('a', { href: '#/s/' + encodeURIComponent(t.ticker) },
+    el('span.dot.' + t.tone, {}, icon(t.icon)), el('span.tx', {}, el('b', { text: t.ticker + ' ' }), t.text), el('span.go', {}, icon('right')))))) : null;
+
+  // where the money is: by signal, by sector, how a market fall tends to hit it, what it pays
   let healthCard = null;
   const owned = rows.filter(r => r.value != null);
   if (pf.total && owned.length) {
@@ -222,37 +219,29 @@ async function home(root) {
     const yes = share(owned.filter(r => r.signal === 'yes')), no = share(owned.filter(r => r.signal === 'no')), wait = 100 - yes - no;
     const sectors = {};
     for (const r of owned) sectors[r.sector || 'Other'] = (sectors[r.sector || 'Other'] || 0) + r.value / pf.total * 100;
-    const withTarget = owned.filter(r => r.street && r.street.upside_pct != null), tv = withTarget.reduce((a, r) => a + r.value, 0);
-    const upside = tv ? withTarget.reduce((a, r) => a + r.value * r.street.upside_pct, 0) / tv : null;
     const biggest = [...owned].sort((x, y) => y.value - x.value)[0];
-    // how hard a market fall tends to hit this mix (beta, weighted by value) and the dividends it pays
     const withBeta = owned.filter(r => r.risk && r.risk.beta != null), bv = withBeta.reduce((a, r) => a + r.value, 0);
     const drop = bv >= pf.total * 0.5 ? -10 * withBeta.reduce((a, r) => a + r.value * r.risk.beta, 0) / bv : null;
     const divs = owned.reduce((a, r) => a + (r.street && r.street.dividend_yield_pct ? r.value * r.street.dividend_yield_pct / 100 : 0), 0);
-    const replay = '#/whatif/' + [...owned].sort((x, y) => y.value - x.value).slice(0, 6).map(r => `${r.ticker}:${Math.max(1, Math.round(r.weight || 0))}`).join(',');
     const line = no >= 30 ? [`${Math.round(no)}% of your money is in stocks the experts are bearish on`, 'down'] : yes >= 60 ? [`${Math.round(yes)}% of your money is in stocks the experts are bullish on`, 'up']
       : ['Your money is spread across mixed views', ''];
-    healthCard = el('.card', {}, el('h2', { text: 'Portfolio health' }), el('p', { class: line[1], style: { fontWeight: 700, marginBottom: '8px' }, text: line[0] }),
+    healthCard = el('.card', {}, el('h2', {}, 'Your portfolio', el('span.sp'), el('a.small', { href: '#/portfolio', text: 'Full analysis' })),
+      el('p', { class: line[1], style: { fontWeight: 700, marginBottom: '8px' }, text: line[0] }),
       meter([[yes, 'var(--green)'], [wait, 'var(--grey)'], [no, 'var(--red)']]),
-      el('.small', { style: { margin: '6px 0 12px' }, text: `By value: Bullish ${Math.round(yes)}% · Split ${Math.round(wait)}% · Bearish ${Math.round(no)}%` }),
-      el('.grid.g2', { style: { gap: '4px 28px' } },
-        el('.kv.one', {}, kv('Wall Street expects, 12 months', upside == null ? null : pct(upside), tone(upside)), kv('Biggest position', `${biggest.ticker} · ${Math.round(biggest.weight)}%`, biggest.weight >= 35 ? 'down' : ''),
-          kv('Your gain so far', pf.gain_pct == null ? null : pct(pf.gain_pct), tone(pf.gain_pct)),
+      el('.grid.g2', { style: { gap: '4px 28px', marginTop: '12px' } },
+        el('.kv.one', {}, kv('Biggest position', `${biggest.ticker} · ${Math.round(biggest.weight)}%`, biggest.weight >= 35 ? 'down' : ''),
           kv('If the S&P 500 fell 10%', drop == null ? null : `yours, about ${pct(drop, 0)}`, drop != null && drop <= -12 ? 'down' : ''),
-          kv('Dividends a year, roughly', divs ? money(divs, pf.currency) : null)),
+          kv('Dividends a year', divs ? money(divs, pf.currency) : null)),
         el('.mini', { style: { alignContent: 'start', paddingTop: '6px' } }, Object.entries(sectors).sort((x, y) => y[1] - x[1]).slice(0, 4).flatMap(([name, v]) =>
-          [el('span.small', { text: name }), meter([[v, 'var(--brand)'], [100 - v, 'transparent']]), el('b', { text: Math.round(v) + '%' })]))),
-      upside != null && withTarget.length < owned.length ? el('p.small', { style: { marginTop: '8px' }, text: `The 12-month figure covers ${withTarget.length} of your ${owned.length} holdings: the ones with a Wall Street price target.` }) : null,
-      el('p.small', { style: { marginTop: '8px' } }, drop != null ? 'The 10% line is how your stocks have moved with the market over the past year (beta), not a forecast. ' : '',
-        el('a', { href: replay, text: 'Replay this mix over the past five years' }), '.'));
+          [el('span.small', { text: name }), meter([[v, 'var(--brand)'], [100 - v, 'transparent']]), el('b', { text: Math.round(v) + '%' })]))));
   }
 
   let filter = 'all', view = localGet('ec.table.view') === 'performance' ? 'performance' : 'experts';
   const tableCard = el('.card.flush');
   const drawTable = () => {
     const list = rows.filter(r => filter === 'all' || (filter === 'own') === r.owned);
-    const seg = el('.seg', {}, [['all', `All ${rows.length}`], ['own', `Owned ${rows.filter(r => r.owned).length}`], ['watch', `Watching ${rows.filter(r => !r.owned).length}`]]
-      .map(([k, label]) => el('button', { 'aria-pressed': String(k === filter), onclick: () => { filter = k; drawTable(); } }, label)));
+    const seg = rows.some(r => r.owned) ? el('.seg', {}, [['all', `All ${rows.length}`], ['own', `Owned ${rows.filter(r => r.owned).length}`], ['watch', `Watching ${rows.filter(r => !r.owned).length}`]]
+      .map(([k, label]) => el('button', { 'aria-pressed': String(k === filter), onclick: () => { filter = k; drawTable(); } }, label))) : null;
     const views = el('.seg', { 'aria-label': 'Columns' }, [['experts', 'Experts'], ['performance', 'Performance']]
       .map(([k, label]) => el('button', { 'aria-pressed': String(k === view), onclick: () => { view = k; localSet('ec.table.view', k); drawTable(); } }, label)));
     tableCard.replaceChildren(el('.row', { style: { padding: '14px 16px 6px', flexWrap: 'wrap' } }, el('h2.h2', { style: { margin: 0 }, text: 'My stocks' }), el('span.sp'), views, seg),
@@ -261,38 +250,18 @@ async function home(root) {
   drawTable();
 
   const side = el('.stack');
+  const followCard = experts && experts.rows ? following(experts.rows) : null;
+  if (followCard) side.append(followCard);
   if (overview && overview.sp500) {
     const sp = overview.sp500;
-    side.append(el('.card', {}, el('h2', { text: 'Market' }),
+    side.append(el('.card', {}, el('h2', { text: 'The market' }),
       el('.row', {}, el('div', {}, el('.small', { text: 'S&P 500' }), el('.big', { text: num(sp.price, 0) }), el('span', { class: tone(sp.change_pct_day), text: pct(sp.change_pct_day, 2) }), el('span.small', { text: ' today' })), el('span.sp'), spark(sp.spark, 120, 44)),
-      el('div', { style: { marginTop: '14px' } }, el('.row', { style: { justifyContent: 'space-between' } }, el('span.small', { text: 'Analyst mood, all stocks' }), el('b', { class: overview.mood_pct >= 50 ? 'up' : 'down', text: overview.mood_pct == null ? '—' : overview.mood_pct + '% bullish' })),
-        el('div', { style: { marginTop: '6px' } }, meter([[overview.views.bullish, 'var(--green)'], [overview.views.neutral + overview.views.mixed, 'var(--grey)'], [overview.views.bearish, 'var(--red)']]))),
-      overview.themes && overview.themes.length ? el('div', { style: { marginTop: '12px' } }, overview.themes.slice(0, 2).map(t => el('.theme', {}, el('b', { text: t.theme }), el('span', { text: t.detail })))) : null));
-    const picks = (overview.lists.yes || []).map(t => overview.rows[t]).filter(r => r && !has(r.ticker)).slice(0, 4);
-    if (picks.length) side.append(el('.card', {}, el('h2', {}, 'Most bullish right now', el('span.sp'), el('a.small', { href: '#/ideas', text: 'All ideas' })),
-      el('.list', {}, picks.map(r => el('a', { href: '#/s/' + encodeURIComponent(r.ticker), style: { color: 'inherit', alignItems: 'center' } }, el('span.badge', { text: r.ticker }),
-        el('span.body', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, text: r.name || '' }), el('b.up', { text: r.confidence_pct + '%' }))))));
+      el('div', { style: { marginTop: '14px' } }, el('.row', { style: { justifyContent: 'space-between' } }, el('span.small', { text: 'Expert mood, all stocks' }), el('b', { class: overview.mood_pct >= 50 ? 'up' : 'down', text: overview.mood_pct == null ? '—' : overview.mood_pct + '% bullish' })),
+        el('div', { style: { marginTop: '6px' } }, meter([[overview.views.bullish, 'var(--green)'], [overview.views.neutral + overview.views.mixed, 'var(--grey)'], [overview.views.bearish, 'var(--red)']])))));
   }
-  const followCard = experts && experts.rows ? following(experts.rows) : null;
-  if (followCard) side.prepend(followCard);
-  const left = [];   // the cards under For you today, so the two columns stay even
-  const oc = oddsCard(odds, true);
-  if (oc) side.append(oc);
-  if (!data.example) {
-    const P = p.paper;
-    left.push(el('a.card.practice-cta', { href: '#/practice', style: { color: 'inherit', display: 'block' } }, el('h2', {}, icon('wallet'), 'Practice portfolio', el('span.sp'), el('span.small', { text: P ? 'Open' : 'Start' })),
-      el('p.small', { text: P ? `Your $10,000 of pretend money, at real prices. Started ${day(P.start)}.` : 'Try your ideas with $10,000 of pretend money at real prices, and see how they do against the S&P 500.' })));
-  }
-  if (!data.example) left.push(timeMachineCard(rows, cards));
-  if (!data.example && rows.length) left.push(el('a.card.tm-cta', { href: '#/portfolio', style: { color: 'inherit', display: 'block' } }, el('h2', {}, icon('pie'), 'Portfolio analysis', el('span.sp'), el('span.small', { text: 'Open' })),
-    el('p.small', { text: 'The mathematics of your mix: how your stocks move together, which one carries most of the risk, how bumpy the ride is, and the steadiest mix of the same stocks.' })));
-  const rec = overview && overview.record;
-  if (rec) left.unshift(el('a.card.rec', { href: '#/record', style: { color: 'inherit', display: 'block' } }, el('h2', {}, icon('trophy'), 'Econova’s track record', el('span.sp'), el('span.small', { text: 'See it all' })),
-    el('p', {}, 'When the signal said Bullish, the stock beat the S&P 500 over the next month ', el('b', { class: rec.yes_hit_pct >= 50 ? 'up' : 'down', text: rec.yes_hit_pct + '%' }), ' of the time (', el('b', { class: tone(rec.yes_excess), text: `${rec.yes_excess > 0 ? '+' : ''}${rec.yes_excess} pts` }), ' on average).'),
-    rec.growth ? el('p.small', { style: { marginTop: '4px' } }, '$10,000 following those picks: ', el('b', { text: money(rec.growth.value, 'USD') }), ` (the S&P 500: ${money(rec.growth.sp500, 'USD')}).`) : null,
-    el('p.small', { text: `${rec.n} picks replayed, ${day(rec.from)} to ${day(rec.to)}. Misses included.` })));
-  side.classList.add('f3'); tableCard.classList.add('f2');   // on a phone the table comes before the market cards
-  hold.classList.add('flow');
+  const left = [healthCard];
+  if (!data.example) left.push(tryCard(rows, cards, overview && overview.record));
+
   // the day's big moves in your stocks come first, as Google Finance does ("Why is NVDA down 14%?")
   const movers = rows.filter(r => Math.abs(r.change_pct_day || 0) >= 4).sort((a, b) => Math.abs(b.change_pct_day) - Math.abs(a.change_pct_day)).slice(0, 2);
   const onDay = r => r.as_of ? ' on ' + new Date(r.as_of + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long' }) : ' today';
@@ -301,10 +270,34 @@ async function home(root) {
     el('span.tx', {}, el('b', { text: `${r.ticker} ${r.change_pct_day > 0 ? 'rose' : 'fell'} ${Math.abs(r.change_pct_day).toFixed(1)}%${onDay(r)}` }),
       el('span.small', { text: r.signal === 'none' ? ' · no expert view yet' : ` · the experts are ${SIGNAL[r.signal].toLowerCase()}` })),
     el('span.go', {}, 'What the experts say', icon('right'))))) : null;
-  hold.replaceChildren(...[moverBox, startCard].filter(Boolean), tiles, el('.cols', {}, el('.stack', {}, todoCard, healthCard, ...left), side), tableCard,
-    el('p.small', { class: 'f4', text: 'Econova describes what market experts said and how they have done; it is not personal financial advice, and experts are often wrong.' }));
+  hold.replaceChildren(...[intro, moverBox, tiles, todoCard, tableCard,
+    el('.cols', {}, el('.stack', {}, ...left.filter(Boolean)), side)].filter(Boolean));
   if (!side.children.length) hold.querySelector('.cols').style.gridTemplateColumns = '1fr';
 }
+
+// Home: the tools, in one card: the time machine (with a result from the user's own list), the analysis, practice,
+// and how Econova's own signal has done.
+function tryCard(rows, cards, rec) {
+  const tm = el('p.small', { text: 'What if you had invested years ago? Any stock, any amount, against the S&P 500.' });
+  const r = rows.find(x => x.owned) || rows[0];
+  if (r) (async () => {
+    const [h, sp, spc] = await Promise.all([data.history(r.ticker), data.history('SPY'), data.card('SPY')]);
+    const c = cards[r.ticker], start = addMonths(new Date().toISOString().slice(0, 7), -60);
+    const mine = h && c ? simulate(withLatest(h, c.price, c.as_of), { start, amount: 10000 }) : null;
+    const market = sp ? simulate(spc ? withLatest(sp, spc.price, spc.as_of) : sp, { start, amount: 10000 }) : null;
+    if (mine) tm.replaceChildren('$10,000 in ', el('b', { text: r.ticker }), ` five years ago: `, el('b', { class: tone(mine.gainPct), text: money(mine.value, 'USD') }), ' today',
+      market ? ` (the S&P 500: ${money(market.value, 'USD')}).` : '.');
+  })().catch(() => {});
+  const item = (href, ic, title, body) => el('a.tool', { href }, el('span.dot.info', {}, icon(ic)), el('span', {}, el('b', { text: title }), body));
+  return el('.card.try', {}, el('h2', { text: 'Try' }),
+    item('#/whatif' + (r ? '/' + encodeURIComponent(r.ticker) : ''), 'rewind', 'Time machine', tm),
+    item('#/portfolio', 'pie', 'Portfolio analysis', el('p.small', { text: 'How your stocks move together, and where the risk is.' })),
+    item('#/practice', 'wallet', 'Practice portfolio', el('p.small', { text: '$10,000 of pretend money at real prices.' })),
+    rec && rec.yes_hit_pct != null ? item('#/record', 'trophy', 'Has Econova been right?', el('p.small', { text: `Bullish signals beat the S&P 500 ${rec.yes_hit_pct}% of the time, judged three months later.` })) : null);
+}
+
+const sgn2 = x => x == null ? '—' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(2)}`;
+const firstSentence = s => { const m = String(s || '').match(/^.*?[.!?](?=\s|$)/); return m ? m[0] : String(s || ''); };
 
 // The analysts you follow and their newest calls, on any stock. Before you follow anyone: the best-rated few, to start.
 function following(rows) {
@@ -350,87 +343,78 @@ async function stock(root, t) {
     el('button.btn.primary', { onclick: async () => { await addStocks([t]); toast(`${t} added to your stocks`); drawAct(); } }, icon('plus'), 'Add to my stocks'));
   drawAct();
 
-  // Before you decide: the evidence, question by question (filled in once the rest of the user's stocks are known)
-  const decideBox = el('div');
-  beforeYouDecide(c, t).then(box => decideBox.replaceWith(box)).catch(() => {});
-
   // the chart, with a choice of period
   const chartBox = el('div'); let span = 66;
   const dates = (ch && ch.d) || [], closes = (ch && ch.c) || c.spark || [];
-  const fallbackDates = dates.length ? dates : closes.map((_, i) => '');
-  const seg = el('.seg');
+  const fallbackDates = dates.length ? dates : closes.map(() => '');
+  const seg = el('.seg'), moveEl = el('span', { style: { fontWeight: 600 } });
   const drawChart = () => {
     seg.replaceChildren(...[[22, '1M'], [66, '3M'], [130, '6M'], [260, '1Y']].filter(([n]) => n <= 66 || closes.length > n * 0.7).map(([n, label]) => el('button', { 'aria-pressed': String(n === span), onclick: () => { span = n; drawChart(); } }, label)));
     const d = fallbackDates.slice(-span), v = closes.slice(-span);
     chartBox.replaceChildren(priceChart(d, v, (c.calls_list || []).filter(x => !d[0] || x.day >= d[0]), c.currency));
+    const move = v.length > 1 ? (v[v.length - 1] / v[0] - 1) * 100 : null;
+    moveEl.className = tone(move); moveEl.textContent = move == null ? '' : pct(move);
   };
   drawChart();
-  const move = closes.length > 1 ? (closes[closes.length - 1] / closes.slice(-span)[0] - 1) * 100 : null;
 
-  // the signal
-  const history = (c.history || []).slice(-4);
-  const signalCard = el('.card.signal', {}, el('.eyebrow', { text: 'Where the experts stand' }),
-    el('.ringrow', {}, ring(c.confidence_pct, COLOR[c.signal]), el('div', {}, sig(c.signal, true), el('p', { style: { marginTop: '8px', fontWeight: 600 }, text: signalSays(c.signal, c.confidence_pct) }), el('p.small', { text: c.signal === 'none' ? 'Nobody in the videos or on Wall Street has given a view yet.' : 'Based on ' + c.basis.replace("your channels' videos", 'the videos') + '.' }))),
-    el('.factors', {}, (c.factors || []).map(f => el('span.chip.' + f.tone, { text: f.text }))),
-    c.workings ? el('a.small', { href: '#', style: { marginTop: '8px' }, onclick: e => { e.preventDefault(); const w = document.querySelector('.workings'); if (w) w.scrollIntoView({ behavior: 'smooth' }); } }, 'How this was worked out ↓') : null,
-    history.length > 1 ? el('.hist', {}, 'Signal history: ', history.map((h, i) => [i ? ' → ' : '', el('span', { style: { fontWeight: 700, color: COLOR[h.s] }, text: h.s === 'none' ? '—' : SIGNAL[h.s] }), el('span', { text: ' ' + day(h.d) })])) : null,
-    mine && mine.shares && c.price != null ? el('div', { style: { borderTop: '1px solid var(--line-2)', paddingTop: '12px', marginTop: 'auto' } }, el('.eyebrow', { text: 'Your position', style: { marginBottom: '6px' } }),
-      el('.kv', {}, kv('Shares', num(mine.shares, 4)), kv('Value', money(mine.shares * c.price, c.currency)), kv('You paid', mine.cost ? money(mine.cost, c.currency) : null), kv('Your gain', mine.cost ? pct((c.price / mine.cost - 1) * 100) : null, mine.cost ? tone(c.price / mine.cost - 1) : ''))) : null);
+  // the verdict: the view, how sure, and why, in one card
+  const calls = c.calls_list || [], tv = c.top_view;
+  const openFold = id => { const f = document.getElementById(id); if (f) { f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+  const verdict = el('.card.verdict.' + c.signal, {},
+    el('.v-main', {}, el('div', {}, el('.eyebrow', { text: 'Where the experts stand' }), el('.v-head', {}, sig(c.signal, true), ring(c.confidence_pct, COLOR[c.signal])),
+      el('p.v-says', { text: c.signal === 'none' ? 'Nobody in the videos or on Wall Street has given a view yet.' : firstSentence(c.story) || signalSays(c.signal, c.confidence_pct) }))),
+    el('.v-side', {},
+      el('.factors', {}, (c.factors || []).filter(f => !/\d+ of \d+/.test(f.text)).slice(0, 4).map(f => el('span.chip.' + f.tone, { text: f.text }))),
+      tv ? el('p.small', {}, 'The best-rated experts: ', el('b', { class: tv.bullish > tv.bearish ? 'up' : tv.bearish > tv.bullish ? 'down' : '', text: tv.bullish > tv.bearish ? 'mostly bullish' : tv.bearish > tv.bullish ? 'mostly bearish' : 'divided' })) : null,
+      mine && mine.shares && c.price != null ? el('p.small', {}, 'You hold ', el('b', { text: `${num(mine.shares, 4)} shares · ${money(mine.shares * c.price, c.currency)}` }),
+        mine.cost ? [' · ', el('b', { class: tone(c.price / mine.cost - 1), text: pct((c.price / mine.cost - 1) * 100) }), ' since you bought'] : null) : null,
+      c.workings ? el('a.small', { href: '#', onclick: e => { e.preventDefault(); openFold('f-working'); } }, 'How this was worked out') : null));
 
-  // the analysts in the videos
-  const calls = c.calls_list || [], voices = [];
-  for (const x of calls) if (x.analyst && !voices.some(v => v.analyst === x.analyst)) voices.push(x);
-  const videoCard = el('.card', {}, el('h2', { text: 'Analysts in the videos' }),
-    c.mentions ? el('div', {}, el('.row', { style: { justifyContent: 'space-between', alignItems: 'baseline' } }, el('span', {}, el('b.big.up', { text: c.calls.bullish }), el('span.small', { text: ' bullish' })), el('span', {}, el('b.big.down', { text: c.calls.bearish }), el('span.small', { text: ' bearish' }))),
-      el('div', { style: { margin: '8px 0 4px' } }, meter([[c.calls.bullish, 'var(--green)'], [c.calls.neutral + c.calls.mixed, 'var(--grey)'], [c.calls.bearish, 'var(--red)']])),
-      el('p.small', { text: `Calls in the last 30 days${c.track ? ` · ${c.track.right} of ${c.track.scored} earlier calls proved right` : ''}` }))
-      : el('p.small', { text: 'No bullish or bearish call on it in the last 30 days.' }),
-    c.top_view ? el('.topview', {}, el('span.small', { text: `Top-rated experts (${c.top_view.stars}★ and up): ` }),
-      el('b', { class: c.top_view.bullish > c.top_view.bearish ? 'up' : c.top_view.bearish > c.top_view.bullish ? 'down' : '', text: `${c.top_view.bullish} bullish, ${c.top_view.bearish} bearish` }),
-      el('.small', { text: c.top_view.analysts.join(', ') })) : null,
-    voices.length ? el('.list', { style: { marginTop: '10px' } }, voices.slice(0, 5).map(v => el('div', { style: { alignItems: 'center' } }, el('.body', {}, el('a', { href: '#/a/' + encodeURIComponent(v.analyst), style: { fontWeight: 600 }, text: v.analyst }), ' ', stars(v.analyst_stars)), el('span.pill.' + v.view, { text: v.view }), el('span.small', { text: day(v.day) })))) : null);
+  // both sides, in the experts' words
+  const says = (title, list, cls) => el('.card', {}, el('h2', { text: title }), list.length ? el('.say.' + cls, {}, list.slice(0, 2).map(b => el('blockquote', {}, b.text, el('cite', {}, b.analyst ? el('a', { href: '#/a/' + encodeURIComponent(b.analyst), text: b.analyst }) : b.channel, ` · ${day(b.day)} · `, el('a', { href: b.link, target: '_blank', rel: 'noopener', text: 'watch' })))))
+    : el('p.small', { text: 'Nobody made this case in the last three months.' }));
 
-  // Wall Street
+  // Wall Street, compact
   const at = SCALE.indexOf(st.consensus);
-  const colors = ['var(--red)', 'var(--red)', 'var(--grey)', 'var(--green)', 'var(--green)'];
-  const bar01 = (label, v) => v == null ? null : [el('span.small', { text: label }), meter([[v, v >= 0.6 ? 'var(--green)' : v <= 0.4 ? 'var(--red)' : 'var(--grey)'], [1 - v, 'transparent']]), el('b', { text: Math.round(v * 100) })];
   const streetCard = el('.card', {}, el('h2', {}, 'Wall Street', el('span.sp'), safeUrl(st.url) ? el('a.small', { href: safeUrl(st.url), target: '_blank', rel: 'noopener', text: 'TipRanks' }) : null),
     st.consensus ? el('div', {},
-      el('.row', { style: { justifyContent: 'space-between', alignItems: 'baseline' } }, el('b.big', { class: at > 2 ? 'up' : at >= 0 && at < 2 ? 'down' : '', text: st.consensus }), st.best_consensus && st.best_consensus !== st.consensus ? el('span.small', { text: `Top analysts: ${st.best_consensus}` }) : null),
-      at >= 0 ? [el('.scale', {}, SCALE.map((_, i) => el('i', { class: i === at ? 'on' : '', style: { background: i === at ? colors[i] : null } }))), el('.scale-l', {}, el('span', { text: 'Strong Sell' }), el('span', { text: 'Hold' }), el('span', { text: 'Strong Buy' }))] : null,
-      st.price_target != null ? el('div', { style: { marginTop: '14px' } }, el('.row', { style: { justifyContent: 'space-between' } }, el('span.small', { text: '12-month price target' }), el('b', {}, money(st.price_target, c.currency), ' ', el('span', { class: tone(st.upside_pct), text: `(${pct(st.upside_pct)})` })))) : null,
-      st.smart_score != null ? el('div', { style: { marginTop: '14px' } }, el('.row', { style: { justifyContent: 'space-between', alignItems: 'baseline' } }, el('span.small', { text: 'Smart Score' }), el('.score', {}, el('b', { class: st.smart_score >= 8 ? 'up' : st.smart_score <= 3 ? 'down' : '', text: st.smart_score }), el('span', { text: '/ 10' }))),
-        el('.scale', { style: { gridTemplateColumns: 'repeat(10,1fr)', margin: '6px 0 0' } }, Array.from({ length: 10 }, (_, i) => el('i', { style: { background: i < st.smart_score ? (st.smart_score >= 8 ? 'var(--green)' : st.smart_score <= 3 ? 'var(--red)' : 'var(--grey)') : null } })))) : null,
-      el('.mini', { style: { marginTop: '14px' } }, bar01('News sentiment', st.news_sentiment), bar01('Hedge funds', st.hedge_fund_score), bar01('Insiders', st.insider_score)),
-      st.at ? el('p.small', { style: { marginTop: '10px' }, text: `Read ${day(st.at)}` }) : null)
-      : el('p.small', { text: 'Wall Street’s rating for this stock has not been read yet. Stocks are refreshed in turn, the ones in users’ lists first.' }));
+      el('b.big', { class: at > 2 ? 'up' : at >= 0 && at < 2 ? 'down' : '', text: st.consensus }),
+      at >= 0 ? el('.scale', {}, SCALE.map((_, i) => el('i', { class: i === at ? 'on' : '', style: { background: i === at ? (i > 2 ? 'var(--green)' : i < 2 ? 'var(--red)' : 'var(--grey)') : null } }))) : null,
+      el('.kv.one', { style: { marginTop: '10px' } }, kv('12-month price target', st.price_target != null ? `${money(st.price_target, c.currency)} (${pct(st.upside_pct)})` : null, tone(st.upside_pct)),
+        kv('Smart Score', st.smart_score != null ? `${st.smart_score} / 10` : null), kv('Next earnings', st.next_earnings ? `${day(st.next_earnings)}${c.days_to_earnings != null ? ` · in ${c.days_to_earnings}d` : ''}` : null)))
+      : el('p.small', { text: 'Wall Street’s rating for this stock has not been read yet.' }));
 
-  const stats = el('.card', {}, el('h2', { text: 'Key numbers' }), el('.kv', {},
+  // the rest, folded: a title and a one-line summary each, opened when wanted
+  const w = c.workings, p = c.patterns, L = c.long;
+  const decideBox = el('div', {}, skeleton(80));
+  beforeYouDecide(c, t).then(box => decideBox.replaceChildren(box)).catch(() => decideBox.replaceChildren());
+  const stats = el('.kv', {},
     kv('Market cap', st.market_cap ? money(st.market_cap, c.currency, true) : null), kv('P/E', c.pe != null ? num(c.pe) : null),
     kv('Dividend yield', st.dividend_yield_pct != null ? (st.dividend_yield_pct >= 0.01 ? num(st.dividend_yield_pct, 2) + '%' : 'None') : null), kv('Sector', c.sector),
     kv('Week', pct(c.change_pct_week), tone(c.change_pct_week)), kv('Month', pct(c.change_pct_month), tone(c.change_pct_month)),
     kv('This year', pct(st.ytd_pct), tone(st.ytd_pct)), kv('12 months', pct(st.year_pct), tone(st.year_pct)),
     kv('1-year low', money(c.low_52w, c.currency)), kv('1-year high', money(c.high_52w, c.currency)),
-    kv('Off 1-year high', pct(c.from_high_pct), tone(c.from_high_pct)), kv('Next earnings', st.next_earnings ? `${day(st.next_earnings)}${c.days_to_earnings != null ? ` (${c.days_to_earnings}d)` : ''}` : null)));
+    kv('Off 1-year high', pct(c.from_high_pct), tone(c.from_high_pct)), kv('Hedge funds, insiders (0–100)', st.hedge_fund_score != null ? `${Math.round(st.hedge_fund_score * 100)}, ${st.insider_score == null ? '—' : Math.round(st.insider_score * 100)}` : null));
+  const folds = el('.folds', {},
+    el('h2.more', { text: `More on ${c.name || t}` }),
+    fold('Before you decide', 'Six questions an investor would ask, each answered from the data', decideBox),
+    w ? Object.assign(fold('How this view was worked out', 'Each expert’s vote and how much it counted', workingsCard(c, t)), { id: 'f-working' }) : null,
+    p ? fold('What the price says', `${p.trend > 0 ? 'Uptrend' : p.trend < 0 ? 'Downtrend' : 'No clear trend'}${p.cross ? ` · ${p.cross.kind === 'golden' ? 'golden' : 'death'} cross ${day(p.cross.day)}` : ''}${p.rsi != null ? ` · RSI ${num(p.rsi, 0)}` : ''}`, patternsCard(c, ch)) : null,
+    fold('Key numbers', [c.pe != null ? `P/E ${num(c.pe)}` : '', st.market_cap ? money(st.market_cap, c.currency, true) : '', c.sector || ''].filter(Boolean).join(' · '), stats),
+    fold('The long run', L && L.r['5y'] != null ? `${pct(L.r['5y'])} a year over 5 years, the S&P 500 ${pct((L.sp || {})['5y'])}` : 'Returns, worst falls and year by year', longRun(c, t)),
+    c.trend ? fold('Expert mood by month', 'Bullish and bearish calls on it, month by month', moodByMonth(c.trend)) : null,
+    calls.length ? fold('What each expert said', 'Every call in the last three months, with the moment in the video', callsTable(calls, false)) : null);
 
-  const says = (title, list, cls) => el('.card', {}, el('h2', { text: title }), list.length ? el('.say.' + cls, {}, list.map(b => el('blockquote', {}, b.text, el('cite', {}, b.analyst ? el('a', { href: '#/a/' + encodeURIComponent(b.analyst), text: b.analyst }) : b.channel, ` · ${day(b.day)} · `, el('a', { href: b.link, target: '_blank', rel: 'noopener', text: 'watch' })))))
-    : el('p.small', { text: 'Nobody made this case in the last three months.' }));
-
-  hold.replaceChildren(
+  hold.replaceChildren(...[
     el('.quote', {}, el('div', {}, el('.row', {}, el('span.badge', { text: t }), c.sector ? el('span.chip', { text: c.sector }) : null), el('h1', { style: { marginTop: '6px' }, text: c.name || t })), el('span.sp'),
-      el('div', { style: { textAlign: 'right' } }, el('.px', { text: money(c.price, c.currency) }), el('div', {}, el('b', { class: tone(c.change_pct_day), text: pct(c.change_pct_day, 2) }), el('span.small', { text: ` today · close of ${day(c.as_of)}` })),
-          el('a.small.gf', { href: 'https://www.google.com/finance?q=' + encodeURIComponent(t), target: '_blank', rel: 'noopener', title: 'Live price, news and the full chart on Google Finance' }, 'Google Finance ↗')), act),
-    c.story ? el('.story.' + c.signal, {}, el('.eyebrow', { text: 'In short' }), el('p', { text: c.story })) : null,
-    decideBox,
-    el('.hero', {}, el('.card', {}, el('h2', {}, 'Price', move != null ? el('span', { class: tone(move), style: { fontWeight: 600 }, text: pct(move) }) : null, el('span.sp'), seg), chartBox,
-      el('p.small', { style: { marginTop: '6px' }, text: '▲ ▼ mark the days an analyst made a bullish or bearish call. Click one to watch it.' })), signalCard),
-    el('.grid.g3', { style: { marginTop: '14px' } }, videoCard, streetCard, stats),
-    ...[workingsCard(c, t), patternsCard(c, ch)].filter(Boolean),
+      el('div', { style: { textAlign: 'right' } }, el('.px', { text: money(c.price, c.currency) }), el('div', {}, el('b', { class: tone(c.change_pct_day), text: pct(c.change_pct_day, 2) }), el('span.small', { text: ` today · ${day(c.as_of)}` })),
+        el('a.small.gf', { href: 'https://www.google.com/finance?q=' + encodeURIComponent(t), target: '_blank', rel: 'noopener', title: 'Live price and news on Google Finance' }, 'Google Finance ↗')), act),
+    verdict,
+    el('.card', { style: { marginTop: '14px' } }, el('h2', {}, 'Price ', moveEl, el('span.sp'), seg), chartBox,
+      el('p.small', { style: { marginTop: '6px' }, text: '▲ ▼ an expert’s bullish or bearish call. Click one to watch the moment.' })),
     el('.grid.g2', { style: { marginTop: '14px' } }, says('Bulls say', c.bulls || [], 'bull'), says('Bears say', c.bears || [], 'bear')),
-    longRun(c, t),
-    (c.experts || []).length || c.trend ? el('.grid.g2', { style: { marginTop: '14px' } }, rightAbout(t, c.experts || []), moodByMonth(c.trend)) : null,
-    calls.length ? el('.card.flush', { style: { marginTop: '14px' } }, el('h2', { style: { padding: '16px 20px 0' }, text: `Every call in the last three months (${calls.length})` }), callsTable(calls, false)) : null,
-    el('p.small', { style: { marginTop: '14px' }, text: 'Econova describes what market experts said and how they have done; it is not personal financial advice, and experts are often wrong. Prices are daily closes and can be delayed.' }));
+    el('.grid.g2', { style: { marginTop: '14px' } }, rightAbout(t, c.experts || []), streetCard),
+    folds].filter(Boolean));
 }
 
 // The long run: returns per year with dividends against the S&P 500, the worst fall, how bumpy it is, year by year.
@@ -467,26 +451,6 @@ function longRun(c, t) {
     el('table.compact', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Year' }), el('th.r', { text: t }), el('th.r', { text: 'S&P 500' }), el('th.r', { text: '' }))), yb),
     el('p.small', { style: { marginTop: '10px' }, text: `${L.years.filter(y => y.m != null && y.s > y.m).length} of the last ${L.years.filter(y => y.m != null).length} years ahead of the market, dividends included.` }));
   return el('.grid.g2', { style: { marginTop: '14px' } }, runCard, yearsCard);
-}
-
-// Home: what $10,000 in one of your stocks five years ago would be today, and a way into the time machine.
-function timeMachineCard(rows, cards) {
-  const box = el('a.card.tm-cta', { href: '#/whatif', style: { color: 'inherit', display: 'block' } }, el('h2', {}, icon('rewind'), 'Time machine', el('span.sp'), el('span.small', { text: 'Open' })),
-    el('p.small', { text: 'What if you had invested years ago? Any stock, once or every month, in dollars or rupees, against the S&P 500.' }));
-  const r = rows.find(x => x.owned) || rows[0];
-  if (!r) return box;
-  (async () => {
-    const [h, sp, spc] = await Promise.all([data.history(r.ticker), data.history('SPY'), data.card('SPY')]);
-    const c = cards[r.ticker], start = addMonths(new Date().toISOString().slice(0, 7), -60);
-    const mine = h && c ? simulate(withLatest(h, c.price, c.as_of), { start, amount: 10000 }) : null;
-    const market = sp ? simulate(spc ? withLatest(sp, spc.price, spc.as_of) : sp, { start, amount: 10000 }) : null;
-    if (!mine) return;
-    box.href = '#/whatif/' + encodeURIComponent(r.ticker);
-    box.replaceChildren(box.firstChild, el('p', {}, '$10,000 in ', el('b', { text: r.ticker }), ` in ${monthName(mine.start)} would be `,
-      el('b', { class: tone(mine.gainPct), text: money(mine.value, 'USD') }), ` today (${pct(mine.gainPct)}).`),
-      market ? el('p.small', { text: `The same in the S&P 500: ${money(market.value, 'USD')} (${pct(market.gainPct)}). Try any stock, amount and date.` }) : null);
-  })().catch(() => {});
-  return box;
 }
 
 // Before you decide: a first-principles checklist. Econova does not say what to do; it lines up the evidence an
@@ -528,10 +492,10 @@ function rightAbout(t, rows) {
   return el('.card.right-about', {}, el('h2', { text: `Who has been right about ${t}` }),
     rows.length ? el('.list', {}, rows.map(r => el('div', { style: { alignItems: 'center' } },
       el('.body', {}, el('a', { href: '#/a/' + encodeURIComponent(r.analyst), style: { fontWeight: 600 }, text: r.analyst }), ' ', stars(r.stars),
-        el('.small', { text: r.scored ? `Right ${r.right} of ${r.scored} times on ${t} · ${r.edge > 0 ? '+' : ''}${r.edge} pts vs S&P 500` : `${r.calls} call${r.calls === 1 ? '' : 's'} on ${t}, too recent to judge` })),
+        el('.small', { text: r.scored ? `Right ${r.right} of ${r.scored} time${r.scored === 1 ? '' : 's'} on ${t}` : `On ${t}: too recent to judge` })),
       el('span.pill.' + r.latest.view, { text: r.latest.view }), el('span.small', { text: day(r.latest.day) }))))
-      : el('p.small', { text: `No expert has called ${t} in the last four months.` }),
-    el('p.small', { style: { marginTop: '10px' }, text: 'Each expert’s calls on this stock in the last four months, best record first. Stars are their record on every stock.' }));
+      : el('p.small', { text: `No expert has called ${t} in the last year.` }),
+    el('p.small', { style: { marginTop: '10px' }, text: 'Each expert’s calls on this stock in the last year, best record first. Stars are their record on every stock.' }));
 }
 // The experts' calls on this stock month by month: is the mood turning?
 function moodByMonth(rows) {
@@ -557,16 +521,16 @@ export function render() {
   if (data.user && !data.profile.onboarded && !data.profile.stocks.length) { app.replaceChildren(el('div')); welcome(app.firstChild, () => { go('#/'); render(); }); document.title = 'Welcome · Econova'; return; }
   const [name, ...rest] = location.hash.replace(/^#\/?/, '').split('/'), arg = decodeURIComponent(rest.join('/'));
   const page = el('.page');
-  const active = name === 's' ? '' : name === 'a' ? 'analysts' : name;
+  const active = name === 's' ? '' : name === 'a' ? 'analysts' : UNDER[name] || name;
   shell(active, page);
   window.scrollTo(0, 0);
-  const titles = { '': 'My stocks', ideas: 'Ideas', analysts: 'Experts', record: 'Track record', practice: 'Practice portfolio', whatif: 'Time machine', portfolio: 'Portfolio analysis', calendar: 'Calendar', account: 'Account', help: 'How it works', status: 'Service status' };
+  const titles = { '': 'My stocks', ideas: 'Ideas', analysts: 'Experts', record: 'Track record', practice: 'Practice portfolio', whatif: 'Time machine', portfolio: 'Portfolio analysis', tools: 'Tools', calendar: 'Calendar', account: 'Account', help: 'How it works', status: 'Service status' };
   document.title = `${titles[name] || arg || 'Econova'} · Econova`;
   const run = fn => Promise.resolve(fn()).catch(e => { console.error(e); page.append(el('.card.empty', {}, el('h3', { text: 'This page could not load' }), friendly(e), el('div', {}, el('button.btn', { onclick: render }, 'Try again')))); });
   if (name === 's') run(() => stock(page, arg));
   else if (name === 'account') { localSet('ec.seen.account', '1'); run(() => account(page, render)); }
   else if (name === 'help' && data.example) run(() => help(page));
-  else if (data.example && name) gate(page, { ideas: 'ideas beyond this list', analysts: 'the experts and their records', a: 'this analyst', record: 'Econova’s track record', practice: 'the practice portfolio', whatif: 'the time machine', portfolio: 'the analysis of your portfolio', calendar: 'the calendar' }[name] || 'this page');
+  else if (data.example && name) gate(page, { ideas: 'ideas beyond this list', analysts: 'the experts and their records', a: 'this analyst', record: 'Econova’s track record', practice: 'the practice portfolio', whatif: 'the time machine', portfolio: 'the analysis of your portfolio', tools: 'the tools', calendar: 'the calendar' }[name] || 'this page');
   else if (name === 'ideas') run(() => ideas(page, render));
   else if (name === 'analysts') run(() => analysts(page));
   else if (name === 'a') run(() => analyst(page, arg));
@@ -574,6 +538,7 @@ export function render() {
   else if (name === 'practice') run(() => practice(page, render));
   else if (name === 'whatif') run(() => timeMachine(page, arg));
   else if (name === 'portfolio') run(() => portfolioPage(page));
+  else if (name === 'tools') run(() => tools(page));
   else if (name === 'calendar') run(() => calendar(page));
   else if (name === 'status') run(() => status(page));
   else if (name === 'help') run(() => help(page));

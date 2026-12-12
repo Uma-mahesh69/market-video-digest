@@ -2,7 +2,31 @@
 
 What changed in Econova, newest first. (Entries before 26 November are about the earlier desktop version, Market Digest.)
 
-## Unreleased
+## Unreleased: Econova 1.2, simpler and long-term (12 Dec 2026)
+
+From the review with Anil (6 Dec): keep it simple for the member, judge calls on the long term only, fix the
+confusing figures and the odd placements.
+
+- **Long-term judging.** A call is judged once about three months (63 market days) have passed, from the close after
+  the call to the latest close (at most a year), against the S&P 500 over the same days. Experts' stars and "who has
+  been right" use a year of calls; Econova's own track record judges each signal on the three months after. Videos
+  are kept 400 days so calls reach their one-year result. `cards.METHOD` is 3, so the change is not reported as a
+  change of view.
+- **Figures that read one way.** Every track-record figure means "above zero is right"; the Bearish line no longer says
+  "below zero means right" (it was the confusing +5.4 pts in the demo).
+- **Home leads with your stocks.** One summary line, a first-visit guide to the three marks, big moves, four tiles,
+  up to four things worth a look, then the table. Prediction-market odds moved to the calendar; the tools are one
+  "Try" card.
+- **The stock page answers first.** One verdict card (view, confidence, one sentence, the facts behind it), the chart,
+  both sides, who has been right and Wall Street; everything else is folded with a one-line summary. About 430 words
+  on screen instead of 1,750.
+- **Five places in the menu:** My stocks, Ideas, Experts, Track record and a new **Tools** page (time machine,
+  portfolio analysis, practice portfolio, calendar).
+- **Why Econova**, on the front page and in How it works: what Google Finance, TipRanks and AI assistants answer, and
+  the one thing they do not. The channels watched are named.
+- One line of small print at the foot of each page instead of a disclaimer on every card.
+- A call too young to judge says on which day it will be judged.
+
 
 - **My stocks, Performance view:** 1D, WTD, 1M, 3M, YTD, 12M, RSI (14 day), P/E (trailing) and market cap, sortable.
   Price changes and RSI are worked out from the daily closes; P/E and market cap come from TipRanks, so they fill in as
