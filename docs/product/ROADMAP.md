@@ -1,42 +1,45 @@
 # Roadmap
 
-Now / Next / Later. Updated 30 November 2026 at release 1.0 of the private beta.
+Stages and gates, not dates: a stage ends when its gate passes. Updated 18 December 2026.
+Work is tracked in [GitHub issues and milestones](https://github.com/Uma-mahesh69/market-video-digest/milestones).
 
-## Now: release 1.0 (private beta, 10 to 15 members)
+**Direction:** information, not advice, for US self-directed investors who hold S&P 500 stocks and get ideas from
+finance TV and YouTube. Econova stays a **free invitation beta** until gates 1 and 5 have passed.
 
-| Item | Status |
-|---|---|
-| Expert calls read from 6 channels daily; signal, confidence, "In short" | Live |
-| Expert and show scorecards; who has been right about each stock; follow an expert | Live |
-| Econova's track record (replay, live, $10,000) | Live / 1.0 |
-| Before you decide; practice portfolio; prediction-market odds | 1.0 |
-| Invitation-only access; ask for an invitation; feedback box; getting-started checklist | Live / 1.0 |
-| Activity on the status page (active members, features used, requests) | 1.0 |
-| Read-only MCP server for AI agents (team preview) | 1.0 |
-| Docs: product, guides, engineering, operations | 1.0 |
-
-**Goal of the beta:** learn whether members come back weekly and which parts they use. Decide with data from the
-status page and the feedback box.
-
-## Next (December to January)
+## Now: make the data trustworthy
 
 | Item | Why |
 |---|---|
-| Design pass on the whole interface | First impressions decide whether a paying customer stays |
-| Instant alerts (a view changes; a followed expert calls a stock) | The most asked-for reason to come back; core of Pro |
-| Hosted MCP server for members (sign in with Google) | Members' own agents on Robinhood or Public can use Econova; Robinhood "Agent Apps" listing |
-| More channels, including the bigger YouTube finance creators | Where retail investors actually watch |
-| Insider trades from SEC filings | Strong evidence next to expert opinion; free, public data |
-| A record per expert: "$10,000 following Dan Ives" | Makes the scorecards concrete |
-| Admin page for members and requests | Today it is a GitHub secret |
+| Only a named person's own view counts as a call | A check of 17 recorded calls found 9 that were not opinions |
+| Show strength, never as the chance of being right | No expert has a judged record yet |
+| Measure the new method on 50 new calls | Nothing about quality is claimed until this is done |
 
-## Later (2027)
+**Gate 1, accuracy:** at least 90% of a 50-call sample are real opinions with the right direction.
+
+## Next: find out whether people want it
 
 | Item | Why |
 |---|---|
-| Indian stocks and Indian finance channels | The home market; SEBI's finfluencer rules make accountability valuable |
-| Pro plan (about ₹299 or $5 a month) and payments | Revenue: unlimited stocks, instant alerts, full history |
-| Verified track-record pages for creators | Creators share their record: distribution |
-| Data API for brokers and media | B2B revenue from the scored record |
-| Licensed data (prices, TipRanks, Kalshi) | Required before charging money ([LAUNCH_READINESS.md](LAUNCH_READINESS.md)) |
-| Trading through a licensed broker partner | Only with legal advice; today Econova stays read-only |
+| 8 to 12 interviews with US investors, and the mentor interview | No demand assumption is validated yet |
+| Weekly active and week-4 return for the beta | Is it a habit? |
+
+**Gate 2, demand:** at least 6 interviewees used finance video for a stock idea in the past month and wanted to know
+whether the speaker was any good.
+**Gate 3, habit:** with at least 20 members, 40% or more return in week four.
+**Gate 4, willingness to pay:** at least 3 people commit to a price.
+
+These thresholds are targets chosen to force a decision, not industry benchmarks. If gate 2 fails, the segment or the
+problem changes before anything more is built.
+
+## Before charging: rights and advice
+
+**Gate 5:** price and rating data licensed for commercial use, and a securities lawyer's opinion
+([LAUNCH_READINESS.md](LAUNCH_READINESS.md), [DATA_SOURCES.md](../engineering/DATA_SOURCES.md)).
+
+## Not being worked on
+
+Advice or recommendations, trading, India-specific work, native apps, and new features. Already built and kept, but
+not developed further: time machine, portfolio analysis, practice portfolio, prediction-market odds, price patterns.
+
+Ideas parked until the gates pass: instant alerts, hosted MCP server for members, more channels, insider filings,
+a record per expert, creator pages, a data API, a design pass.

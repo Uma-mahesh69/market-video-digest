@@ -7,7 +7,7 @@ Everything about Econova, by who needs it. Start with the product, then the guid
 | Document | For |
 |---|---|
 | [product/PRODUCT.md](product/PRODUCT.md) | What Econova is, the problem, the customer, the novelty, competitors, the parts, business model, metrics, risks |
-| [product/ROADMAP.md](product/ROADMAP.md) | Now (release 1.0), next, later |
+| [product/ROADMAP.md](product/ROADMAP.md) | The stages, and the gate that ends each one |
 | [product/EXPLORATIONS.md](product/EXPLORATIONS.md) | The mentor's list and Anil's agentic-brokerage question: what we found and decided |
 | [product/LAUNCH_READINESS.md](product/LAUNCH_READINESS.md) | What must be settled before charging money: regulation, data licences, privacy, payments |
 

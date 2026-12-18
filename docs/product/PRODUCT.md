@@ -137,23 +137,20 @@ the numbers are in [../engineering/METHODOLOGY.md](../engineering/METHODOLOGY.md
 - Our own signal's misses are shown next to its hits.
 - Members' holdings never leave their account; the engine never needs them.
 
-## How it makes money (later; free during the beta)
+## How it makes money (not yet: free beta)
 
-1. **Free:** up to 5 stocks, the weekly email, the scorecards.
-2. **Pro (about ₹299 or $5 a month):** unlimited stocks, the daily email, instant alerts when a view changes or a
-   followed analyst makes a call, full call history.
-3. **Data and API (B2B):** the scored record of on-air calls, for brokers, media and research desks.
-4. **Verified record for creators:** a badge and page a creator can show, earned from their scored calls.
+A software subscription. **No price is set:** it is tested in interviews (gate 4 in the [roadmap](ROADMAP.md)).
+Nothing is charged until the data is licensed for commercial use and a lawyer has given an opinion (gate 5).
+Data for brokers and media, and verified records for creators, are ideas for later.
 
 ## How we will know it works
 
-- **North star:** members who open the app or the email at least once a week (weekly engaged members).
-- **Value:** stocks per member; share of members' stocks that have a view; feedback notes received.
-- **Retention:** members still engaged after 4 weeks.
-- **Quality:** the signal's hit rate and its edge over the S&P 500 (on the Track record page); hours since the last
-  update.
-- **Where to read them:** the status page (`#/status`) shows members, active today / this week / this month, how many
-  follow experts or practise, and invitation requests; the Track record page shows quality.
+1. **First, accuracy:** the share of sampled calls that are real opinions with the right direction. Target 90%.
+2. **Then habit:** members active each week, and the share who return in week four.
+3. **Then demand:** interviews that describe the problem unprompted, and commitments to pay.
+
+The status page (`#/status`) shows active members, follows, practice use, invitation requests, videos read and calls
+kept. Week-four retention and clicks through to videos are not tracked yet.
 
 ## Risks we are watching
 
