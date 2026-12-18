@@ -340,6 +340,28 @@ class Engine(Globals):
         self.assertIn("split on NVIDIA: 3 of 6 calls in the videos this month were bullish, while Wall Street", split)
         self.assertTrue(cards.story({**base, "signal": "none", "calls": {"bullish": 0, "bearish": 0}, "street": None, "bulls": [], "bears": []}).startswith("No analyst has given a view on NVIDIA lately."))
 
+    def test_only_a_named_person_giving_their_own_view_is_an_expert_call(self):
+        item = lambda who, basis="own", role="analyst": {"ticker": "NVDA", "name": "Nvidia", "view": "bearish", "analyst": who,
+                                                        "basis": basis, "speaker_role": role}
+        video = {"id": "v", "url": "https://www.youtube.com/watch?v=v", "channel": "Example TV", "title": "t",
+                 "when": datetime(2026, 11, 2, 15, tzinfo=timezone.utc)}
+        notes = {"speakers": [{"name": "Nora News", "role": "anchor"}], "stocks": [
+            item("Ann"), item("Hal", role="host"),
+            item("Nora News", "news", "journalist"), item("Nora News", role="journalist"), item("Ed", role="executive"),
+            item("Bo", "firm"), item("Cy", "mention"), item(""), item("CNBC Television"), item("Example TV")]}
+        calls = cards.insights.calls_in([(video, notes)])
+        self.assertEqual([(c["analyst"], c["checked"]) for c in calls], [("Ann", True), ("Hal", True)])
+
+    def test_calls_from_unlabelled_notes_are_shown_but_never_scored(self):
+        video = {"id": "v", "url": "https://www.youtube.com/watch?v=v", "channel": "Example TV", "title": "t",
+                 "when": datetime(2026, 11, 2, 15, tzinfo=timezone.utc)}
+        notes = {"speakers": [], "stocks": [{"ticker": "NVDA", "name": "Nvidia", "view": "bullish", "analyst": "Ann"},
+                                            {"ticker": "NVDA", "name": "Nvidia", "view": "bearish", "analyst": "Yahoo Finance"}]}
+        calls = cards.insights.calls_in([(video, notes)])
+        self.assertEqual([(c["analyst"], c["checked"]) for c in calls], [("Ann", False)])
+        self.assertIsNone(cards.insights.score(calls[0], {}))
+        self.assertFalse(cards.call_row(calls[0], {}, {})["checked"])
+
     def test_stars_need_three_scored_calls(self):
         self.assertIsNone(cards.stars({"scored": 2, "hit_pct": 100, "edge": 9}))
         self.assertEqual(cards.stars({"scored": 10, "hit_pct": 100, "edge": 12}), 5)

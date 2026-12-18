@@ -28,7 +28,22 @@ VIDEO_SYSTEM = (dg.EXTRACT_SYSTEM
                 .replace("- Copy numbers as spoken. Captions are automatic and can mishear names and figures; if a figure is unclear, keep it and set \"unclear\": true.",
                          "- Copy numbers as spoken. Take speakers' names and firms from the on-screen captions when they are shown; "
                          "if a figure is unclear, keep it and set \"unclear\": true."))
-assert "watch one finance" in VIDEO_SYSTEM and "moment in the video" in VIDEO_SYSTEM, "digest.EXTRACT_SYSTEM changed: update VIDEO_SYSTEM"
+# Econova scores people on their calls, so every remark on a stock says what it is and who made it (insights.calls_in).
+VIDEO_SYSTEM = VIDEO_SYSTEM.replace('"analyst": "the speaker who makes this call, if clear, else empty",',
+                                    '"analyst": "full name of the person who says it, if clear, else empty", '
+                                    '"basis": "own|firm|news|mention", "speaker_role": "analyst|investor|host|journalist|executive|official|other",')
+VIDEO_SYSTEM += """
+
+For every item in "stocks", set "basis" and "speaker_role" strictly. When in doubt, do not choose "own".
+- basis "own": this person says what they themselves think about owning, buying, selling or avoiding this stock, looking forward.
+- basis "firm": someone reports a bank's or research firm's rating or price target.
+- basis "news": a price move, earnings figure, deal, lawsuit or report, with no view of the speaker's own.
+- basis "mention": the company is only named: as a competitor, supplier, example or piece of history (including past returns).
+- speaker_role "analyst" or "investor": their job is to judge investments. "host": presents the show and here gives their own opinion.
+  "journalist": reads or reports news. "executive": works at a company with a stake in the matter. "official": government or politics.
+- "analyst" is a person's name, never a channel, show or news outlet.
+- If they would rather buy something else than this stock, or say to stay away, the view is bearish, not mixed."""
+assert "watch one finance" in VIDEO_SYSTEM and "moment in the video" in VIDEO_SYSTEM and '"speaker_role"' in VIDEO_SYSTEM, "digest.EXTRACT_SYSTEM changed: update VIDEO_SYSTEM"
 
 
 def feed(cid, text=None):
