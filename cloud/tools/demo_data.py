@@ -86,7 +86,7 @@ def make(today=None, seed=7):
                 right = rng.random() < skill
                 view = ("bullish" if up == right else "bearish") if rng.random() > 0.12 else rng.choice(["neutral", "mixed"])
                 reason = rng.choice(BULL if view == "bullish" else BEAR) if view in ("bullish", "bearish") else "Good and bad points roughly cancel out for now"
-                stocks.append({"name": s[1], "ticker": s[0], "view": view, "reason": reason + ".", "analyst": who, "seconds": rng.randint(30, 700)})
+                stocks.append({"name": s[1], "ticker": s[0], "view": view, "reason": reason + ".", "analyst": who, "basis": "own", "speaker_role": "analyst", "seconds": rng.randint(30, 700)})
             when = datetime(days[i].year, days[i].month, days[i].day, rng.randint(12, 21), rng.randint(0, 59), tzinfo=timezone.utc)
             vid = f"demo{n:07d}"
             events = []
