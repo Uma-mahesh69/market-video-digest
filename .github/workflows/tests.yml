@@ -20,3 +20,25 @@ jobs:
           node-version: "22"
       - run: for f in cloud/web/js/*.js; do node --check "$f"; done
       - run: node --test cloud/tests/whatif.test.mjs cloud/tests/portfolio.test.mjs
+
+  # The whole product in a real browser, against local Firebase emulators filled with invented data (no secrets).
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: pip install --quiet -r cloud/requirements.txt
+      - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: python cloud/tools/make_symbols.py
+      - working-directory: cloud
+        run: npx --yes firebase-tools@15 emulators:exec --only auth,firestore,hosting --project demo-md "cd .. && python cloud/tools/demo_data.py > /dev/null && node cloud/tests/e2e.cjs"
