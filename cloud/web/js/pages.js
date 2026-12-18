@@ -223,7 +223,8 @@ export const tile = (k, v, s, cls) => el('.card.tile', {}, el('.k', { text: k })
 // What a call did to the analyst's view of the stock, against their call before it
 export const ACTION = { upgraded: ['Upgraded', 'up'], downgraded: ['Downgraded', 'down'], reiterated: ['Reiterated', 'mut'], new: ['New', 'mut'] };
 const action = a => ACTION[a] ? el('span.act', { class: 'act ' + ACTION[a][1], text: ACTION[a][0] }) : null;
-function outcome(o, said) {
+function outcome(o, said, checked) {
+  if (!o && checked === false) return el('span.small', { text: 'not scored', title: 'Read before Econova began separating opinions from news, so it does not count towards anyone\u2019s record' });
   if (!o) {
     const when = said ? new Date(new Date(said + 'T12:00:00').getTime() + 91 * 86400000).toISOString().slice(0, 10) : null;
     return el('span.small', { text: when ? `judged ${day(when)}` : 'too early', title: 'A call is judged three months after it is made, against the S&P 500' });
@@ -237,7 +238,7 @@ export function callsTable(calls, withStock) {
       withStock ? el('td', {}, el('a.badge', { href: '#/s/' + encodeURIComponent(c.ticker), text: c.ticker })) :
         el('td', {}, c.analyst ? el('a', { href: '#/a/' + encodeURIComponent(c.analyst), style: { fontWeight: 600 }, text: c.analyst }) : el('span', { text: c.channel }), c.analyst_stars != null ? el('div', {}, stars(c.analyst_stars)) : null),
       el('td', {}, el('span.pill.' + c.view, { text: c.view }), c.action ? el('div', {}, action(c.action)) : null), el('td.hide-s', { style: { maxWidth: '380px' }, text: c.reason || '' }),
-      el('td.r', {}, outcome(c.outcome, c.day)),
+      el('td.r', {}, outcome(c.outcome, c.day, c.checked)),
       el('td.c', {}, el('a.icon-btn', { href: c.link, target: '_blank', rel: 'noopener', title: 'Watch this moment', 'aria-label': 'Watch this moment' }, icon('play')))));
   }
   return el('.scroll', {}, el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Date' }), el('th', { text: withStock ? 'Stock' : 'Analyst' }), el('th', { text: 'Call' }),

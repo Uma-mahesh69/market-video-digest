@@ -108,8 +108,17 @@ def symbol_for(name, said, table):
     return names_index().get(COMPANY_WORDS.sub("", norm(re.sub(r"\(.*?\)", "", name or ""))))
 
 
+# Who can be an "expert": a named person giving their own view. A news outlet reading out a price move is not one.
+OUTLETS = re.compile(r"\b(cnbc|bloomberg|yahoo finance|schwab network|fox business|thestreet|reuters|marketwatch)\b", re.I)
+EXPERT_ROLES = {"analyst", "investor", "host"}
+
+
 def calls_in(videos):
-    """Every stock call in these videos, as flat rows."""
+    """Every stock call in these videos, as flat rows.
+
+    Notes that say what each remark is ("basis") and who made it ("speaker_role") count only a named analyst, investor
+    or host giving their own view: news, price moves, passing mentions and relayed firm ratings are left out. Older notes
+    have neither field, so their calls are kept for reading but marked "checked": False and never scored."""
     table = load_tickers()
     rows = []
     for v, notes in videos:
@@ -120,9 +129,18 @@ def calls_in(videos):
             symbol = symbol_for(name, said, table)
             if not symbol:
                 continue
+            checked = "basis" in s
+            analyst = str(s.get("analyst") or "").strip()
+            if checked:
+                if str(s.get("basis")).strip().lower() != "own" or str(s.get("speaker_role") or "").strip().lower() not in EXPERT_ROLES or not analyst:
+                    continue
+            elif not analyst and len(who_spoke) == 1:
+                analyst = who_spoke[0]
+            if analyst and (OUTLETS.search(analyst) or analyst.lower() == str(v.get("channel") or "").lower()):
+                continue
             rows.append({"ticker": prices.clean(symbol) or symbol, "name": name, "view": s.get("view") if s.get("view") in VIEWS else "mixed",
                          "reason": str(s.get("reason") or "").strip(),
-                         "analyst": str(s.get("analyst") or "").strip() or (who_spoke[0] if len(who_spoke) == 1 else ""),
+                         "analyst": analyst, "checked": checked,
                          "channel": v.get("channel") or "", "video": v.get("title") or "", "video_id": v["id"],
                          "day": v["when"].astimezone().date().isoformat(), "link": moment(v, s)})
     return rows
@@ -134,7 +152,7 @@ def score(call, cache):
     """{"edge", "right", "stock_pct", "sp500_pct", "since", "until"} for a bullish or bearish call, or None when it
     cannot be judged yet: no prices, or under JUDGE_AFTER trading days since. Measured from the close after the call to
     the latest close, or to a year after the call when it is older than that, against the S&P 500 over the same days."""
-    if call["view"] not in (BULL, BEAR):
+    if call["view"] not in (BULL, BEAR) or call.get("checked") is False:
         return None
     stock, sp = prices.series(call["ticker"], cache), prices.series(prices.SP500, cache)
     a, b = prices.close_on(stock, call["day"]), prices.close_on(sp, call["day"])

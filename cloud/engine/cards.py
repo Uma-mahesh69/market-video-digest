@@ -17,7 +17,7 @@ import prices
 
 # Raise when the way the signal is worked out changes: the first run after starts each stock's history afresh, so a
 # signal that moved only because the rules did is not reported (or emailed) as "turned WAIT (was YES)".
-METHOD = 3
+METHOD = 4
 RECORD_DAYS = 365   # the calls behind an expert's record, and behind "who has been right about it"
 USER_FIELDS = ("owned", "shares", "cost", "value", "weight_pct", "gain_pct", "for", "against", "worth_knowing", "watch", "latest")
 ROW_FIELDS = ("ticker", "name", "price", "currency", "change_pct_day", "signal", "confidence_pct", "calls", "spark", "low_52w", "high_52w",
@@ -42,7 +42,7 @@ def call_row(c, cache, records):
     return {**{k: c[k] for k in ("day", "view", "analyst", "channel", "reason", "link", "ticker")},
             "outcome": {k: s[k] for k in ("stock_pct", "sp500_pct", "edge", "right")} if s else None,
             "analyst_stars": stars(r), "analyst_hit_pct": r.get("hit_pct") if r.get("scored", 0) >= 3 else None,
-            "action": c.get("action")}
+            "action": c.get("action"), "checked": c.get("checked", True)}
 
 
 LEAN = {insights.BULL: 1, insights.BEAR: -1}
