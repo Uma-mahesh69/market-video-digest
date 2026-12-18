@@ -24,11 +24,9 @@ reach millions of new investors.
 
 ## Who it is for
 
-**First customer:** a self-directed investor, 22 to 45, with 5 to 30 US stocks (directly, or through apps like
-INDmoney or Vested from India), who watches finance videos but has a job and no time to watch everything.
-
-What they want done, in their words: *"Tell me in a minute a day whether anything I own needs my attention, and
-whether the people saying it are worth listening to."*
+**First customer (decided 18 Dec 2026, to be tested by interviews):** a US-based self-directed investor who holds
+S&P 500 stocks, gets ideas from finance TV and YouTube, and has no time to watch it all. Econova is a software
+subscription that gives information, not advice.
 
 **Later customers:** finance creators who want a verified track record to show; brokers and media who want the
 data (see "How it makes money").
@@ -36,7 +34,7 @@ data (see "How it makes money").
 ## What Econova does
 
 1. **Listens.** Every day it reads the new videos of the finance channels (an AI reads each video) and writes down
-   every stock call: who made it, which stock, bullish or bearish, the reason in their words, and the exact moment.
+   the stock calls in them (a named analyst, investor or host giving their own view): who made it, which stock, bullish or bearish, the reason in their words, and the exact moment.
 2. **Keeps score.** Every call is checked against what the stock then did compared with the S&P 500. That builds a
    track record for every expert and every show: how often they are right, and by how much.
 3. **Sums up.** For each stock it combines the experts' latest views (each expert gets one vote, better records count
@@ -98,17 +96,18 @@ with its answer and folds its working away.
 | **Tickertape, Smallcase (India)** | Indian screeners and baskets | Fundamentals, not expert opinion | Complementary: the expert layer |
 
 **The edge we want:** to be *the* record of what market experts said and how it turned out. That edge compounds:
-every day adds calls and outcomes, so a competitor starting a year later is a year of records behind. TipRanks did
-exactly this for written research; nobody has done it for what is said on air.
+every day adds calls and outcomes, so a competitor starting a year later is a year of records behind. TipRanks does
+this for written research. Others have started on video (for example BullVox, which tracks finance YouTube channels),
+so the edge has to come from accuracy: only real opinions, attributed to the right person.
 
 ## What it consists of (the product, by part)
 
 | Part | What the user gets | Status (1.0) |
 |---|---|---|
-| **Reading engine** | New finance videos read daily; every call extracted with reason and moment | Live |
+| **Reading engine** | A selection of new finance videos read daily; calls extracted with reason and moment | Live |
 | **Expert scorecards** | Every expert's calls, hit rate, edge over the S&P 500, stars, rank, coverage; follow an expert | Live |
 | **Show scorecards** | Which channels' guests are right most often | Live |
-| **One view per stock** | Bullish / Split / Bearish, confidence, "In short", bulls and bears quoted, chart with each call | Live |
+| **One view per stock** | Bullish / Split / Bearish, strength, "In short", bulls and bears quoted, chart with each call | Live |
 | **Who has been right about it** | Per stock: experts ranked by their record on that stock; top-rated view; mood by month | Live |
 | **Before you decide** | Six questions an investor would ask, each answered from the stock's data: evidence, not advice | 1.0 |
 | **Wall Street layer** | TipRanks consensus, price target, Smart Score, insider and hedge-fund scores | Live |
