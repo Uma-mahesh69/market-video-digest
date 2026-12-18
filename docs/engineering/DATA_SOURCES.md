@@ -13,6 +13,12 @@ Every outside source Econova uses, what for, how often, and what must change bef
 | **Nasdaq Trader** | The US symbol list for search | Public symbol files (FTP mirrors) | When `make_symbols.py` is run | Free | Fine |
 | **Google Finance** | Nothing read; a link from each stock page | Link only | — | — | — |
 
+**Reviewed 18 December 2026** (from search summaries of each provider's terms, not a legal opinion): Yahoo's data is
+for personal use, Stooq is reported as non-commercial, TipRanks' programmatic licence is narrow, and YouTube's terms
+restrict automated and commercial use. **Decision: nothing is charged for until price and rating data are licensed and a
+lawyer has given an opinion** ([issue 28](https://github.com/Uma-mahesh69/market-video-digest/issues/28)). Price feeds
+to get quotes from: Intrinio, Twelve Data, EODHD, marketstack.
+
 Looked at and **not used**: S&P 500 MCP servers (no data of their own; licence and security problems), Robinhood and
 Public trading APIs (personal use only; would make us a broker), Polymarket (crypto-settled; Kalshi covers what moves
 stocks). Details: [../product/EXPLORATIONS.md](../product/EXPLORATIONS.md).
