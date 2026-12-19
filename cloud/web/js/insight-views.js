@@ -50,7 +50,7 @@ export function workingsCard(c, t) {
     step(`${f2(w.bull)} : ${f2(w.bear)}`, 'weighted bull : bear'), arrow(),
     step(sgn(w.video_lean), 'video lean'), arrow(),
     step(sgn(w.score), w.street != null ? 'blended with Wall St' : 'score'), arrow(),
-    step(c.confidence_pct == null ? view : `${view} · ${c.confidence_pct}%`, 'view and confidence', 'end ' + c.signal));
+    step(c.confidence_pct == null ? view : `${view} · ${c.confidence_pct}%`, 'view and strength', 'end ' + c.signal));
   const marks = [{ label: 'Experts in the videos', letter: 'E', value: w.video_lean, kind: 'counted' }, { label: 'Wall Street', letter: 'W', value: w.street, kind: 'counted' },
     { label: 'Price patterns (not counted)', letter: 'P', value: p ? p.lean : null, kind: 'aside' }, { label: 'Econova score', letter: '', value: w.score, kind: 'main' }];
   const against = p && w.score != null && Math.abs(p.lean) >= 0.3 && Math.abs(w.score) >= 0.3 && (p.lean > 0) !== (w.score > 0);
@@ -96,7 +96,7 @@ export function workingsCard(c, t) {
       k.split ? ['Base (split)', `0.9 × evidence × (1 − conviction ÷ 2)`, f2(k.base)] : ['Base', `conviction × (0.45 + 0.55 × evidence)`, f2(k.base)]];
     if (k.track !== 1) rows.push(['Earlier calls on it', `× (0.8 + 0.4 × share of them right)`, '×' + f2(k.track)]);
     if (k.disagree !== 1) rows.push(['Videos and Wall St disagree', '× 0.7', '×' + f2(k.disagree)]);
-    rows.push(['Confidence', 'kept between 5% and 95%', k.pct + '%']);
+    rows.push(['Strength', 'kept between 5% and 95%', k.pct + '%']);
     conf = el('div', {}, el('h3.wh', {}, el('span.wn', { text: '3' }), 'How much stands behind it'),
       el('.evbar', { role: 'img', 'aria-label': `Evidence ${f2(ev)} of 1` }, el('i.e1', { style: { width: e.calls * 100 + '%' }, title: 'Calls' }), el('i.e2', { style: { width: e.street * 100 + '%' }, title: 'Wall Street' }),
         el('i.e3', { style: { width: e.agree * 100 + '%' }, title: 'Agreeing' })),

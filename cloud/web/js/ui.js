@@ -155,8 +155,8 @@ export function spark(values, w = 84, h = 26) {
 // Confidence as a scoreboard figure: the number, and ten segments that fill with the view's colour.
 export function ring(pctValue, color) {
   const on = pctValue == null ? 0 : Math.round(pctValue / 10);
-  return el('.ring', { role: 'img', 'aria-label': pctValue == null ? 'No confidence yet' : `${pctValue}% confidence` },
-    el('div', {}, el('.in', {}, el('b', { text: pctValue == null ? '—' : pctValue }), el('span', { text: pctValue == null ? 'no view yet' : '% confidence' })),
+  return el('.ring', { role: 'img', 'aria-label': pctValue == null ? 'No strength yet' : `Strength ${pctValue}%` },
+    el('div', {}, el('.in', {}, el('b', { text: pctValue == null ? '—' : pctValue }), el('span', { text: pctValue == null ? 'no view yet' : '% strength' })),
       el('.bar10', {}, Array.from({ length: 10 }, (_, i) => el('i', { style: { background: i < on ? color : null } })))));
 }
 export function priceChart(dates, closes, calls, currency) {

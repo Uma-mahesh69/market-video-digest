@@ -37,7 +37,7 @@ async function landing() {
     el('.hero-l', {},
       el('div', {}, el('span.kicker', {}, el('i'), PRIVATE_BETA ? 'Private beta, by invitation' : 'Free during the beta'),
         el('h1', {}, 'Finance TV is full of stock calls. ', el('em', { text: 'We keep score.' })),
-        el('p.lede', { text: 'Before you act on a stock tip from TV, see whether the person giving it has been right. Econova hears every call on the finance shows, judges each one months later against the market, and tells you where the experts with real records stand on your stocks.' }),
+        el('p.lede', { text: 'Before you act on a stock tip from TV, see whether the person giving it has been right. Econova listens to videos from finance shows, notes who said what about which stock, and checks each call months later against the market. Records are still being collected.' }),
         el('.cta', {}, ...cta),
         el('p.fine', {}, PRIVATE_BETA ? 'Invited members sign in with the Google account their invitation went to. No invitation yet? Sign in with Google and ask for one. By continuing you agree to the '
           : 'No card, nothing to install. By continuing you agree to the ', el('a', { href: '/terms.html', text: 'terms' }), ' and the ', el('a', { href: '/privacy.html', text: 'privacy policy' }), '.'),
@@ -48,12 +48,12 @@ async function landing() {
       el('.why-g', {}, WHY.map(([who, what], i) => el('div', { class: i === WHY.length - 1 ? 'us' : '' }, el('b', { text: who }), el('p', { text: what }))))),
     el('section.how', { id: 'how' }, el('.sec-h', {}, el('h2', { text: 'Set up once. Read it in a minute a day.' })),
       el('.how-g', {}, ...[['Pick your stocks', 'A starter list, a search, or paste your Google Finance watchlist. That is all.'],
-        ['We listen and keep score', 'Every call on the shows we watch, with who said it, why, and the moment. Judged three months later against the S&P 500.'],
+        ['We listen and keep score', 'Calls from the shows we watch, with who said it, why, and the moment. Judged three months later against the S&P 500.'],
         ['You see who to listen to', 'For each of your stocks: Bullish, Split or Bearish, weighted by who has been right, with both sides quoted.']]
         .map(([h, p], i) => el('.card', {}, el('.n', { text: i + 1 }), el('h3', { text: h }), el('p', { text: p })))),
       el('p.channels', { text: 'We watch CNBC Television, Bloomberg Television, Yahoo Finance, Schwab Network, Fox Business and TheStreet.' })),
     el('section.honest', {}, el('.sec-h', {}, el('h2', { text: 'Confidence on screen counts for nothing. The record counts for everything.' })),
-      el('.features', {}, ...[['check', 'Every call is scored', 'Each bullish or bearish call is judged three months later against the S&P 500. Experts who keep being right count for more.'],
+      el('.features', {}, ...[['check', 'Calls are scored', 'Each bullish or bearish call is judged three months later against the S&P 500. Experts who keep being right count for more.'],
         ['trophy', 'We grade ourselves too', 'Econova’s own signal has a public track record, misses included.'],
         ['play', 'Evidence you can check', 'Both sides, in the experts’ own words, each with a link to the second in the video it was said.']]
         .map(([ic, h, p]) => el('div', {}, el('span.dot.info', {}, icon(ic)), el('h3', { text: h }), el('p', { text: p }))))),
@@ -202,7 +202,7 @@ async function home(root) {
     el('h2', {}, 'How to read Econova', el('span.sp'), el('button.btn.sm', { onclick: e => { localSet('ec.intro.hidden', '1'); e.currentTarget.closest('.card').remove(); } }, 'Got it')),
     el('.intro-g', {},
       el('div', {}, el('.mark', {}, sig('yes'), ' ', sig('wait'), ' ', sig('no')), el('p', { text: 'Where the experts on finance TV stand on a stock, counting most the ones who have been right.' })),
-      el('div', {}, el('.mark', {}, el('b.big', { text: '72%' })), el('p', { text: 'Confidence: how much evidence is behind that view. Low means few calls, or experts who disagree.' })),
+      el('div', {}, el('.mark', {}, el('b.big', { text: '72%' })), el('p', { text: 'Strength: how strongly the views lean one way, and how many there are. It is not the chance of being right.' })),
       el('div', {}, el('.mark', {}, stars(4)), el('p', { text: 'An expert’s record: how often their calls beat the S&P 500, judged at least three months later.' }))),
     steps.some(s => !s[1]) ? el('.intro-next', {}, el('span.small', { text: 'Make it yours:' }), steps.filter(s => !s[1]).map(([label, , to]) =>
       typeof to === 'string' ? el('a.btn.sm', { href: to }, label) : el('button.btn.sm', { onclick: to }, label))) : null) : null;
@@ -403,7 +403,7 @@ async function stock(root, t) {
     fold('Key numbers', [c.pe != null ? `P/E ${num(c.pe)}` : '', st.market_cap ? money(st.market_cap, c.currency, true) : '', c.sector || ''].filter(Boolean).join(' · '), stats),
     fold('The long run', L && L.r['5y'] != null ? `${pct(L.r['5y'])} a year over 5 years, the S&P 500 ${pct((L.sp || {})['5y'])}` : 'Returns, worst falls and year by year', longRun(c, t)),
     c.trend ? fold('Expert mood by month', 'Bullish and bearish calls on it, month by month', moodByMonth(c.trend)) : null,
-    calls.length ? fold('What each expert said', 'Every call in the last three months, with the moment in the video', callsTable(calls, false)) : null);
+    calls.length ? fold('What each expert said', 'Calls in the last three months, with the moment in the video', callsTable(calls, false)) : null);
 
   hold.replaceChildren(...[
     el('.quote', {}, el('div', {}, el('.row', {}, el('span.badge', { text: t }), c.sector ? el('span.chip', { text: c.sector }) : null), el('h1', { style: { marginTop: '6px' }, text: c.name || t })), el('span.sp'),
@@ -460,7 +460,7 @@ async function beforeYouDecide(c, t) {
   const ask = (q, a, tone) => Q.push({ q, a, tone });
   const n = (c.calls.bullish || 0) + (c.calls.bearish || 0);
   ask('What do the experts say?', c.signal === 'none' ? 'Nobody has given a view lately: there is little evidence either way.'
-    : `${SIGNAL[c.signal]}, with ${c.confidence_pct}% confidence, from ${n} call${n === 1 ? '' : 's'} in the videos${st.consensus ? ' and Wall Street’s rating' : ''}.`
+    : `${SIGNAL[c.signal]}, with a strength of ${c.confidence_pct} out of 100, from ${n} call${n === 1 ? '' : 's'} in the videos${st.consensus ? ' and Wall Street’s rating' : ''}.`
       + (c.top_view ? ` The top-rated experts: ${c.top_view.bullish} bullish, ${c.top_view.bearish} bearish.` : ''),
     c.signal === 'yes' ? 'good' : c.signal === 'no' ? 'bad' : 'info');
   const best = (c.experts || []).find(e => e.scored >= 2);

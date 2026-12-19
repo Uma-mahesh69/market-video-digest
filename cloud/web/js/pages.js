@@ -9,7 +9,7 @@ export const has = t => !!(data.profile && data.profile.stocks.some(s => s.t ===
 // ---------------------------------------------------------------- the stock table
 const COLS = [
   ['Stock', '', r => r.ticker], ['Price', 'r', r => r.change_pct_day, 'The latest close and the change on the day. Sorts by the day\'s change'],
-  ['Experts', '', r => ({ yes: 3, wait: 2, no: 1, none: 0 })[r.signal] * 100 + (r.confidence_pct || 0), 'Where the experts with a record stand, and how much evidence is behind it'],
+  ['Experts', '', r => ({ yes: 3, wait: 2, no: 1, none: 0 })[r.signal] * 100 + (r.confidence_pct || 0), 'Where the experts with a record stand, and how strongly they lean'],
   ['Wall St', 'hide-x3', r => (r.street || {}).consensus || '', 'The consensus of professional analysts, from TipRanks'],
   ['3 months', 'c hide-x2', r => r.spark && r.spark.length > 1 ? r.spark[r.spark.length - 1] / r.spark[0] : null, 'The price over the last three months'], ['', 'c', null]];
 
@@ -59,7 +59,7 @@ export function stockTable(id, rows, action, view) {
       const last = el('td.c', { onclick: e => e.stopPropagation() }, action ? action(r) : el('span.mut', {}, icon('right')));
       if (perf) tr.append(stock, price, ...cols.slice(2, -1).map(c => c[4](r)), last);
       else tr.append(stock, price,
-        el('td', {}, sig(r.signal), r.confidence_pct != null ? el('.small', { text: `${r.confidence_pct}% confidence` }) : null),
+        el('td', {}, sig(r.signal), r.confidence_pct != null ? el('.small', { text: `Strength ${r.confidence_pct}%` }) : null),
         el('td.hide-x3', { text: st.consensus || '—', class: st.consensus ? '' : 'mut', style: { whiteSpace: 'nowrap' } }),
         el('td.c.hide-x2', {}, r.spark && r.spark.length > 1 ? spark(r.spark) : '—'), last);
       body.append(tr);
@@ -272,7 +272,7 @@ export function showsCard(shows) {
     el('td.r', { class: tone(r.edge), text: r.edge == null ? '—' : `${r.edge > 0 ? '+' : ''}${r.edge} pts` })));
   return el('.card.flush.shows', { style: { marginTop: '14px' } }, el('h2', { style: { padding: '16px 20px 0' }, text: 'Shows: whose guests are right most often' }),
     el('.scroll', {}, el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Show' }), el('th.r', { text: 'Calls right' }), el('th.r', { text: 'Beat the market by' }))), body)),
-    el('p.small', { style: { padding: '0 20px 16px' }, text: 'Every call made on the show in the last year, judged the same way as the experts’ calls. A show with fewer than 5 scored calls is listed last.' }));
+    el('p.small', { style: { padding: '0 20px 16px' }, text: 'Calls made on the show in the last year, judged the same way as the experts’ calls. A show with fewer than 5 scored calls is listed last.' }));
 }
 export async function analyst(root, name) {
   root.append(el('a.crumb', { href: '#/analysts' }, icon('left'), 'Experts'));
@@ -339,7 +339,7 @@ export async function calendar(root) {
 // ---------------------------------------------------------------- how to read it
 const WORDS = [
   ['Experts: Bullish / Split / Bearish', 'Where the experts\u2019 views on a stock add up. BULLISH: they clearly favour it. BEARISH: they are clearly against it. SPLIT: they disagree. A dash means nobody has given a view yet. It describes what the experts think, the same for everyone; it is not a recommendation to you and does not know your finances.'],
-  ['Confidence', 'How much stands behind the signal, from 5% to 95%. Above all it measures how one-sided the views are: many calls split 55/45 is not a confident Bullish. It also rises with the number of analysts, when the video analysts and Wall Street clearly agree, and when earlier calls on that stock turned out right. For SPLIT, it is how sure we are that the views really are divided.'],
+  ['Strength', 'How strongly the views lean, from 5% to 95%. It is not the chance of being right. Above all it measures how one-sided the views are: many calls split 55/45 is not a strong Bullish. It also rises with the number of analysts, when the video analysts and Wall Street clearly agree, and when earlier calls on that stock turned out right. For SPLIT, it is how sure we are that the views really are divided.'],
   ['How calls are counted', 'Each analyst gets one vote on a stock: their latest call. Recent calls count most (a call loses half its weight every ten days), and calls from analysts with a good record count more. Wall Street’s rating is weighed in, but a plain Buy is only a mild plus, because most large companies are rated Buy; only Strong Buy makes a stock Bullish on its own.'],
   ['Bullish, bearish', 'A bullish call expects the stock to rise; a bearish call expects it to fall.'],
   ['Expert rating (stars)', 'How an expert\u2019s past calls did: how often they were right, and by how much they beat the market. It needs 3 calls old enough to judge (three months). A call counts more toward the signal when it comes from a well-rated expert.'],
@@ -362,13 +362,13 @@ export const WHY = [
   ['Google Finance', 'Tells you the price and the news. Not which of the people talking about a stock to believe.'],
   ['TipRanks', 'Rates Wall Street analysts on their written reports. Not what is said on finance TV and YouTube, where most investors actually listen.'],
   ['An AI assistant (Claude, ChatGPT)', 'Answers when you ask, from what it can find. It keeps no record of who said what on air, or of who turned out right.'],
-  ['Econova', 'Hears every stock call on the finance shows, keeps each one, judges it months later against the market, and tells you each morning where the experts who have been right stand on your stocks.']];
+  ['Econova', 'Listens to videos from finance shows, keeps the stock calls with who made them, judges each months later against the market, and shows where those experts stand on your stocks.']];
 const FAQ = [
-  ['What is Econova?', 'Econova keeps score of what market experts say on TV and YouTube. It notes every stock call, checks how each one turned out against the market, and tells you where the experts worth listening to stand on your stocks.'],
-  ['Where do the signals come from?', 'Every day we go through new videos on the main finance channels and note each call an analyst makes on a stock, with the reason and the moment it was said. We add Wall Street\u2019s rating from TipRanks and the price. Code, not opinion, turns that into the signal, and the same rules apply to every stock.'],
+  ['What is Econova?', 'Econova keeps score of what market experts say on TV and YouTube. It notes who gave a view on which stock, checks months later how that turned out against the market, and shows where those experts stand on your stocks. Expert records are still being collected.'],
+  ['Where do the signals come from?', 'Every day we go through a selection of new videos from a few finance channels and note the calls analysts make on stocks, with the reason and the moment it was said. We add Wall Street\u2019s rating from TipRanks and the price. Code, not opinion, turns that into the signal, and the same rules apply to every stock.'],
   ['How fresh is it?', 'Videos are read through the day. Prices are daily closing prices. Wall Street\u2019s ratings are refreshed every few days, the stocks in people\u2019s lists first. The side menu shows when the last update ran.'],
   ['Why does my stock say "Fetching\u2026" or show a dash?', 'A stock nobody followed before is picked up within the hour. A dash under Experts means no analyst has made a call on it lately and there is no Wall Street rating yet; smaller and non-US companies are covered less.'],
-  ['Why not just use Google Finance, TipRanks or an AI assistant?', 'They answer different questions. Google Finance shows the price and news; TipRanks rates Wall Street\u2019s written research; an AI assistant answers what you ask. None of them keeps score of what is said on finance TV and YouTube, which is where most people hear their stock tips. Econova does, and judges each call months later against the market, so you can tell who is worth listening to.'],
+  ['Why not just use Google Finance, TipRanks or an AI assistant?', 'They answer different questions. Google Finance shows the price and news; TipRanks rates Wall Street\u2019s written research; an AI assistant answers what you ask. Econova keeps score of what named people say about stocks on finance TV and YouTube, and judges each call months later against the market, so that in time you can see who has been worth listening to.'],
   ['Is this financial advice?', 'No. It describes what market experts said and how they have done, for everyone alike. It never tells you to buy or sell. Analysts are often wrong, and the reading of videos is automatic and can mishear. Use it to decide what to look at, then make your own decision or talk to a licensed adviser.'],
   ['What is the practice portfolio?', 'Pretend money ($10,000) to try your ideas at real prices before you risk your own. Nothing real is bought or sold. It shows how your picks do against simply holding the S&P 500.'],
   ['What is "What the money says"?', 'Odds from prediction markets (Kalshi, a US exchange regulated by the CFTC), where people bet real money on events like the Fed\u2019s next decision. A second opinion next to the experts on TV; it can be wrong too.'],
@@ -445,7 +445,7 @@ export function account(root, refresh) {
       } }, 'Download my data'), el('button.btn.danger', { onclick: () => modal('Delete your account?', el('p', { style: { marginTop: '8px' }, text: 'Your list, your holdings and your email choices are deleted now and cannot be brought back. The emails stop.' }),
         done => [el('button.btn', { onclick: done }, 'Keep my account'), el('button.btn.danger', { onclick: async () => { try { await data.deleteAccount(); done(); } catch (e) { toast(friendly(e)); } } }, 'Delete everything')]) }, 'Delete my account'))),
     el('.card', {}, el('h2', { text: 'How the signals work' }),
-      el('p.small', { style: { lineHeight: 1.6 }, text: 'We read the finance channels every day and note each analyst call on a stock. A stock is Bullish when the calls and Wall Street’s rating clearly favour it, Bearish when they are clearly against it, and Split when they disagree. Each analyst gets one vote (their latest call), recent calls count most, and a call counts more from an analyst whose past calls beat the market. Confidence (5% to 95%) is mostly how one-sided the views are, then how many there are and how earlier calls on that stock turned out.' }),
+      el('p.small', { style: { lineHeight: 1.6 }, text: 'We read new videos from the finance channels every day and note analysts’ calls on stocks. A stock is Bullish when the calls and Wall Street’s rating clearly favour it, Bearish when they are clearly against it, and Split when they disagree. Each analyst gets one vote (their latest call), recent calls count most, and a call counts more from an analyst whose past calls beat the market. Strength (5% to 95%, not the chance of being right) is mostly how one-sided the views are, then how many there are and how earlier calls on that stock turned out.' }),
       el('p.small', { style: { marginTop: '10px', lineHeight: 1.6 }, text: 'Econova describes what market experts said and how they have done. It is not personal financial advice, and experts are often wrong. For decisions that matter, talk to a licensed adviser.' }),
       el('p.small', { style: { marginTop: '10px' } }, el('a', { href: '#/help', text: 'How it works, in full' }), ' · ', el('a', { href: '#/record', text: 'Track record' }), ' · ', el('a', { href: '/privacy.html', text: 'Privacy' }), ' · ', el('a', { href: '/terms.html', text: 'Terms' }), ' · ', el('a', { href: '#/status', text: 'Service status' })))));
 }

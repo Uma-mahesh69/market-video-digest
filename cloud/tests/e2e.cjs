@@ -189,7 +189,7 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   await p.goto(BASE + '/#/calendar'); await wait(p, 1200);
   ok('calendar: earnings for my stocks and the latest videos', await p.locator('.list a .badge').count() >= 3 && (await p.locator('.page').textContent()).includes('Latest videos read'));
   await p.goto(BASE + '/#/help'); await wait(p, 600);
-  ok('how it works: why Econova over Google Finance, TipRanks and AI, then questions and words that open one at a time', await (async () => { const t = await p.locator('.page').textContent(); return ['Google Finance', 'TipRanks', 'AI assistant', 'Is this financial advice?', 'Confidence', 'Smart Score', 'P/E', 'The shows we watch'].every(x => t.includes(x)); })()
+  ok('how it works: why Econova over Google Finance, TipRanks and AI, then questions and words that open one at a time', await (async () => { const t = await p.locator('.page').textContent(); return ['Google Finance', 'TipRanks', 'AI assistant', 'Is this financial advice?', 'Strength', 'Smart Score', 'P/E', 'The shows we watch'].every(x => t.includes(x)); })()
     && await p.locator('.why-g > div').count() === 4 && await p.locator('details.fold').count() >= 15);
   await p.goto(BASE + '/#/status'); await wait(p, 900);
   ok('status page shows the last run and how many members are active', await (async () => { const t = await p.locator('.page').textContent(); return ['Last run', 'Active this week', 'Asking to join'].every(x => t.includes(x)); })());

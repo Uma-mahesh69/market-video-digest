@@ -132,7 +132,7 @@ def compose(user, view, kind, today, site):
 <div style="color:#5C6878;font-size:13px;margin-bottom:14px">{today:%A %d %B %Y} · {counts['yes']} bullish · {counts['wait']} split · {counts['no']} bearish</div>
 {chips}
 <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin-top:8px">
-<tr><th {th} align="left">Stock</th><th {th}>Experts</th><th {th} align="right">Confidence</th><th {th} align="right">Price</th><th {th} align="right">{'Week' if kind == 'weekly' else 'Today'}</th></tr>
+<tr><th {th} align="left">Stock</th><th {th}>Experts</th><th {th} align="right">Strength</th><th {th} align="right">Price</th><th {th} align="right">{'Week' if kind == 'weekly' else 'Today'}</th></tr>
 {body}</table>
 <div style="margin:18px 0 6px"><a href="{e(site)}" style="display:inline-block;background:#1D3F73;color:#fff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:8px">Open my dashboard</a></div>
 <div style="color:#5C6878;font-size:12px;margin-top:16px;line-height:1.5">Econova sums up what market experts said and how they have done. It is not personal financial advice, and experts are often wrong.<br>

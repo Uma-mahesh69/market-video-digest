@@ -2,6 +2,13 @@
 
 What changed in Econova, newest first. (Entries before 26 November are about the earlier desktop version, Market Digest.)
 
+## Unreleased: wording that claims only what is true (18 Dec 2026)
+
+- "Confidence" is now shown as **strength**, with a note that it is not the chance of being right.
+- No page says Econova hears every call; it reads a selection of videos from a few channels.
+- The claim that no one else keeps score of video calls is removed: others do.
+- The product document names the decided first customer (US self-directed investors).
+
 ## Unreleased: only real opinions count as calls (18 Dec 2026)
 
 - **A call is now a named analyst, investor or host giving their own view.** News, price moves, reported firm

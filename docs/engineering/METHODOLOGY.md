@@ -54,7 +54,10 @@ and **average edge**.
 
 **Agree / disagree**: with 2+ calls, both sides leaning clearly (|lean| ≥ 0.25) the same way, or opposite ways.
 
-## 5. Confidence (5% to 95%)
+## 5. Strength (5% to 95%)
+
+Shown to members as **strength**; the code calls it `confidence_pct`. It measures how strongly and widely the views
+lean. **It is not the chance of being right**, and no page may present it as that.
 
 - **Conviction** = min(1, |score| ÷ 0.7).
 - **Evidence** = 0.5 × min(1, effective calls ÷ 6) + 0.3 (if Wall Street rated it) + 0.2 (if they agree).
