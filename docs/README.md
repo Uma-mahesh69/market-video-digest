@@ -2,6 +2,9 @@
 
 Everything about Econova, by who needs it. Start with the product, then the guide for your role.
 
+**Running the project and new to it?** Read [project/START_HERE.md](project/START_HERE.md) first: the tools, a weekly
+routine and the jargon, in plain words.
+
 ## Product: what we are building and why
 
 | Document | For |

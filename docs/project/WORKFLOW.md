@@ -1,5 +1,7 @@
 # How work is managed
 
+*New to this? Read [START_HERE.md](START_HERE.md) first. This page is the formal version.*
+
 GitHub is the system of record: Issues for work, Milestones for releases, a Projects board for visibility, Pull Requests
 for review, Releases and tags for versions, Actions for checks. Each member of the team can see a piece of work's
 reason, owner, priority, outcome and how it was verified.
