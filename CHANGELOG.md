@@ -2,6 +2,15 @@
 
 What changed in Econova, newest first. (Entries before 26 November are about the earlier desktop version, Market Digest.)
 
+## Unreleased: only real opinions count as calls (18 Dec 2026)
+
+- **A call is now a named analyst, investor or host giving their own view.** News, price moves, reported firm
+  ratings, passing mentions, journalists, executives, officials and news outlets are left out. A check of 17 calls
+  against the videos had found 9 that were not opinions.
+- **Calls read before this change are shown as "not scored"** and never count towards an expert's record, so the first
+  expert ratings arrive about three months after the change goes live, not after the first videos were read.
+- Not yet measured: how accurate the new labelling is on live videos (issue #18).
+
 ## Unreleased: Econova 1.2, simpler and long-term (12 Dec 2026)
 
 From the review with Anil (6 Dec): keep it simple for the member, judge calls on the long term only, fix the

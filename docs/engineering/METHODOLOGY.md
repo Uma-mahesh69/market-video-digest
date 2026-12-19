@@ -5,9 +5,21 @@ Code: `app/insights.py`, `cloud/engine/cards.py`, `cloud/engine/record.py`, `clo
 
 ## 1. A call
 
-Gemini reads each new video once and lists the stock calls in it: **who** (the expert; the speaker if only one),
-**which stock** (matched to a US ticker; a company name is never guessed into a ticker), **the view** (bullish,
-bearish, neutral or mixed), **the reason** in their words, and **the moment** (a link to that second).
+Gemini reads each new video once and lists the remarks on stocks in it: **who** said it, **which stock** (matched to a
+US ticker; a company name is never guessed into a ticker), **the view** (bullish, bearish, neutral or mixed), **the
+reason**, **the moment** (a link to that second), **what the remark is** (`basis`) and **who the speaker is**
+(`speaker_role`).
+
+**A remark is a call only when a named analyst, investor or show host gives their own forward-looking view**
+(`basis` is `own`). Left out: price moves and news, a bank's rating being reported, a company merely named (as a
+competitor, example or piece of history), and journalists, company executives and officials. A news outlet or channel
+is never an expert. Code: `insights.calls_in`.
+
+**Older notes** (read before 18 Dec 2026) carry neither field. Their calls are still listed, marked **not scored**,
+never count towards anyone's record, and stop affecting signals as they age past 30 days.
+
+*Why:* a check of 17 randomly chosen recorded calls against the video transcripts found 9 that were not opinions at
+all and 2 borderline. A record built on that would rank noise.
 
 ## 2. Is a call right?
 
@@ -50,7 +62,7 @@ and **average edge**.
   stock) once 3 are scored, and × 0.7 if the videos and Wall Street disagree.
 - Split: 0.9 × evidence × (1 − conviction ÷ 2): how sure we are that views really are divided.
 
-The switch to long-term judging raised `cards.METHOD` to 3. When the rules change, `cards.METHOD` goes up and each stock's signal history starts afresh, so a change of rules is
+The switch to long-term judging raised `cards.METHOD` to 3, and counting only real opinions (18 Dec 2026) to 4. When the rules change, `cards.METHOD` goes up and each stock's signal history starts afresh, so a change of rules is
 never reported as a change of view.
 
 ## 6. Econova's track record
