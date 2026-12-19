@@ -34,6 +34,7 @@ Live at **https://econova-digest.web.app** · private beta, invitation only.
 
 ## Start here
 
+- **Owner, running the project:** [docs/project/START_HERE.md](docs/project/START_HERE.md), plain-words guide to Notion, GitHub and what to do each week.
 - **New to the product:** [docs/product/PRODUCT.md](docs/product/PRODUCT.md), then [the member guide](docs/guides/MEMBER_GUIDE.md).
 - **Running the beta:** [docs/guides/ADMIN_GUIDE.md](docs/guides/ADMIN_GUIDE.md).
 - **Developing:** [docs/engineering/ARCHITECTURE.md](docs/engineering/ARCHITECTURE.md) and [cloud/README.md](cloud/README.md).
