@@ -44,7 +44,7 @@ Use a test Google account that is on the members list, and one that is not.
 8. **Feedback.** Send a note; it reaches the team's mailbox after the next engine run.
 9. **Account.** Download my data (the file has the list, follows and practice portfolio). Delete the account on the
    test login: signing in again starts from nothing.
-10. **Taken off the list.** Remove the test address from `BETA_MEMBERS`, run the engine: the next visit shows the
+10. **Taken off the list.** Delete the test address's document in Firestore > `members`: the next visit shows the
     invitation page.
 
 ## Reporting a problem

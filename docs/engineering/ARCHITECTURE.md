@@ -36,7 +36,7 @@ flowchart LR
     AU[Auth<br/>Google sign-in]
     HO[Hosting<br/>static web app]
   end
-  SEC[[GitHub secrets<br/>BETA_MEMBERS, keys]]
+  SEC[[GitHub secrets<br/>keys]]
   YT --> V --> C
   YF --> P --> C
   TR --> S --> C
@@ -61,7 +61,7 @@ flowchart TD
   notes --> vids{New videos on the channels?}
   vids -- yes --> gem[Gemini reads each once<br/>calls: who, stock, view, reason, moment] --> save[Save notes]
   vids -- no --> mem
-  save --> mem[Sync members list<br/>from BETA_MEMBERS secret]
+  save --> mem[Read members list<br/>from Firestore]
   mem --> users[Once a day: read users<br/>members only; activity counts]
   users --> uni[The universe: members' stocks, requests,<br/>base list, packs, stocks called in videos]
   uni --> px[Prices: latest close per stock]
@@ -120,7 +120,7 @@ flowchart TD
 | `history/{ticker}` | stock (and `SPY`, `INR=X`): month-end prices since it listed, for the time machine and the long run | engine (weekly a stock) | members |
 | `market/{name}` | page: `overview`, `analysts`, `calendar`, `videos`, `meta`, `record`, `odds`, `status` | engine | members |
 | `public/demo` | the example (unused while the beta is closed) | engine | members |
-| `members/{email}` | invited address | engine (from `BETA_MEMBERS`) | that address only |
+| `members/{email}` | invited address | the team, in the Firebase console | that address only |
 | `users/{uid}` | member: `stocks`, `follows`, `paper`, `prefs`, `seen`, ... | that member | that member, engine |
 | `requests/{ticker}` | "please cover this stock" | members | engine |
 | `waitlist/{uid}` | invitation request | the person asking | that person, engine |

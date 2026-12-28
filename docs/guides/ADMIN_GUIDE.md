@@ -6,8 +6,8 @@ For the team (Uma, Anil). Everything here is done from GitHub; there is no admin
 
 | Task | How |
 |---|---|
-| **Invite someone** | GitHub → Settings → Secrets and variables → Actions → `BETA_MEMBERS` → **Update**. Paste the whole list (one address per line, or commas), with the new address. Then Actions → **Engine** → **Run workflow** (or wait for the next hourly run). Tell them to sign in with that Google account. |
-| **Remove someone** | Same, without their address. Access stops on the next run; their saved list stays theirs (they can still delete it). |
+| **Invite someone** | Firebase console → Firestore → `members` → **Add document**. The Document ID is their Google address, in lower case (for example `name@gmail.com`); leave the fields empty. Access is immediate. Tell them to sign in with that Google account. |
+| **Remove someone** | Firestore → `members` → open their document → **Delete**. Access stops at once; their saved list stays theirs (they can still delete it). |
 | **See who asked to join** | An email "Econova: N new invitation requests" goes to the sending mailbox (or `FEEDBACK_TO`) after the next run. The status page shows the count. All requests: Firebase console → Firestore → `waitlist`. |
 | **Read feedback** | An email "Econova feedback: N new notes" after the next run. Each note is then deleted from the database. |
 

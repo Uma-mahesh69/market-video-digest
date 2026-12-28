@@ -492,7 +492,9 @@ class Emails(Globals):
         notes, closes, _ = demo_data.make(self.TODAY)
         sources = engine.load_sources()
         sources["base_tickers"], sources["packs"] = ["NVDA"], []
-        settings = {"smtp_user": "me@x.y", "smtp_password": "p", "site": "https://md.example/", "members": "YOU@example.com, friend@example.com"}
+        store.set("members", "you@example.com", {})          # the team adds members in the Firebase console
+        store.set("members", "friend@example.com", {})
+        settings = {"smtp_user": "me@x.y", "smtp_password": "p", "site": "https://md.example/"}
         engine.run(store, settings, sources=sources, now=datetime(2026, 11, 17, 2, tzinfo=timezone.utc), log=lambda m: None, work=self.work,
                    read_videos=False, price_fetcher=lambda s: closes[s], mail_sender=lambda st, to, *a: sent.append(to))
         self.assertEqual(sent, ["you@example.com"])
@@ -509,7 +511,10 @@ class Emails(Globals):
         _, closes, _ = demo_data.make(self.TODAY)
         sources = engine.load_sources()
         sources["base_tickers"], sources["packs"] = ["NVDA"], []
-        status = engine.run(store, {"site": "https://x/", "members": "a@example.com, b@example.com, c@example.com"}, sources=sources,
+        store.delete("members", "you@example.com")   # the demo's own member is not one of these three
+        for m in ("a@example.com", "b@example.com", "c@example.com"):
+            store.set("members", m, {})
+        status = engine.run(store, {"site": "https://x/"}, sources=sources,
                             now=datetime(2026, 11, 17, 12, tzinfo=timezone.utc), log=lambda m: None, work=self.work, read_videos=False,
                             price_fetcher=lambda s: closes[s])
         self.assertEqual((status["users"], status["active"], status["following"], status["practising"], status["waitlist"]),
@@ -531,22 +536,20 @@ class Emails(Globals):
 
 
 class Access(unittest.TestCase):
-    """The private beta: the members list, from the BETA_MEMBERS secret into Firestore."""
+    """The private beta: the members list, read from Firestore's members collection."""
 
-    def test_the_list_is_read_from_the_secret_however_it_is_written(self):
+    def test_the_list_is_read_from_firestore_and_a_change_applies_at_once(self):
         from cloud.engine import access
-        self.assertEqual(access.parse("A@x.com, b@y.org\n c@z.in;A@x.com <d@w.co> not-an-address"), ["a@x.com", "b@y.org", "c@z.in", "d@w.co"])
-        self.assertIsNone(access.parse(None))
-        self.assertIsNone(access.parse("   "))
+        store = MemoryStore()
+        store.set("members", "a@x.com", {})
+        store.set("members", "b@y.org", {})
+        self.assertEqual(access.current(store), {"a@x.com", "b@y.org"})
+        store.delete("members", "a@x.com")     # taken off in the console
+        store.set("members", "c@z.in", {})     # added in the console
+        self.assertEqual(access.current(store), {"b@y.org", "c@z.in"})
 
-    def test_firestore_follows_the_list_and_a_broken_secret_changes_nothing(self):
+    def test_only_members_keeps_accounts_on_the_list(self):
         from cloud.engine import access
-        store, day = MemoryStore(), date(2026, 11, 22)
-        self.assertEqual(access.sync(store, "a@x.com, b@y.org", day, log=lambda m: None), {"a@x.com", "b@y.org"})
-        self.assertEqual(access.sync(store, "b@y.org, c@z.in", day, log=lambda m: None), {"b@y.org", "c@z.in"})   # a removed, c added
-        self.assertEqual(set(store.all("members")), {"b@y.org", "c@z.in"})
-        self.assertEqual(access.sync(store, None, day, log=lambda m: None), {"b@y.org", "c@z.in"})                # not set: kept
-        self.assertEqual(access.sync(store, "oops, no addresses", day, log=lambda m: None), {"b@y.org", "c@z.in"})   # a typo: kept
         users = {"1": {"email": "B@Y.org"}, "2": {"email": "x@q.com"}, "3": {}}
         self.assertEqual(list(access.only_members(users, {"b@y.org"})), ["1"])
 

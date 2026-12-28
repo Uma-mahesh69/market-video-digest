@@ -1,13 +1,12 @@
 rules_version = '2';
 // Who may read and write what. The engine uses an admin key and is not bound by these rules.
 //
-// PRIVATE BETA: only addresses on the members list (members/{email}, written by the engine from the BETA_MEMBERS
-// secret) can see or save anything. Anyone can sign in with Google, but a signed-in address that is not a member
+// PRIVATE BETA: only addresses on the members list (members/{email}, added or removed by the team in the Firebase console) can see or save anything. Anyone can sign in with Google, but a signed-in address that is not a member
 // reads nothing and writes nothing; it may only check its own membership and see or delete its own old account.
 //   stocks, charts, market : the shared pages. Members read; nobody writes.
 //   history                : month-end prices since each stock listed (the time machine). Members read; nobody writes.
 //   public                 : the example on the front page. Members only, while the beta is closed.
-//   members/{email}        : the list. An address may read its own entry (to know whether it is in); nobody writes.
+//   members/{email}        : the list. An address may read its own entry (to know whether it is in); nobody writes from a browser.
 //   users/{uid}            : a member's own list and email choices. Only that member, and only in the expected shape.
 //   requests/{ticker}      : "please start covering this stock". A member may add one.
 //   waitlist/{uid}         : "please let me in": a signed-in person who is not a member may ask once, in their own name,
