@@ -25,7 +25,7 @@ def settings_from_env():
     env = os.environ.get
     models = [m.strip() for m in env("GEMINI_MODELS", "").split(",") if m.strip()]
     return {"gemini_api_key": env("GEMINI_API_KEY", "").strip(), "models": models or list(dg.DEFAULT_MODELS),
-            "tipranks_api_key": env("TIPRANKS_API_KEY", "").strip(), "members": env("BETA_MEMBERS"), **mail.settings_from_env()}
+            "tipranks_api_key": env("TIPRANKS_API_KEY", "").strip(), **mail.settings_from_env()}
 
 
 class Work:
@@ -128,7 +128,7 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
     pairs = videos.as_pairs(notes)
 
     # 2. who may use it (the private beta's members), then who wants what: all users once a day (and when emailing)
-    members = step("Members", lambda: access.sync(store, settings.get("members"), today, log), None)
+    members = step("Members", lambda: access.current(store), None)
     mail_hour = sources.get("email", {}).get("hour_utc", 2)
     mail_due = force_mail or (state.get("mail_day") != today.isoformat() and 0 <= now.hour - mail_hour < 6 and "daily")
     users = None

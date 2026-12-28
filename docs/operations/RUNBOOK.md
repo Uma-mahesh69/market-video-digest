@@ -12,8 +12,7 @@ error shows on the status page (`#/status`) and in the Actions log.
 | `TipRanks: ...` errors, or ratings not refreshing | Monthly allowance used up, or the key expired | Status shows calls left; ratings refresh again next month. New key: update `TIPRANKS_API_KEY` |
 | `Odds: ... not read` | Kalshi unreachable or a series renamed | The last odds stay. If a series was renamed, update `SERIES` in `cloud/engine/odds.py` |
 | No emails | Wrong Gmail app password, or Gmail's 500-a-day limit | Check `SMTP_USER` / `SMTP_PASSWORD` (an app password, no spaces); the log says `SMTPAuthenticationError` |
-| A member sees "invitation-only" | Address not in `BETA_MEMBERS`, a different Google account, or the run has not happened yet | Check the spelling; run the engine |
-| Everyone sees "invitation-only" | `BETA_MEMBERS` is empty or malformed | A broken secret changes nothing, so the old list stays; fix the secret and run |
+| A member sees "invitation-only" | No `members` document with their address, a different Google account, or a capital letter in the document ID | Check the spelling in Firestore > `members` (lower case, no spaces); the document ID must match the address exactly |
 | Site not updated after a merge | Deploy workflow failed | Actions → Deploy website: re-run; check `FIREBASE_SERVICE_ACCOUNT` |
 | A wrong ticker for a company | Gemini named a company we could not match | Search in the app works by name; report it; matching rules are in `app/insights.py` (`symbol_for`) |
 

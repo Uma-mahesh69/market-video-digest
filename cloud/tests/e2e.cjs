@@ -23,7 +23,7 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   const rows = p => p.locator('.card.flush tbody tr.link').count();
   const email = `e2e-${Date.now()}@example.com`;
   const signIn = async (p, who = email, name = 'Test Person', lands = '.shell, .onb') => { await p.evaluate(([e, n]) => window.__mdSignInAs(e, n), [who, name]); await p.waitForSelector(lands, { timeout: 15000 }); await wait(p); };
-  // the members list, as the engine writes it from the BETA_MEMBERS secret (the emulator's admin access stands in for it)
+  // the members list, as the team adds it in the Firebase console (the emulator's admin access stands in for it)
   const FS = 'http://127.0.0.1:8080/v1/projects/demo-md/databases/(default)/documents/members';
   const admit = async who => { const r = await fetch(`${FS}?documentId=${encodeURIComponent(who.toLowerCase())}`, { method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { email: { stringValue: who.toLowerCase() } } }) }); return r.ok || r.status === 409; };
   const revoke = async who => (await fetch(`${FS}/${encodeURIComponent(who.toLowerCase())}`, { method: 'DELETE', headers: { Authorization: 'Bearer owner' } })).ok;

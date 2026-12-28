@@ -222,9 +222,9 @@ def forward_waitlist(store, settings, today, log=print, sender=send):
     lines = [f"{v.get('email') or '?'} · {v.get('name') or ''} · {str(v.get('at') or '')[:10]}" + (f" · {v['note']}" if v.get("note") else "") for v in rows.values()]
     body = "".join(f'<li style="margin-bottom:6px">{e(x)}</li>' for x in lines)
     sender(settings, settings.get("feedback_to") or settings["smtp_user"], f"Econova: {len(rows)} new invitation request{'s' if len(rows) != 1 else ''}",
-           f'<div style="font-family:system-ui,sans-serif;color:#18222B"><p>Asked for a place in the beta. To let someone in, add their address to the '
-           f'BETA_MEMBERS secret; the next engine run gives them access.</p><ul>{body}</ul></div>',
-           "Asked for a place in the beta (add to BETA_MEMBERS to let them in):\n" + "\n".join(lines))
+           f'<div style="font-family:system-ui,sans-serif;color:#18222B"><p>Asked for a place in the beta. To let someone in, add a document '
+           f'with their address as its id to the members collection in Firestore; they get access at once.</p><ul>{body}</ul></div>',
+           "Asked for a place in the beta (to let them in, add their address to the members collection in Firestore):\n" + "\n".join(lines))
     for k in rows:
         store.set("waitlist", k, {"sent": today.isoformat()}, merge=True)
     log(f"Waitlist: {len(rows)} forwarded")

@@ -2,6 +2,12 @@
 
 What changed in Econova, newest first. (Entries before 26 November are about the earlier desktop version, Market Digest.)
 
+## Unreleased: members are added in Firestore, not in a GitHub secret (22 Dec 2026)
+
+- Access to the private beta is now the `members` collection in Firestore (one document per address). Adding or
+  removing someone takes effect at once, in the Firebase console, with no workflow run.
+- The `BETA_MEMBERS` secret is no longer read. The current members stay as they are; you can delete the secret.
+
 ## Unreleased: wording that claims only what is true (18 Dec 2026)
 
 - "Confidence" is now shown as **strength**, with a note that it is not the chance of being right.

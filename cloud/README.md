@@ -46,7 +46,7 @@ service grows with the number of channels, not the number of users.
 | `engine/mail.py` | The daily brief and weekly summary, per user, sent from one address; feedback and invitation requests to the team. |
 | `engine/record.py` | Econova's own track record: the replay, the live record, $10,000, the shows. |
 | `engine/odds.py` | Prediction-market odds from Kalshi, once a day. |
-| `engine/access.py` | The private beta's members list, from the `BETA_MEMBERS` secret. |
+| `engine/access.py` | The private beta's members list, read from Firestore's `members` collection. |
 | `agent/` | The read-only MCP server for AI agents: `python -m cloud.agent`. |
 | `engine/run.py` | One run: the steps above in order; writes only what changed. `python -m cloud.engine` |
 | `engine/store.py` | Firestore, or a dict in tests. |
@@ -69,7 +69,7 @@ The signal itself, the scoring of analysts' calls and the notes format are the t
 | `charts/{TICKER}` | engine | members | A year of daily closes |
 | `market/{page}` | engine | members | `overview`, `analysts`, `calendar`, `videos`, `meta`, `record`, `odds`, `status` |
 | `public/demo` | engine | members (anyone, once the beta opens) | The first starter list as it stands today, for the front page |
-| `members/{email}` | engine (from the `BETA_MEMBERS` secret) | that address, to check it is in | The private beta: who may use the site |
+| `members/{email}` | the team, in the Firebase console | that address, to check it is in | The private beta: who may use the site |
 | `users/{uid}` | that user | that user, engine | Email, name, stocks (with shares and cost if typed), follows, practice portfolio, email choices, last day seen |
 | `waitlist/{uid}` | the person asking | that person, engine | A request for an invitation |
 | `feedback/{id}` | members | engine | A note from the feedback box (emailed, then deleted) |
