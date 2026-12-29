@@ -113,3 +113,17 @@ bearish and split; the emails should follow.
 3. Works at 390px wide with no sideways scroll; keyboard focus visible.
 4. Light and dark both checked.
 5. Run the browser test (`node cloud/tests/e2e.cjs`), which checks phone layouts too.
+
+## Advice (team preview)
+
+Only for accounts the database rules allow. Always headed by "Team preview. Members cannot see this until a lawyer has
+cleared it."
+
+- **Today:** one card, one line per stock: name, a square mark with the words, one reason under it. What needs doing
+  comes first.
+- **Stock page:** the words are the one large thing (30px condensed); then Why, What speaks against it, Watch out for,
+  and what would change our mind.
+- The only words used: Consider buying more, Keep it, Consider selling some, Not enough to say (owned); Worth a closer
+  look, No strong reason to buy, Be careful with this one (not owned). No price targets, no percentages of certainty.
+- Members' screens keep the old rule: describe, never tell them to buy or sell.
+

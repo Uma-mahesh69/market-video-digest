@@ -25,6 +25,7 @@ All in GitHub → Settings → Secrets → Actions; never in the repository, whi
 | `GEMINI_API_KEY` | Reading videos |
 | `TIPRANKS_API_KEY` | Wall Street ratings |
 | `SMTP_USER`, `SMTP_PASSWORD` | Sending emails (a Gmail app password) |
+| `SEC_CONTACT` (optional) | Name and email sent to the SEC with each request, as it asks |
 | `members` (Firestore) | The invited addresses, added and removed by the team in the Firebase console; not in the public repository |
 
 Optional settings: `FEEDBACK_TO` (where feedback and invitation requests go), `MAIL_FROM_NAME`, `SITE_URL`.

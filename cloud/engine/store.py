@@ -1,8 +1,8 @@
 """Where the engine keeps things: Firestore in production, a dict in tests. Same five methods on both.
 
 Collections: stocks (one card a ticker), charts (a year of closes), market (overview, analysts, calendar, videos, meta,
-status), videos (Gemini's notes, written once), users (owned by each user; read here for their stocks and email
-choices), requests (tickers users asked for), mail (what was sent to whom), engine (the engine's own state)."""
+status), advice (the team-only views and how they did), config (switches set by hand), videos (Gemini's notes, written
+once), users (owned by each user; read here for their stocks and email choices), requests (tickers users asked for), mail (what was sent to whom), engine (the engine's own state)."""
 import json
 import os
 

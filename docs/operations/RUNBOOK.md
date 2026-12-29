@@ -9,6 +9,7 @@ error shows on the status page (`#/status`) and in the Actions log.
 | `Videos: ... 429` or quota errors | Gemini's daily limit | Wait for the next day, or lower `videos_per_day` in `cloud/sources.json`; a paid key lifts it |
 | No new videos for a channel | Channel handle changed | Fix the URL in `cloud/sources.json` |
 | Prices a day behind | Yahoo had not published the close yet | Nothing: a stock is retried every 2 hours until the close is in |
+| `SEC: not read` or `SEC answered 403` | The SEC turned the request away, or was down | Add the `SEC_CONTACT` secret (DEPLOY.md, step 3). Company figures stay as they were until it works |
 | `TipRanks: ...` errors, or ratings not refreshing | Monthly allowance used up, or the key expired | Status shows calls left; ratings refresh again next month. New key: update `TIPRANKS_API_KEY` |
 | `Odds: ... not read` | Kalshi unreachable or a series renamed | The last odds stay. If a series was renamed, update `SERIES` in `cloud/engine/odds.py` |
 | No emails | Wrong Gmail app password, or Gmail's 500-a-day limit | Check `SMTP_USER` / `SMTP_PASSWORD` (an app password, no spaces); the log says `SMTPAuthenticationError` |

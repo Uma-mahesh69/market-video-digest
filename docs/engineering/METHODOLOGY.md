@@ -182,6 +182,51 @@ SPY fund, and the weights (what is held, by value; equal weights when no shares 
 One year of daily changes is a short window, and past co-movement changes. Every figure is a description of the past
 year, never a forecast or a recommendation.
 
+## 12. Why a stock moved, and whether the company is healthy (the "brain")
+
+Rules only; no model writes these lines (`cloud/engine/brain.py`, `cloud/engine/sec.py`).
+
+**Why it moved**, only when the latest day's move is 2% or more:
+
+| Reason shown | When |
+|---|---|
+| The whole market | The S&P 500 moved at least 0.7% the same way, and beta × that move is at least half the stock's |
+| Similar companies | The typical stock of the same sector (4 or more others) moved the same way, at least 1% and half as much |
+| A company filing | An SEC 8-K that day or the day before (three days back on a Monday) |
+
+If none applies, the page says **no clear reason was found**. An expert's remark that day may be listed, but is never
+counted as the cause.
+
+**Healthy?** From the company's own SEC filings, twelve months to the latest report:
+
+| Question | Good | Bad |
+|---|---|---|
+| Are sales growing? | up 8% or more in a year | down 3% or more |
+| Does it make money? | keeps 10 cents or more of each dollar of sales | loses money |
+| Is debt a worry? (not asked of banks) | more cash than debt, or debt up to 4 years of cash from the business | more than that, or no cash coming in |
+
+## 13. Advice (team preview only)
+
+`cloud/engine/advice.py`. Not shown to members until a lawyer has cleared it (see
+[LAUNCH_READINESS.md](../product/LAUNCH_READINESS.md)).
+
+Six checks, each good (+1), mixed (0), bad (−1) or unknown, with fixed weights: experts 2, price direction 1.5, sales 1,
+profit 1, debt 0.5, price against Wall Street's target 0.75. The score is the weighted average of the known ones.
+
+| View | Rule |
+|---|---|
+| Not enough to say | Fewer than 3 known checks, or neither experts nor price direction known |
+| Consider buying more | Score 0.45 or higher, and not losing money |
+| Consider selling some | Score −0.3 or lower, or a serious filing (bankruptcy, listing warning, results that cannot be relied on) |
+| Keep it | Anything else |
+
+Then, in the person's own browser: a stock that is **40% or more** of their money says "Consider selling some"
+whatever the score; at 25% or more, "buying more" becomes "Keep it".
+
+**Is it any good? Not known.** Each change of view is written down with the price and checked three months later
+against the S&P 500. `python cloud/tools/backtest.py` replays the price and company checks over past years; it cannot
+replay experts or Wall Street, because we have no honest history of them. The weights are judgement, not fitted.
+
 ## Limits, said in the product
 
 Captions can mishear names and numbers. Four months of videos is a small sample. Experts on air are, taken together,

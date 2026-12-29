@@ -12,7 +12,8 @@ from email.message import EmailMessage
 from email.utils import formataddr
 
 # The experts' view, in words that describe them rather than tell anyone what to do (see docs/product/PRODUCT.md)
-SIGNAL = {"yes": ("Bullish", "#1A7F37"), "no": ("Bearish", "#B42318"), "wait": ("Split", "#8A5A00"), "none": ("—", "#5C6878")}
+SIGNAL = {"yes": ("Positive", "#1A7F37"), "no": ("Negative", "#B42318"), "wait": ("Mixed", "#8A5A00"), "none": ("—", "#5C6878")}
+SAID = {"bullish": "positive", "bearish": "negative"}   # one expert's call, in the same words
 e = lambda x: html.escape(str(x if x is not None else ""))
 
 
@@ -55,7 +56,7 @@ def user_view(user, cards, today=None, days=1, analysts=None):
             view = "no expert view yet" if r["signal"] == "none" else f"the experts are {SIGNAL[r['signal']][0].lower()}"
             notes.append({"tone": "good" if move > 0 else "bad", "text": f"{r['ticker']} {'rose' if move > 0 else 'fell'} {abs(move):.1f}% ({view})"})
         if r["shares"] and r["signal"] == "no":
-            notes.append({"tone": "bad", "text": f"You own {r['ticker']} and the experts are bearish on it"})
+            notes.append({"tone": "bad", "text": f"You own {r['ticker']} and the experts are negative on it"})
         if r.get("days_to_earnings") is not None and r["days_to_earnings"] <= 5:
             d = int(r["days_to_earnings"])
             notes.append({"tone": "warn", "text": f"{r['ticker']} reports earnings {'today' if d == 0 else 'tomorrow' if d == 1 else f'in {d} days'}"})
@@ -68,7 +69,7 @@ def user_view(user, cards, today=None, days=1, analysts=None):
 
 
 def followed_calls(user, analysts, today, days=1, n=4):
-    """The newest bullish or bearish calls of the analysts this user follows: "Dan Ives (4.5 stars) is bullish on NVDA"."""
+    """The newest bullish or bearish calls of the analysts this user follows: "Dan Ives (4.5 stars) is positive on NVDA"."""
     follows = [f for f in (user.get("follows") or []) if isinstance(f, str)][:50] if isinstance(user.get("follows"), list) else []
     if not follows or not analysts or not today:
         return []
@@ -80,7 +81,7 @@ def followed_calls(user, analysts, today, days=1, n=4):
         for c in a.get("recent") or []:
             if c.get("day", "") >= since and c.get("view") in ("bullish", "bearish"):
                 rated = f" ({a['stars']:g} stars)" if a.get("stars") is not None else ""
-                out.append({"tone": "info", "follow": True, "day": c["day"], "text": f"{name}{rated} is {c['view']} on {c['ticker']}"})
+                out.append({"tone": "info", "follow": True, "day": c["day"], "text": f"{name}{rated} is {SAID[c['view']]} on {c['ticker']}"})
     out.sort(key=lambda x: x["day"], reverse=True)
     return out[:n]
 
@@ -105,7 +106,7 @@ def compose(user, view, kind, today, site):
     rows, notes = view["rows"], view["notes"]
     changed = [n for n in notes if n.get("changed")]
     counts = {k: sum(r["signal"] == k for r in rows) for k in ("yes", "wait", "no")}
-    lead = changed[0]["text"] if changed else f"{counts['yes']} bullish, {counts['wait']} split, {counts['no']} bearish on your stocks"
+    lead = changed[0]["text"] if changed else f"On your stocks, experts are positive on {counts['yes']}, mixed on {counts['wait']}, negative on {counts['no']}"
     subject = (f"Your week: {lead}" if kind == "weekly" else lead + (f" and {len(notes) - 1} more" if changed and len(notes) > 1 else "")) + " · Econova"
     tone = {"good": ("#E6F4EA", "#1A7F37"), "bad": ("#FDECEA", "#B42318"), "warn": ("#FFF4D6", "#8A5A00"), "info": ("#E4EBF5", "#1D3F73")}
     chips = "".join(f'<div style="margin:0 0 6px;padding:8px 12px;border-radius:8px;background:{tone[n["tone"]][0]};color:{tone[n["tone"]][1]};font-size:14px;font-weight:600">{e(n["text"])}</div>'
@@ -123,24 +124,24 @@ def compose(user, view, kind, today, site):
                  f'<td align="right" style="padding:9px 8px;border-bottom:1px solid #E5E9F0;font-size:14px;color:{"#1A7F37" if (move or 0) > 0 else "#B42318" if (move or 0) < 0 else "#5C6878"}">{pct(move)}</td></tr>')
     th = 'style="padding:6px 8px;font-size:11px;color:#5C6878;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #E5E9F0"'
     name = (user.get("name") or "").split(" ")[0]
-    preview = " · ".join(n["text"] for n in notes[:3]) or f"{counts['yes']} bullish, {counts['wait']} split, {counts['no']} bearish"
+    preview = " · ".join(n["text"] for n in notes[:3]) or f"Experts: {counts['yes']} positive, {counts['wait']} mixed, {counts['no']} negative"
     page = f"""<div style="display:none;max-height:0;overflow:hidden;opacity:0">{e(preview)}</div>
 <div style="background:#EEF1EF;padding:24px 12px;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18222B">
 <div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #DCE2EA;border-radius:12px;padding:22px">
 <div style="font-weight:700;font-size:16px;margin-bottom:14px"><span style="display:inline-block;width:20px;height:20px;border-radius:5px;background:#1D3F73;vertical-align:-4px;margin-right:8px;color:#fff;font-size:13px;line-height:20px;text-align:center;font-weight:700">E</span>Econova</div>
 <div style="font-size:20px;font-weight:700;margin-bottom:4px">{e('Your week in stocks' if kind == 'weekly' else 'Your stocks today')}{', ' + e(name) if name else ''}</div>
-<div style="color:#5C6878;font-size:13px;margin-bottom:14px">{today:%A %d %B %Y} · {counts['yes']} bullish · {counts['wait']} split · {counts['no']} bearish</div>
+<div style="color:#5C6878;font-size:13px;margin-bottom:14px">{today:%A %d %B %Y} · experts: {counts['yes']} positive · {counts['wait']} mixed · {counts['no']} negative</div>
 {chips}
 <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin-top:8px">
-<tr><th {th} align="left">Stock</th><th {th}>Experts</th><th {th} align="right">Strength</th><th {th} align="right">Price</th><th {th} align="right">{'Week' if kind == 'weekly' else 'Today'}</th></tr>
+<tr><th {th} align="left">Stock</th><th {th}>Experts</th><th {th} align="right">How strong</th><th {th} align="right">Price</th><th {th} align="right">{'Week' if kind == 'weekly' else 'Today'}</th></tr>
 {body}</table>
-<div style="margin:18px 0 6px"><a href="{e(site)}" style="display:inline-block;background:#1D3F73;color:#fff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:8px">Open my dashboard</a></div>
+<div style="margin:18px 0 6px"><a href="{e(site)}" style="display:inline-block;background:#1D3F73;color:#fff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:8px">Open Econova</a></div>
 <div style="color:#5C6878;font-size:12px;margin-top:16px;line-height:1.5">Econova sums up what market experts said and how they have done. It is not personal financial advice, and experts are often wrong.<br>
 You get this because you are an Econova member. <a href="{e(site)}#/account" style="color:#1D3F73">Change or stop these emails</a>.</div>
 </div></div>"""
     text = "\n".join([lead, ""] + [n["text"] for n in notes[:6]] + [""] +
-                     [f"{r['ticker']:<7} {SIGNAL[r['signal']][0]:<5} {str(r.get('confidence_pct') or '—'):>3}%  {money(r.get('price'), r.get('currency'))}" for r in rows[:30]] +
-                     ["", f"Open your dashboard: {site}", f"Change or stop these emails: {site}#/account",
+                     [f"{r['ticker']:<7} {SIGNAL[r['signal']][0]:<8} {str(r.get('confidence_pct') or '—'):>3}%  {money(r.get('price'), r.get('currency'))}" for r in rows[:30]] +
+                     ["", f"Open Econova: {site}", f"Change or stop these emails: {site}#/account",
                       "Econova sums up what market experts said; it is not personal financial advice."])
     return subject, page, text
 

@@ -9,6 +9,7 @@ Every outside source Econova uses, what for, how often, and what must change bef
 | **Yahoo Finance** | Month-end prices since listing (with dividends), SPY and INR=X, for the time machine | Public chart endpoint | Weekly a stock | No contract | The same licensed feed, with history and dividends; `app/history.py` |
 | **Yahoo Finance**, Stooq fallback | Daily closes, a year per stock | Public chart endpoints | Until the day's close is in, at most every 2 hours | No contract | A licensed price feed with display rights (Polygon, Twelve Data, Finnhub, EODHD); one function in `app/prices.py` |
 | **TipRanks** | Consensus, price target, Smart Score, sentiment, insider and hedge-fund scores, results date | TipRanks MCP (`TIPRANKS_API_KEY`) | A few batches a weekday, within 50 calls a month | Free developer key | A commercial licence to show their data to customers |
+| **SEC EDGAR** | Each company's filed sales, profit, cash and debt; its 8-K notices | data.sec.gov, no key; `SEC_CONTACT` says who is asking | Figures weekly a stock, notices daily for members' stocks | Free, public | Fine; stay under 10 requests a second |
 | **Kalshi** | Odds: Fed decision, CPI, jobs, recession | Public market-data API, no key | Once a day | Free | Check Kalshi's terms for commercial display |
 | **Nasdaq Trader** | The US symbol list for search | Public symbol files (FTP mirrors) | When `make_symbols.py` is run | Free | Fine |
 | **Google Finance** | Nothing read; a link from each stock page | Link only | — | — | — |

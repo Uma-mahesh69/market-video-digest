@@ -2,6 +2,18 @@
 
 What changed in Econova, newest first. (Entries before 26 November are about the earlier desktop version, Market Digest.)
 
+## Unreleased: why a stock moved, company health, and an advice preview for the team (29 Dec 2026)
+
+- **Why did it move?** For moves of 2% or more: the market, similar companies or a company filing, with a link; or
+  "no clear reason".
+- **Is the company healthy?** Sales, profit and debt, from the companies' own filings to the SEC (new data source).
+- **Advice, closed to members.** "Consider buying more / Keep it / Consider selling some", with reasons, only for
+  accounts marked `advice: true`. Every view is recorded and checked after three months. How often it is right is not
+  known yet.
+- `cloud/tools/backtest.py` replays the price and company checks over past years.
+- Emails now say Positive, Mixed, Negative.
+- New optional secret `SEC_CONTACT`; new database rules for `advice` and `config`.
+
 ## Unreleased: the website is rebuilt around a one-minute brief (29 Dec 2026)
 
 The structure only; the engine and its data are unchanged.

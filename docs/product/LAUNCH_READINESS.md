@@ -16,6 +16,20 @@ The product is built to stay on the "general information" side: the same signal 
 analysts said, with a disclaimer on every page and in every email, and terms that say so. That helps and is not a
 guarantee. **Get a written opinion from a securities lawyer in each country you sell in.**
 
+### Before advice is opened to members
+
+The team preview gives a view per stock and, from the member's own holdings, a personal one ("40% of your money is in
+it: consider selling some"). That is **personalised advice**, a different matter from describing experts. Ask the
+lawyer, at least:
+
+1. Do we need to register as an investment adviser (US), or does any exemption cover a view shaped by a person's own
+   holdings? The publisher's exemption is for general, impersonal commentary.
+2. What must be said on the screen, and what may never be said?
+3. May TipRanks ratings and prices feed a recommendation under their terms?
+4. Who is responsible when a view is wrong?
+
+Until the answers are written down, `config/advice` is not created.
+
 ## 2. Data licences
 
 | Data | Today | Needed for a paid product |
@@ -23,6 +37,7 @@ guarantee. **Get a written opinion from a securities lawyer in each country you 
 | **TipRanks** ratings, targets, Smart Score | A free developer key (50 calls a month) | A commercial licence that allows showing their data to your customers. Ask TipRanks. |
 | **Prices** | Yahoo Finance's public chart data (no contract) | A licensed feed with display rights (Polygon, Twelve Data, Finnhub, EOD Historical Data). `app/prices.py` has one function to replace. |
 | **Videos** | Gemini reads public YouTube links; the site links to the moment and stores only short notes | Check YouTube's terms and each channel's for commercial summarising. Linking and brief quotation is the usual safe ground. |
+| **SEC** filings and figures | Free, public, from data.sec.gov; readers must say who they are (`SEC_CONTACT`) and stay under 10 requests a second | Nothing further |
 | **Kalshi** odds | Public market data, no key | Check Kalshi's terms for commercial display |
 | **Gemini** | Free tier | On the free tier Google may use what is sent to improve its products, and the daily limits are low. Use a paid key. |
 

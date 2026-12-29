@@ -16,5 +16,6 @@ The short version:
   for action and the current page.
 - No trading words before a fold: positive and negative, not bullish and bearish. New features go under More.
 - Sentence case everywhere; no all-caps labels, no filled pills, no gradient decoration, no entrance animations.
-- The view is a square mark plus the word (`sig()` in ui.js). Describe experts; never tell the member to buy or sell.
+- The view is a square mark plus the word (`sig()` in ui.js). Describe experts; never tell the member to buy or sell. The
+  one exception is the advice preview, closed to members until legal clearance (DESIGN.md, "Advice").
 - Check 390px wide, dark mode, and run `node cloud/tests/e2e.cjs`.

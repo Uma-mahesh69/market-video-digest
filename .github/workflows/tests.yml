@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: "22"
       - run: for f in cloud/web/js/*.js; do node --check "$f"; done
-      - run: node --test cloud/tests/whatif.test.mjs cloud/tests/portfolio.test.mjs cloud/tests/brief.test.mjs
+      - run: node --test cloud/tests/whatif.test.mjs cloud/tests/portfolio.test.mjs cloud/tests/brief.test.mjs cloud/tests/advice.test.mjs
 
   # The whole product in a real browser, against local Firebase emulators filled with invented data (no secrets).
   browser:

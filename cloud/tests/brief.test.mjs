@@ -51,3 +51,13 @@ test('one heavy stock is put as a sum; a spread-out list is left alone', () => {
   assert.match(h.why, /\$1,000, or 10% of everything/);
   assert.equal(heavy([row('A', { weight: 20, value: 1 })], 5), null);
 });
+
+test('a big move says why when we know, and says so when we do not', () => {
+  const row = { ticker: 'AAA', name: 'Acme', as_of: '2026-12-28', change_pct_day: -6, signal: 'none' };
+  const why = reasons => ({ day: '2026-12-28', reasons });
+  const filed = brief([{ ...row, why: why([{ kind: 'filing', text: 'The company published its results that day.', link: 'https://www.sec.gov/x' }]) }]).items[0];
+  assert.match(filed.why, /published its results/);
+  assert.equal(filed.source.href, 'https://www.sec.gov/x');
+  assert.match(brief([{ ...row, why: why([{ kind: 'talk', text: 'Ann was negative on it' }]) }]).items[0].why, /no clear reason/);
+  assert.doesNotMatch(brief([{ ...row, why: { day: '2026-12-01', reasons: [] } }]).items[0].why, /reason/);   // an old day says nothing
+});

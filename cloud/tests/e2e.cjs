@@ -116,8 +116,8 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   await p.fill('.search input', 'nvid'); await wait(p, 400); await p.locator('.search .results button').first().click(); await p.waitForSelector('.sheet'); await wait(p);
   ok('search opens a stock page', (await p.evaluate(() => location.hash)) === '#/s/NVDA');
   const text = await p.locator('.page').textContent();
-  ok('stock page: four plain questions first, then both sides and the chart; the rest is folded', ['What do experts think?', 'How has the price moved?', 'Is anything coming up?', 'How much does it matter to you?', 'Why some like it', 'Why some do not'].every(t => text.includes(t))
-    && await p.locator('.qa').count() === 4 && await p.locator('details.fold').count() >= 6 && await p.locator('details.fold[open]').count() === 0);
+  ok('stock page: plain questions first, then both sides and the chart; the rest is folded', ['What do experts think?', 'How has the price moved?', 'Is the company healthy?', 'Is anything coming up?', 'How much does it matter to you?', 'Why some like it', 'Why some do not'].every(t => text.includes(t))
+    && await p.locator('.qa').count() <= 6 && await p.locator('details.fold').count() >= 6 && await p.locator('details.fold[open]').count() === 0);
   const visible = await p.locator('.page').innerText(), shown = visible.split(/\s+/).length;
   ok('stock page: short enough to read at a glance (folded detail hidden)', shown < 420, shown + ' words shown');
   ok('stock page: no trading jargon before the folds are opened', !/\b(bullish|bearish|RSI|P\/E|volatility|beta|Smart Score)\b/i.test(visible));
@@ -221,6 +221,40 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   const [download] = await Promise.all([p.waitForEvent('download'), p.click('text=Download my data')]);
   ok('my data can be downloaded', download.suggestedFilename() === 'econova-my-data.json');
 
+  // ---- 5b. advice: nobody but the team sees it, until it is opened to everyone
+  const DOCS = FS.replace('/members', ''), admin = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
+  const preview = async on => (await fetch(`${FS}/${encodeURIComponent(email)}?updateMask.fieldPaths=advice`, { method: 'PATCH', headers: admin, body: JSON.stringify({ fields: { advice: { booleanValue: on } } }) })).ok;
+  const openToAll = async on => on ? (await fetch(`${DOCS}/config?documentId=advice`, { method: 'POST', headers: admin, body: JSON.stringify({ fields: { open: { booleanValue: true } } }) })).ok
+    : (await fetch(`${DOCS}/config/advice`, { method: 'DELETE', headers: admin })).ok;
+  await openToAll(false);
+  const visit = async (h, sel) => { await p.goto(BASE + '/' + h); await p.reload(); await p.waitForSelector(sel, { timeout: 15000 }); await wait(p, 900); };
+  const cannotRead = async () => denied(await fire(p, async (fs, db) => (await fs.getDoc(fs.doc(db, 'advice', 'NVDA'))).exists())) && denied(await fire(p, async (fs, db) => (await fs.getDocs(fs.collection(db, 'advice'))).size));
+  await visit('#/', '.head.day');
+  const noPlan = await p.locator('.plan').count() === 0;
+  await visit('#/s/NVDA', '.sheet');
+  ok('advice: an ordinary member sees none, on Today or on a stock', noPlan && await p.locator('.advice').count() === 0 && !(await p.locator('.page').textContent()).includes('What we would do'));
+  ok('advice rules: an ordinary member cannot read it, write it, open it to everyone or give themselves the preview', await cannotRead()
+    && denied(await fire(p, async (fs, db) => fs.setDoc(fs.doc(db, 'advice', 'NVDA'), { lean: 'add' })))
+    && denied(await fire(p, async (fs, db) => fs.setDoc(fs.doc(db, 'config', 'advice'), { open: true })))
+    && denied(await fire(p, async (fs, db, auth) => fs.setDoc(fs.doc(db, 'members', auth.currentUser.email), { advice: true }))));
+  await preview(true);
+  await visit('#/', '.plan');
+  const planText = await p.locator('.plan').innerText();
+  const mine = await fire(p, async (fs, db, auth) => (await fs.getDoc(fs.doc(db, 'users', auth.currentUser.uid))).data().stocks.length);
+  ok('advice preview: Today says what we would do with each stock, one line and one reason each, marked as a preview', await p.locator('.plan-l a').count() === mine && planText.includes('Team preview')
+    && (await p.locator('.plan-l .do').allTextContents()).every(w => /^(Consider buying more|Keep it|Consider selling some|Not enough to say|Worth a closer look|No strong reason to buy|Be careful with this one)$/.test(w.trim())), (await p.locator('.plan-l .do').allTextContents()).join(', '));
+  ok('advice preview: with all the typed money in one stock, it says to consider selling some of it', (await p.locator('.plan-l a').first().innerText()).includes('100% of your money'));
+  await visit('#/s/NVDA', '.advice');
+  const card = await p.locator('.advice').innerText();
+  ok('advice preview: the stock page says what, why, how sure we can be, and that it is a preview', ['Team preview', 'What we would do', 'Why', 'we do not know yet', 'at least a year'].every(x => card.includes(x)) && await p.locator('.advice .verdict').count() === 1);
+  await preview(false);
+  await visit('#/s/NVDA', '.sheet');
+  ok('advice: taking the preview away hides it again at once', await p.locator('.advice').count() === 0 && await cannotRead());
+  await openToAll(true);
+  await visit('#/s/NVDA', '.advice');
+  ok('advice: the one switch opens it to every member', await p.locator('.advice').count() === 1);
+  await openToAll(false);
+
   // ---- 6. the security rules, as this signed-in user
   const uid = await fire(p, async (fs, db, auth) => auth.currentUser.uid);
   ok('rules: I can read my own account', (await fire(p, async (fs, db, auth) => (await fs.getDoc(fs.doc(db, 'users', auth.currentUser.uid))).data().email)) === email);
@@ -253,10 +287,12 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   await signIn(phone);
   const fits = async () => !(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth));
   let allFit = await fits();
+  await preview(true); await phone.reload(); await phone.waitForSelector('.shell'); await wait(phone, 1500); allFit = allFit && await fits();
   for (const h of ['#/stocks', '#/check', '#/more', '#/s/NVDA', '#/ideas', '#/analysts', '#/record', '#/tools', '#/practice', '#/whatif/NVDA,AAPL', '#/portfolio', '#/calendar', '#/help', '#/account']) { await phone.goto(BASE + '/' + h); await wait(phone, 1100); allFit = allFit && await fits(); }
   ok('phone: no page scrolls sideways', allFit);
   ok('phone: the tab bar replaces the side menu', await phone.locator('.tabbar').isVisible() && !(await phone.locator('.side').isVisible()));
   await phone.context().close();
+  await preview(false);
 
   // ---- 8. taken off the list: no access at once, but their own saved list stays theirs
   await revoke(email);

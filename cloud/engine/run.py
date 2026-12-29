@@ -8,7 +8,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import CLOUD, ROOT, access, cards as cards_mod, longrun, mail, odds as odds_mod, street as street_mod, videos
+from . import CLOUD, ROOT, access, advice as advice_mod, brain, cards as cards_mod, longrun, mail, odds as odds_mod, street as street_mod, videos
 from .store import doc_id
 import digest as dg
 import prices
@@ -93,8 +93,27 @@ def themes_of(cfg, made_today, log):
         return None
 
 
+def write_advice(store, work, new_cards, cache, today):
+    """The team-only advice, one document a stock, plus how past views did. Only what changed is written."""
+    previous = work.json("advice.json", None)
+    if previous is None:
+        previous = {k: v for k, v in store.all("advice").items() if not k.startswith("_")}
+        previous = {v.get("ticker"): v for v in previous.values() if v.get("ticker")}
+    docs = advice_mod.build(new_cards, previous, today)
+    hashes, written = work.json("advice_h.json", {}), 0
+    for key, doc in [(doc_id(t), d) for t, d in docs.items()] + [("_record", advice_mod.judge(docs, cache, today))]:
+        h = cards_mod.fingerprint(doc)
+        if hashes.get(key) != h:
+            store.set("advice", key, doc)
+            hashes[key] = h
+            written += 1
+    work.put("advice.json", {**previous, **docs})
+    work.put("advice_h.json", hashes)
+    return written
+
+
 def run(store, settings, sources=None, now=None, log=print, work=None, read_videos=True, force_mail=None, reader=videos.read,
-        price_fetcher=None, tipranks_client=None, mail_sender=mail.send, odds_reader=None, history_fetcher=None):
+        price_fetcher=None, tipranks_client=None, mail_sender=mail.send, odds_reader=None, history_fetcher=None, sec_reader=None):
     now = now or datetime.now(timezone.utc)
     today = now.date()
     sources = sources or load_sources()
@@ -169,6 +188,13 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
     street = step("TipRanks", lambda: street_mod.refresh(settings.get("tipranks_api_key"), state, street, universe, mine, today,
                                                          sources["limits"], log, client=tipranks_client), street) or street
 
+    # 4b. what the companies filed with the SEC (their figures and their news), a few a run
+    company = {t: c["company"] for t, c in prev.items() if c.get("company")}
+    news = {t: c["filings"] for t, c in prev.items() if c.get("filings")}
+    if sec_reader:
+        movers = [t for t, c in prev.items() if abs(c.get("change_pct_day") or 0) >= brain.NOTABLE]
+        step("SEC", lambda: sec_reader(state, company, news, universe, mine, movers, today, work, log=log))
+
     # 5. the cards and the market pages; only what changed is written
     made_today = [n for n in notes if str((n.get("_video") or {}).get("published") or "")[:10] >= (today - timedelta(days=1)).isoformat()]
     if made and (state.get("themes") or {}).get("day") != today.isoformat():
@@ -176,7 +202,7 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
         if got:
             state["themes"] = {"day": today.isoformat(), "items": got}
     themes = (state.get("themes") or {}).get("items") or []
-    built = step("Build", lambda: cards_mod.build(pairs, cache, street, prev, universe, today, sources, themes, hist))
+    built = step("Build", lambda: cards_mod.build(pairs, cache, street, prev, universe, today, sources, themes, hist, company, news))
     written = 0
     if built:
         new_cards, charts, docs = built
@@ -205,6 +231,8 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
             store.set("public", "demo", demo)
             hashes["public/demo"] = cards_mod.fingerprint(demo)
             written += 1
+        # 5b. advice: its own collection, which the rules open to the team only (see advice.py)
+        written += step("Advice", lambda: write_advice(store, work, new_cards, cache, today), 0)
         for key in requests:
             store.delete("requests", key)
         work.put("cards.json", new_cards)

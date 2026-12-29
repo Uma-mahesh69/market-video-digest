@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-from cloud.engine import run as engine  # noqa: E402
+from cloud.engine import run as engine, sec  # noqa: E402
 
 STOCKS = [  # ticker, name, sector, start price, drift a day (%), swing a day (%), market cap ($bn), P/E, dividend %
     ("NVDA", "Nvidia", "Technology", 172, 0.28, 2.2, 4400, 48, 0.02), ("AAPL", "Apple", "Technology", 265, 0.10, 1.2, 4100, 33, 0.4),
@@ -137,6 +137,39 @@ def long_history(closes, today, years=12, seed=11):
     return out
 
 
+def fake_sec(closes, today, seed=5):
+    """Answers like the SEC's data service, with invented yearly figures and filings. The business figures follow each
+    example stock's price drift, so good and worrying companies both appear."""
+    rng = random.Random(seed)
+    facts, lists = {}, {}
+    end, before = date(today.year - 1, 12, 31), date(today.year - 2, 12, 31)
+    for k, (t, _, _, _, drift, _, cap, *_) in enumerate(STOCKS):
+        sales = cap * 1e9 / rng.uniform(5, 12)
+        grew = 1 + max(-0.15, min(0.6, drift * 0.9 + rng.gauss(0.05, 0.05)))
+        margin = max(-0.12, min(0.5, drift * 0.8 + rng.gauss(0.14, 0.07)))
+        year = lambda last, value: {"start": date(last.year, 1, 1).isoformat(), "end": last.isoformat(), "val": round(value), "filed": date(last.year + 1, 2, 10).isoformat()}
+        level = lambda value: {"end": end.isoformat(), "val": round(value), "filed": date(today.year, 2, 10).isoformat()}
+        tag = lambda *rows: {"units": {"USD": list(rows)}}
+        facts[k + 1] = {"facts": {"us-gaap": {
+            "Revenues": tag(year(before, sales / grew), year(end, sales)), "NetIncomeLoss": tag(year(end, sales * margin)),
+            "NetCashProvidedByUsedInOperatingActivities": tag(year(end, sales * max(0.02, margin + 0.04))),
+            "LongTermDebt": tag(level(sales * rng.uniform(0.05, 0.9 if drift < 0 else 0.4))),
+            "CashAndCashEquivalentsAtCarryingValue": tag(level(sales * rng.uniform(0.08, 0.35)))}}}
+    day = closes["^GSPC"]["closes"][-1][0]
+    said = {"NVDA": "2.02,9.01", "TSLA": "5.02", "ORCL": "2.03,9.01", "LLY": "8.01"}
+    for k, (t, *_) in enumerate(STOCKS):
+        rows = [(day, said[t])] if t in said else []
+        lists[k + 1] = {"filings": {"recent": {"form": ["8-K"] * len(rows), "filingDate": [d for d, _ in rows], "items": [i for _, i in rows],
+                                               "accessionNumber": [f"0000000000-26-{k:06d}" for _ in rows], "primaryDocument": ["example.htm" for _ in rows]}}}
+
+    def get(url):
+        if url == sec.TICKERS_URL:
+            return {str(k): {"ticker": s[0], "cik_str": k + 1} for k, s in enumerate(STOCKS)}
+        cik = int(url.rsplit("CIK", 1)[1].split(".")[0])
+        return facts.get(cik) if "companyfacts" in url else lists.get(cik)
+    return get
+
+
 class FakeTipRanks:
     """Answers like TipRanks' MCP server, from the invented records."""
 
@@ -170,7 +203,8 @@ def fill(store, today=None, work=None, log=print):
         store.set("videos", vid, {"published": n["_video"]["published"], "channel": n["_video"]["channel"], "title": n["_video"]["title"],
                                   "notes": json.dumps(n, separators=(",", ":"))})
     store.set("users", "demo-user", DEMO_USER)
-    store.set("members", DEMO_USER["email"], {"email": DEMO_USER["email"], "added": today.isoformat()})   # the private beta
+    # the private beta; advice: true lets this example account see the team's advice preview
+    store.set("members", DEMO_USER["email"], {"email": DEMO_USER["email"], "added": today.isoformat(), "advice": True})
     sources = engine.load_sources()
     sources["base_tickers"] = [s[0] for s in STOCKS] + ["SPY"]
     sources["analysts"] = [a[0] for a in ANALYSTS[:3]]
@@ -192,7 +226,8 @@ def fill(store, today=None, work=None, log=print):
         return longer[symbol]
     return engine.run(store, {"site": "http://localhost:5000/"}, sources=sources, now=now, log=log, work=work, read_videos=False,
                       price_fetcher=fetch, tipranks_client=FakeTipRanks(street), odds_reader=fake_odds,
-                      history_fetcher=fetch_history)
+                      history_fetcher=fetch_history,
+                      sec_reader=lambda *a, **k: sec.refresh(*a, getter=fake_sec(closes, today), **k))
 
 
 def fake_odds(now=None, log=print):

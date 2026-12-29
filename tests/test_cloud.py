@@ -402,7 +402,7 @@ class Emails(Globals):
         view = mail.user_view(user, all_cards)
         self.assertEqual([r["ticker"] for r in view["rows"]], [no, "KO"])
         texts = [n["text"] for n in view["notes"]]
-        self.assertIn(f"You own {no} and the experts are bearish on it", texts)
+        self.assertIn(f"You own {no} and the experts are negative on it", texts)
         self.assertIn(f"{no} is 100% of your portfolio", texts)
 
     def test_who_gets_which_email(self):
@@ -425,9 +425,9 @@ class Emails(Globals):
         all_cards["KO"]["changed"] = {"from": "wait", "to": "yes", "on": "2026-11-16"}
         user = {"email": "a@b.c", "stocks": [{"t": "KO"}]}
         changed = lambda today, days: [n["text"] for n in mail.user_view(user, all_cards, today, days)["notes"] if n.get("changed")]
-        self.assertEqual(changed(date(2026, 11, 17), 1), ["KO turned Bullish (was Split)"])   # the morning after: reported, and first
+        self.assertEqual(changed(date(2026, 11, 17), 1), ["KO turned Positive (was Mixed)"])   # the morning after: reported, and first
         self.assertEqual(changed(date(2026, 11, 18), 1), [])                              # not again
-        self.assertEqual(changed(date(2026, 11, 21), 7), ["KO turned Bullish (was Split)"])   # the weekly summary still has it
+        self.assertEqual(changed(date(2026, 11, 21), 7), ["KO turned Positive (was Mixed)"])   # the weekly summary still has it
 
     def test_an_account_with_broken_data_is_skipped_not_fatal(self):
         _, all_cards = self.cards()
@@ -780,13 +780,13 @@ class FollowsAndFeedback(unittest.TestCase):
     def test_new_calls_from_followed_analysts_are_news(self):
         user = {"email": "a@b.c", "follows": ["Dan Ives", "Tom Lee", 7], "stocks": [{"t": "KO"}]}
         got = mail.followed_calls(user, self.EXPERTS, self.TODAY)
-        self.assertEqual([n["text"] for n in got], ["Dan Ives (4.5 stars) is bullish on TSLA"])   # an old call and a neutral one are not news
+        self.assertEqual([n["text"] for n in got], ["Dan Ives (4.5 stars) is positive on TSLA"])   # an old call and a neutral one are not news
         self.assertEqual(mail.followed_calls({"follows": "Dan Ives"}, self.EXPERTS, self.TODAY), [])
         cards_ = {"KO": {"ticker": "KO", "name": "Coca-Cola", "price": 60, "currency": "USD", "signal": "wait", "confidence_pct": 30, "calls": {}}}
         view = mail.user_view({**user, "prefs": {"daily": "changes"}}, cards_, self.TODAY, analysts=self.EXPERTS)
         self.assertTrue(mail.wants({**user, "prefs": {"daily": "changes"}}, "daily", view, self.TODAY), "a followed analyst's call is reason enough")
         subject, page, text = mail.compose(user, view, "daily", self.TODAY, "https://x.example/")
-        self.assertIn("Dan Ives (4.5 stars) is bullish on TSLA", page)
+        self.assertIn("Dan Ives (4.5 stars) is positive on TSLA", page)
 
     def test_feedback_is_emailed_to_the_team_then_removed(self):
         store, sent = MemoryStore(), []

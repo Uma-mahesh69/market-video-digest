@@ -38,7 +38,7 @@ problem changes before anything more is built.
 
 ## Not being worked on
 
-Advice or recommendations, trading, India-specific work, native apps, and new features. Already built and kept, but
+Showing advice to members (it is built as a team preview and waits for a lawyer), trading, India-specific work, native apps, and other new features. Already built and kept, but
 not developed further: time machine, portfolio analysis, practice portfolio, prediction-market odds, price patterns.
 
 Ideas parked until the gates pass: instant alerts, hosted MCP server for members, more channels, insider filings,

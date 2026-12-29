@@ -173,6 +173,18 @@ a.blk:hover{text-decoration:none;background:color-mix(in srgb,var(--brand) 24%,v
 .head.day h1{font-size:40px}.head.day{margin-top:var(--s5)}
 .today{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:var(--s4) var(--s10);align-items:start}
 .looks{padding:4px var(--s6)}
+/* advice (the team's preview): the verdict is the loud thing, everything under it quiet */
+.advice{margin-bottom:var(--s5)}.advice h2{margin-top:var(--s2)}
+.advice .verdict{font-size:30px;font-weight:700;font-stretch:var(--cond);line-height:1.15;margin-bottom:var(--s4)}
+.verdict .mark,.plan .mark,.checks .mark{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:9px;background:var(--grey);flex:none}
+.verdict .mark{width:15px;height:15px}
+:is(.verdict,.plan,.checks) .mark.good{background:var(--green)}:is(.verdict,.plan,.checks) .mark.bad{background:var(--red)}:is(.verdict,.plan,.checks) .mark.warn{background:var(--amber)}
+.adv-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--s4) var(--s6);margin-bottom:var(--s4)}
+.adv-g h3{font-size:13.5px;font-weight:600;color:var(--muted);margin-bottom:4px}.adv-g ul{padding-left:18px;color:var(--ink-2)}.adv-g li{margin-bottom:4px}
+.plan-l a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:12px 0;border-top:1px solid var(--line-2);color:var(--ink)}
+.plan-l .do{font-weight:600;text-align:right}.plan-l .small{grid-column:1/-1}.plan>.small{margin-bottom:var(--s3)}
+ul.reasons,ul.checks{margin-top:8px;color:var(--ink-2);line-height:1.55}ul.reasons{padding-left:18px}ul.checks{list-style:none;padding:0}
+ul.reasons li,ul.checks li{margin-bottom:4px}ul.reasons a{color:var(--link)}
 .look{display:grid;grid-template-columns:86px minmax(0,1fr);gap:4px 16px;padding:18px 0;border-bottom:1px solid var(--line-2)}
 .look:last-child{border-bottom:0}
 .look-t{display:grid;gap:5px;justify-items:start;align-content:start;padding-top:2px}.look-t .small{white-space:nowrap}

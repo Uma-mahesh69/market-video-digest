@@ -52,6 +52,7 @@ these (the name exactly as written, the value pasted):
 | `TIPRANKS_API_KEY` | The TipRanks key. |
 | `SMTP_USER` | The Gmail address the emails come from. |
 | `SMTP_PASSWORD` | The 16-letter app password. |
+| `SEC_CONTACT` | A team name and contact email, for example `Econova team@yourdomain.com`. The US regulator (SEC) asks automated readers to say who they are and may refuse those that do not. It is sent to the SEC with each request. |
 
 Optional, on the **Variables** tab next to Secrets: `CONTACT_EMAIL` (shown on the privacy and terms pages; the
 sending address is used if you leave it out), `MAIL_FROM_NAME` (default "Econova"), `SITE_URL` (only when you

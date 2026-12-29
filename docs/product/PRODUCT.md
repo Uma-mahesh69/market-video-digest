@@ -123,14 +123,19 @@ so the edge has to come from accuracy: only real opinions, attributed to the rig
 | **What the money says** | Prediction-market odds (Kalshi) on the Fed, inflation, jobs and recession, next to the experts | 1.0 |
 | **For AI agents** | A read-only MCP server: a member's own trading agent (Robinhood, Public) reads Econova's evidence; the member decides | Team preview (1.0); hosted for members: next |
 | **Private beta** | Invitation-only; strangers can ask for an invitation; members' feedback straight to the team | Live (waitlist: 1.0) |
-| **Trust and compliance** | Describes what experts say, never "buy this"; no personal advice; data kept to the minimum | Live |
+| **Why it moved, and is it healthy** | For a big move: the market, similar companies or a company filing, or "no clear reason". Three questions about the business from its own filings | Built |
+| **Advice** | What we would do with each stock you own, with the reason, what speaks against it, and what would change it | Team preview; waits for a lawyer |
+| **Trust and compliance** | Members are told what experts say, never "buy this"; advice is closed to them until cleared; data kept to the minimum | Live |
 
 Every part is described for members in [../guides/MEMBER_GUIDE.md](../guides/MEMBER_GUIDE.md) and the rules behind
 the numbers are in [../engineering/METHODOLOGY.md](../engineering/METHODOLOGY.md).
 
 ## How we keep it honest (and legal)
 
-- Econova **reports what experts said and how they did**. It never tells a person to buy or sell, and it does not
+- **Advice is being built but is closed to members** (decided 29 December 2026: build it now, the mentor handles the
+  legal side). Only the team sees it, marked as a preview. It opens to members only after a lawyer's written yes, and
+  then the terms, the front page's "What we will not do" and every footer must change first.
+- To members, Econova **reports what experts said and how they did**. It never tells them to buy or sell, and it does not
   know their finances. That is why the signal reads *Positive / Mixed / Negative* (a description of the experts) rather
   than *Yes / No* (an instruction), which in India could read as investment advice under SEBI's adviser rules.
 - Every number is reproducible: the rules for scoring are written in the app's "How it works" page.
@@ -158,7 +163,8 @@ kept. Week-four retention and clicks through to videos are not tracked yet.
 |---|---|
 | Experts on TV are often wrong | That is the point: we show it. The value is knowing who is right, not trusting everyone |
 | Small sample in the early months | Every record says how many calls it rests on; stars only after 3 scored calls |
-| Regulation (SEBI, SEC) | Describe, do not advise; no personal recommendations; disclaimers on every page and email |
+| Regulation (SEBI, SEC) | Members get descriptions only; advice is closed to them by the database rules until cleared |
+| Advice that turns out wrong | Every view is recorded and checked after three months; how often it is right is shown, including "not known yet" |
 | Data rights (video, prices) | Short quotes with links to the source; licensed price data before charging money |
 | Costs (AI reading, TipRanks quota) | Each video is read once for everyone; TipRanks calls spread across the month |
 

@@ -15,7 +15,7 @@ Live at **https://econova-digest.web.app** · private beta, invitation only.
 
 - **Where the experts stand** on each stock, weighted by who has been right, with both sides quoted and linked.
 - **Who has been right about it**, per stock, per expert and per show.
-- **A one-minute brief**: which of your stocks need a look today and why, in plain words. Information, never advice.
+- **A one-minute brief**: which of your stocks need a look today and why, in plain words. Information, not advice (an advice preview is built and closed to members until a lawyer clears it).
 - **Econova's track record**: the signal replayed and live, and what $10,000 would have become.
 - **A practice portfolio** with $10,000 of pretend money, **prediction-market odds** next to the experts, and a short
   email after the market closes, with calls from the experts they follow.
