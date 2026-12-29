@@ -223,9 +223,23 @@ profit 1, debt 0.5, price against Wall Street's target 0.75. The score is the we
 Then, in the person's own browser: a stock that is **40% or more** of their money says "Consider selling some"
 whatever the score; at 25% or more, "buying more" becomes "Keep it".
 
-**Is it any good? Not known.** Each change of view is written down with the price and checked three months later
-against the S&P 500. `python cloud/tools/backtest.py` replays the price and company checks over past years; it cannot
-replay experts or Wall Street, because we have no honest history of them. The weights are judgement, not fitted.
+**Is it any good? There is no evidence that it is.** `python cloud/tools/backtest.py` replayed the price and company
+checks every month from December 2021 to September 2026 on 66 large US companies (3,793 checks), and looked at the
+three months that followed, against the S&P 500 fund:
+
+| View then | Checks | Beat the market | Average lead |
+|---|---|---|---|
+| Add | 1,787 | 49% | +1.7% |
+| Keep | 1,540 | 47% | +1.3% |
+| Reduce | 195 | 48% | +2.3% |
+| Every stock | 3,793 | 48% | +1.6% |
+
+"Add" did no better than picking any of them, and "reduce" picks did slightly *better* than average. Caveats: only
+companies that are large today (which flatters the past, the "reduce" picks most), overlapping checks, no costs.
+Experts and Wall Street could not be replayed, because we have no honest history of them. The weights are judgement,
+not fitted, and have **not** been changed to make this table look better.
+
+Each change of view from now on is written down with the price and checked three months later.
 
 ## Limits, said in the product
 

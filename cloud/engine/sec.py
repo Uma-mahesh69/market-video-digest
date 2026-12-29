@@ -43,8 +43,11 @@ REVENUE = ("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "S
            "RevenueFromContractWithCustomerIncludingAssessedTax", "RevenuesNetOfInterestExpense")
 PROFIT = ("NetIncomeLoss", "ProfitLoss")
 CASH_IN = ("NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations")
-DEBT_WHOLE = ("LongTermDebt", "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities")
-DEBT_PARTS = (("LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations"), ("LongTermDebtCurrent", "DebtCurrent"))
+DEBT_WHOLE = ("LongTermDebt", "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities", "DebtLongtermAndShorttermCombinedAmount")
+# the long-term part and what falls due within a year, added together. The long-term part is required: the short
+# part alone is a sliver of the debt, and calling it the total would call a heavy borrower debt-free
+DEBT_LONG = ("LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations", "LongTermNotesPayable")
+DEBT_SOON = ("LongTermDebtCurrent", "DebtCurrent", "NotesPayableCurrent")
 CASH = ("CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents")
 
 
@@ -147,6 +150,15 @@ def _level(gaap, tags, as_of):
     return best
 
 
+def _at(gaap, tags, as_of, end):
+    """A balance on one particular date: (value, date), or (None, None)."""
+    for tag in tags:
+        for (_, day), value in _facts(gaap, tag, as_of).items():
+            if day == end:
+                return value, day
+    return None, None
+
+
 def fundamentals(data, as_of=None):
     """A company's condition from its filings, as it was known on `as_of` (YYYY-MM-DD; default: now). None when there
     is too little to say anything, or only old figures."""
@@ -159,10 +171,10 @@ def fundamentals(data, as_of=None):
     if not end or (today - _day(end)).days > STALE_PERIOD_DAYS:
         return None
     debt, debt_end = _level(gaap, DEBT_WHOLE, as_of)
-    parts = [_level(gaap, tags, as_of) for tags in DEBT_PARTS]
-    newest = max((d for _, d in parts if d), default=None)
-    if newest and (debt_end is None or newest > debt_end):
-        debt, debt_end = sum(v for v, d in parts if d == newest), newest
+    long_part, long_end = _level(gaap, DEBT_LONG, as_of)
+    if long_end and (debt_end is None or long_end > debt_end):
+        soon, soon_end = _at(gaap, DEBT_SOON, as_of, long_end)
+        debt, debt_end = long_part + (soon or 0), long_end
     if debt_end and (today - _day(debt_end)).days > STALE_PERIOD_DAYS:
         debt = None
     cash, _ = _level(gaap, CASH, as_of)

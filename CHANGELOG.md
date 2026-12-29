@@ -10,7 +10,8 @@ What changed in Econova, newest first. (Entries before 26 November are about the
 - **Advice, closed to members.** "Consider buying more / Keep it / Consider selling some", with reasons, only for
   accounts marked `advice: true`. Every view is recorded and checked after three months. How often it is right is not
   known yet.
-- `cloud/tools/backtest.py` replays the price and company checks over past years.
+- `cloud/tools/backtest.py` replays the price and company checks over past years. **First result, 2021 to 2026: they
+  did no better than picking any large company.** The advice card says so.
 - Emails now say Positive, Mixed, Negative.
 - New optional secret `SEC_CONTACT`; new database rules for `advice` and `config`.
 

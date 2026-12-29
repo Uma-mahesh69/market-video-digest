@@ -39,9 +39,12 @@ export function plan(rows, docs) {
     .filter(x => x.word).sort((a, b) => ORDER[a.tone] - ORDER[b.tone] || b.owned - a.owned || (b.weight || 0) - (a.weight || 0));
 }
 
+// What the replay over past years found (cloud/tools/backtest.py, 29 December 2026). Shown until real views are judged.
+export const TESTED = 'Tested on five past years, the price and company checks did no better than picking any large company. Expert opinions could not be tested.';
+
 // How past views did, in one honest sentence. rec: the engine's "_record" document.
 export function trackLine(rec) {
-  if (!rec || !rec.judged) return `How often this is right: we do not know yet.${rec && rec.since ? ' Every view is written down and checked three months later.' : ''}`;
+  if (!rec || !rec.judged) return `How often this is right: we do not know yet.${rec && rec.since ? ' Every view is written down and checked three months later.' : ''} ${TESTED}`;
   const right = (rec.add.right || 0) + (rec.reduce.right || 0);
   return `Of ${rec.judged} past “buy more” and “sell some” views checked after three months, ${right} were right.`;
 }

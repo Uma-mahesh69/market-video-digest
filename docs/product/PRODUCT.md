@@ -164,7 +164,7 @@ kept. Week-four retention and clicks through to videos are not tracked yet.
 | Experts on TV are often wrong | That is the point: we show it. The value is knowing who is right, not trusting everyone |
 | Small sample in the early months | Every record says how many calls it rests on; stars only after 3 scored calls |
 | Regulation (SEBI, SEC) | Members get descriptions only; advice is closed to them by the database rules until cleared |
-| Advice that turns out wrong | Every view is recorded and checked after three months; how often it is right is shown, including "not known yet" |
+| Advice that turns out wrong | First replay found no skill in the price and company checks. Every view is recorded and checked after three months; not opened to members until it shows skill |
 | Data rights (video, prices) | Short quotes with links to the source; licensed price data before charging money |
 | Costs (AI reading, TipRanks quota) | Each video is read once for everyone; TipRanks calls spread across the month |
 

@@ -47,6 +47,7 @@ test('the list puts what needs doing first', () => {
 
 test('it says when nobody knows yet how often it is right', () => {
   assert.match(trackLine(undefined), /we do not know yet/);
+  assert.match(trackLine(undefined), /no better than picking any large company/);
   assert.match(trackLine({ judged: 0, since: '2026-12-29' }), /checked three months later/);
   assert.match(trackLine({ judged: 5, add: { right: 2 }, reduce: { right: 1 } }), /Of 5 past .* 3 were right/);
 });

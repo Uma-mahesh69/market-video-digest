@@ -50,6 +50,14 @@ class CompanyFigures(unittest.TestCase):
         got = sec.fundamentals(ACME, "2026-03-01")              # as it was known then: nothing filed later is used
         self.assertEqual((got["sales"], got["sales_growth_pct"], got["margin_pct"]), (1000, 25.0, 12.0))
 
+    def test_the_short_part_of_a_debt_is_never_taken_for_the_whole(self):
+        year = ACME["facts"]["us-gaap"]["Revenues"]["units"]["USD"]
+        only_soon = facts(Revenues=year, DebtCurrent=[row(None, "2026-09-30", 7, "2026-11-01")])
+        self.assertIsNone(sec.fundamentals(only_soon, "2026-12-29")["debt"])
+        notes = facts(Revenues=year, LongTermNotesPayable=[row(None, "2026-09-30", 122, "2026-11-01")],
+                      NotesPayableCurrent=[row(None, "2026-09-30", 10, "2026-11-01")], DebtCurrent=[row(None, "2025-05-31", 7, "2025-07-01")])
+        self.assertEqual(sec.fundamentals(notes, "2026-12-29")["debt"], 132)
+
     def test_old_or_missing_figures_say_nothing(self):
         self.assertIsNone(sec.fundamentals(ACME, "2028-06-01"))
         self.assertIsNone(sec.fundamentals({}, "2026-12-29"))

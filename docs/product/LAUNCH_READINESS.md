@@ -30,6 +30,10 @@ lawyer, at least:
 
 Until the answers are written down, `config/advice` is not created.
 
+Apart from the law: the first test found no skill in the price and company checks
+([METHODOLOGY.md](../engineering/METHODOLOGY.md), section 13). A lawyer's yes does not make the views good. Open the
+"buy more" and "sell some" views only once the record of real views shows they beat picking at random.
+
 ## 2. Data licences
 
 | Data | Today | Needed for a paid product |
