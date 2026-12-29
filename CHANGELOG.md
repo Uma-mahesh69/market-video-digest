@@ -2,6 +2,19 @@
 
 What changed in Econova, newest first. (Entries before 26 November are about the earlier desktop version, Market Digest.)
 
+## Unreleased: the website is rebuilt around a one-minute brief (29 Dec 2026)
+
+The structure only; the engine and its data are unchanged.
+
+- **Today** replaces Home: one sentence (how many of your stocks need a look), your money drawn as a bar, and one plain
+  entry per stock: what happened, why it matters to you, the source. If nothing happened, it says so.
+- **Five doors in the menu**: Today, My stocks, Check a stock, My portfolio, More. Ideas, experts, track record, practice,
+  time machine and calendar are all still there, under More.
+- **The stock page and the portfolio answer plain questions first**; numbers and formulas are folded.
+- **Plain words**: Positive, Mixed, Negative instead of Bullish, Split, Bearish. The emails still use the old words.
+- Removed: the line that nudged members towards stocks the experts like but they do not own.
+- Fixed: panels on Home touching each other, the misplaced footer, the "2" shown on an open section.
+
 ## Unreleased: members are added in Firestore, not in a GitHub secret (22 Dec 2026)
 
 - Access to the private beta is now the `members` collection in Firestore (one document per address). Adding or

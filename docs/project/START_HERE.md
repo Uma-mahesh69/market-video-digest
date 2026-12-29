@@ -32,17 +32,31 @@ Rule of thumb: **if it is a thought, Notion. If it is a job, GitHub.**
 4. Pick the **one** most important thing for next week. Usually it is the top of the "Now" list in the
    [roadmap](../product/ROADMAP.md).
 
-## Where we are now (19 December 2026)
+## Where we are now (29 December 2026)
 
-- **Done:** the stricter "only real opinions count" rule, and the honest wording ("strength", not "confidence"),
-  are live on the site.
-- **Now:** check that the new rule works. Take 50 new calls and see if at least 45 are real opinions
-  ([issue #35](https://github.com/Uma-mahesh69/market-video-digest/issues/35)).
-- **Next, only you can do:** talk to the mentor ([#20](https://github.com/Uma-mahesh69/market-video-digest/issues/20))
-  and to 8 to 12 US investors ([#21](https://github.com/Uma-mahesh69/market-video-digest/issues/21)).
+- **Done:** the stricter "only real opinions count" rule, the honest wording, and adding members in Firebase are live.
+- **Now:** the website is rebuilt around a one-minute brief (the structure only). It goes live when its pull request is
+  merged.
+- **Next, only you can do:** take the customer pain points to the mentor
+  ([#20](https://github.com/Uma-mahesh69/market-video-digest/issues/20)), and talk to 8 to 12 US investors
+  ([#21](https://github.com/Uma-mahesh69/market-video-digest/issues/21)).
+- **Still open:** check 50 new calls by hand ([issue #35](https://github.com/Uma-mahesh69/market-video-digest/issues/35)).
 - **Not yet:** charging money. We need data licences and a lawyer's opinion first
   ([#28](https://github.com/Uma-mahesh69/market-video-digest/issues/28),
   [#29](https://github.com/Uma-mahesh69/market-video-digest/issues/29)).
+
+## What the GitHub Actions do
+
+A GitHub Action is a robot that does a chore for us. There are three that matter, and **none needs pausing**.
+
+| Robot | When it runs | What it does | If you paused it |
+|---|---|---|---|
+| **Engine** | By itself, a few times a day | Reads new videos, updates prices and ratings, sends the emails | The site goes stale, emails stop, and the experts' record gets a hole that is hard to fill later |
+| **Tests** | When code changes | Checks nothing is broken | Mistakes could reach the live site unnoticed |
+| **Deploy website** | When a website change is merged | Puts the new version live | Merged changes would not appear |
+
+Pause the Engine only if the bills for the video-reading AI or the ratings become a problem: Actions → Engine → ⋯ →
+Disable workflow. The same menu turns it back on.
 
 ## How we decide what to do next: gates
 

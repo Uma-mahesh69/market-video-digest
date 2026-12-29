@@ -8,7 +8,7 @@ where the experts with real track records stand on each (Bullish, Split or Beari
 To put it online, follow **[docs/operations/DEPLOY.md](../docs/operations/DEPLOY.md)**. Before charging customers, read
 **[docs/product/LAUNCH_READINESS.md](../docs/product/LAUNCH_READINESS.md)**.
 
-![My stocks: signals, what needs attention today, portfolio health](../docs/img/cloud-home.png)
+![Today: which of your stocks need a look, and why](../docs/img/cloud-home.png)
 
 *(Example data: invented analysts and prices.)* More: [the front page](../docs/img/cloud-front.png),
 [a stock page](../docs/img/cloud-stock.png), [on a phone](../docs/img/cloud-phone.png).

@@ -28,8 +28,8 @@ flowchart TD
     pick --> show[Show my dashboard]
   end
 
-  subgraph s3 [3. Home, the daily starting point]
-    home[Home: my stocks with a view on each,<br/>what is worth a look today]
+  subgraph s3 [3. Today, the daily starting point]
+    home[Today: which of my stocks need a look, and why]
     shares[Optional: add shares and price paid<br/>to see portfolio value]
     home -.-> shares -.-> home
   end
@@ -74,7 +74,7 @@ flowchart TD
   stock --> decide
   practice --> home
   wait --> emails
-  follow -- New calls appear<br/>on Home and in emails --> emails
+  follow -- New calls appear<br/>on Today and in emails --> emails
   change -- Yes --> home
   change -- No --> emails
 
@@ -92,7 +92,7 @@ team, and dotted arrows are optional.
 |---|---|---|---|
 | 1. Getting in | "Can I use this?" | Signs in with Google, or asks for an invitation | Access if invited; otherwise a clear page and a one-click request |
 | 2. Setting up | "Show me my stocks" | Picks a starter list, searches, or pastes a watchlist | A personal dashboard in about a minute |
-| 3. Home | "What changed today?" | Reads big moves and "For you today"; optionally adds shares | What needs attention, and portfolio health once shares are added |
+| 3. Today | "What changed today?" | Reads one sentence and one entry per stock that needs a look; optionally adds shares | What needs a look, and how much it matters once shares are added |
 | 4. Exploring | "Why, and who says so?" | Opens a stock, an expert, ideas, the calendar or the track record | Both sides in the experts' words, with their records and video links |
 | 5. Deciding | "What do I do with this?" | Weighs the evidence; may try it in the practice portfolio | Evidence, never advice; no real money moves inside Econova |
 | 6. Coming back | "Tell me when it matters" | Reads the emails, follows experts | A daily brief (every weekday, or only on changes) and a Saturday summary |

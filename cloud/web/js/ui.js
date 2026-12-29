@@ -45,21 +45,26 @@ export function ago(iso) {
 }
 export const safeUrl = u => (typeof u === 'string' && /^https:\/\//i.test(u) ? u : null);   // links from data: https only
 // The experts' view, in words that describe them rather than tell anyone what to do (see docs/product/PRODUCT.md).
-export const SIGNAL = { yes: 'Bullish', no: 'Bearish', wait: 'Split', none: '—' };
-export const SIGNAL_SAYS = { yes: 'Experts clearly favour it', no: 'Experts are clearly against it', wait: 'Experts are split', none: 'No expert views yet' };
+export const SIGNAL = { yes: 'Positive', no: 'Negative', wait: 'Mixed', none: '—' };
+// One call's direction, in the same words (the data says bullish and bearish)
+export const callWord = v => ({ bullish: 'positive', bearish: 'negative' })[v] || v;
+export const SIGNAL_SAYS = { yes: 'Most experts are positive', no: 'Most experts are negative', wait: 'Experts disagree', none: 'No expert has talked about it lately' };
 // The sentence under a signal, as strong as the confidence behind it: "clearly" only when it is.
 export function says(signal, conf) {
   if (signal !== 'yes' && signal !== 'no') return SIGNAL_SAYS[signal] || SIGNAL_SAYS.none;
   const yes = signal === 'yes';
   if (conf == null || conf >= 70) return SIGNAL_SAYS[signal];
-  if (conf >= 45) return yes ? 'Experts lean in favour' : 'Experts lean against it';
-  return yes ? 'Leaning bullish, on thin or mixed evidence' : 'Leaning bearish, on thin or mixed evidence';
+  if (conf >= 45) return yes ? 'Experts lean positive' : 'Experts lean negative';
+  return yes ? 'Slightly positive, but the evidence is thin' : 'Slightly negative, but the evidence is thin';
 }
+// How much stands behind a view, in two words, for lists.
+export const agreement = (signal, conf) => signal !== 'yes' && signal !== 'no' ? '' : conf == null ? '' : conf >= 70 ? 'Strong agreement' : conf >= 45 ? 'Some agreement' : 'Thin evidence';
 export const COLOR = { yes: 'var(--green)', no: 'var(--red)', wait: 'var(--amber)', none: 'var(--grey)' };
 
 // ---------------------------------------------------------------- icons (Lucide-style strokes, drawn here)
 const P = {
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   bulb: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.800 1-2.300A7 7 0 0 0 12 2z"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.870M16 3.130a4 4 0 0 1 0 7.750"/>',
@@ -121,11 +126,6 @@ export function stars(n) {
 
 // ---------------------------------------------------------------- small visuals
 export const sig = (s, big) => el('span.sig.' + s + (big ? '.lg' : ''), { text: SIGNAL[s] || '—', title: SIGNAL_SAYS[s] });
-export function confidence(card) {
-  if (card.confidence_pct == null) return el('span.mut', { text: '—' });
-  return el('.conf', {}, el('.track', {}, el('i', { style: { width: card.confidence_pct + '%', background: card.signal === 'wait' ? 'var(--grey)' : COLOR[card.signal] } })),
-    el('b', { text: card.confidence_pct + '%' }));
-}
 export function meter(parts) {   // [[count, color], ...]
   const total = parts.reduce((a, p) => a + p[0], 0) || 1, m = el('.meter');
   for (const [n, color] of parts) if (n) m.append(el('i', { style: { width: (100 * n / total) + '%', background: color } }));
@@ -134,7 +134,7 @@ export function meter(parts) {   // [[count, color], ...]
 export function split(calls) {
   const bull = calls.bullish || 0, bear = calls.bearish || 0, other = (calls.neutral || 0) + (calls.mixed || 0);
   if (!bull && !bear && !other) return el('span.mut', { text: '—' });
-  return el('.split', { title: `${bull} bullish, ${bear} bearish${other ? `, ${other} neutral or mixed` : ''} calls` },
+  return el('.split', { title: `${bull} positive, ${bear} negative${other ? `, ${other} neutral or mixed` : ''} calls` },
     el('.t', {}, el('span.up', { text: `${bull} ▲` }), '  ', el('span.down', { text: `${bear} ▼` })),
     meter([[bull, 'var(--green)'], [other, 'var(--grey)'], [bear, 'var(--red)']]));
 }
@@ -151,13 +151,6 @@ export function spark(values, w = 84, h = 26) {
   s.setAttribute('aria-label', `Three months: ${pct((values[values.length - 1] / values[0] - 1) * 100)}`);
   s.append(svg('polyline', { points: pts.join(' '), fill: 'none', stroke: values[values.length - 1] >= values[0] ? 'var(--green)' : 'var(--red)', 'stroke-width': 1.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
   return s;
-}
-// Confidence as a scoreboard figure: the number, and ten segments that fill with the view's colour.
-export function ring(pctValue, color) {
-  const on = pctValue == null ? 0 : Math.round(pctValue / 10);
-  return el('.ring', { role: 'img', 'aria-label': pctValue == null ? 'No strength yet' : `Strength ${pctValue}%` },
-    el('div', {}, el('.in', {}, el('b', { text: pctValue == null ? '—' : pctValue }), el('span', { text: pctValue == null ? 'no view yet' : '% strength' })),
-      el('.bar10', {}, Array.from({ length: 10 }, (_, i) => el('i', { style: { background: i < on ? color : null } })))));
 }
 export function priceChart(dates, closes, calls, currency) {
   const box = el('.chart'), W = 760, H = 260, padT = 14, padB = 22;
@@ -184,7 +177,7 @@ export function priceChart(dates, closes, calls, currency) {
     const key = i + c.view; seen[key] = (seen[key] || 0) + 1;
     if (seen[key] > 1) continue;
     const bull = c.view === 'bullish';
-    box.append(el('a', { href: c.link, target: '_blank', rel: 'noopener', title: `${day(c.day)} · ${c.analyst || c.channel}: ${c.view}`,
+    box.append(el('a', { href: c.link, target: '_blank', rel: 'noopener', title: `${day(c.day)} · ${c.analyst || c.channel}: ${callWord(c.view)}`,
       style: { position: 'absolute', left: `calc(${100 * x(i) / W}% - 7px)`, top: `calc(${100 * y(closes[i]) / H}% ${bull ? '+ 6px' : '- 20px'})`, width: '14px', height: '14px', color: bull ? 'var(--green)' : 'var(--red)', fontSize: '12px', lineHeight: '14px', textAlign: 'center', textDecoration: 'none' } }, bull ? '▲' : '▼'));
   }
   const tip = el('.tip', { hidden: true }); box.append(tip);

@@ -8,7 +8,7 @@ check: real devices, real Google accounts, real emails, and whether it makes sen
 | What | How | Must be |
 |---|---|---|
 | Unit tests | `python -m pytest -q tests` | all pass (200+) |
-| Whole product in a browser | start the emulators, load demo data, `node cloud/tests/e2e.cjs` (see cloud/README.md) | 84 of 84 |
+| Whole product in a browser | start the emulators, load demo data, `node cloud/tests/e2e.cjs` (see cloud/README.md) | 105 of 105 |
 | The live site | `node cloud/tests/live.cjs` | all pass |
 
 ## Platforms (manual)
@@ -23,7 +23,7 @@ Split the list: Anil takes the Android and Windows rows, Uma the iPhone and Mac 
 | iPhone | | | n/a | n/a |
 | iPad or tablet | | | n/a | n/a |
 
-On each: sign in, open Home, a stock page, Track record and the practice portfolio; rotate the phone; try dark
+On each: sign in, open Today, a stock page, Track record and the practice portfolio; rotate the phone; try dark
 mode (Account, Appearance). Note anything cut off, overlapping or slow.
 
 ## Journeys (manual, on a phone and on a laptop)
@@ -32,12 +32,12 @@ Use a test Google account that is on the members list, and one that is not.
 
 1. **A stranger.** Not on the list: sees the invitation page, nothing else. Signs out cleanly.
 2. **First visit.** On the list: picks a starter pack, searches a stock, pastes a Google Finance watchlist, reaches
-   Home. Is it clear what Bullish, Split and Bearish mean without reading the help?
+   Home. Is it clear what Positive, Mixed and Negative mean without reading the help?
 3. **A stock.** Open one you know. Read "In short" and "Before you decide". Does each answer match the numbers
    below it? Click a "watch" link: does the video open at the right moment?
-4. **Experts.** Open the Experts page, open an expert, follow them. They appear on Home under "From the experts you
+4. **Experts.** Open the Experts page, open an expert, follow them. They appear on Today under "From the experts you
    follow".
-5. **Track record.** Do the numbers on Home match the Track record page? Is "What $10,000 would have become" clear?
+5. **Track record.** Are the numbers clear? Is "What $10,000 would have become" clear?
 6. **Practice.** Start, buy two stocks, sell one, start again. Cash and value add up?
 7. **Emails.** Next morning: the daily email arrives, the links open the right stock, "Change or stop these emails"
    works. Switch to "Only when something changes" and check the next day.

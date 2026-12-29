@@ -1,13 +1,15 @@
 // The working behind the numbers, drawn: how a stock's view was computed, what its price patterns say, and the
 // mathematics of a member's portfolio. Charts here are plain HTML positioned by percentages, so they stay legible
 // at any width; every value is also written out in words or a table.
-import { el, icon, pct, tone, money, num, day, lineChart, SIGNAL, COLOR, skeleton } from './ui.js';
+import { el, icon, pct, tone, money, num, day, lineChart, fold, SIGNAL, skeleton } from './ui.js';
 import { data, portfolio } from './data.js';
 import { analyse, readings } from './portfolio-math.js';
+import { heavy, moneyBar } from './brief.js';
+import { purse, sheet } from './brief-views.js';
 
 const sgn = (x, d = 2) => x == null ? '—' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(d)}`;
 const f2 = (x, d = 2) => x == null ? '—' : Number(x).toFixed(d);
-const VIEW = { bullish: ['▲', 'up', 'Bullish'], bearish: ['▼', 'down', 'Bearish'] };
+const VIEW = { bullish: ['▲', 'up', 'Positive'], bearish: ['▼', 'down', 'Negative'] };
 
 // ---------------------------------------------------------------- the number line: -1 bearish to +1 bullish
 // marks: [{ label, letter, value, kind: 'main' | 'counted' | 'aside' }]. Each source is a lettered dot; only the
@@ -23,8 +25,8 @@ export function numberLine(marks, cut = 0.3) {
     if (m.kind === 'main') line.append(el('span.nlab', { style: { left: at(m.value), transform: m.value > 0.55 ? 'translateX(-100%)' : m.value < -0.55 ? 'none' : 'translateX(-50%)' } },
       el('b', { text: sgn(m.value) }), ' ' + m.label));
   }
-  return el('.nwrap', {}, line, el('.nscale', {}, el('span', { text: '−1 Bearish' }), el('span', { style: { left: at(-cut) }, text: `−${cut}` }),
-    el('span', { style: { left: '50%' }, text: '0' }), el('span', { style: { left: at(cut) }, text: `+${cut}` }), el('span', { text: 'Bullish +1' })),
+  return el('.nwrap', {}, line, el('.nscale', {}, el('span', { text: '−1 Negative' }), el('span', { style: { left: at(-cut) }, text: `−${cut}` }),
+    el('span', { style: { left: '50%' }, text: '0' }), el('span', { style: { left: at(cut) }, text: `+${cut}` }), el('span', { text: 'Positive +1' })),
     el('.nkey', {}, marks.map(m => el('span', { class: m.value == null ? 'mut' : '' }, el('i.nmark.' + m.kind, { text: m.letter }), m.label + ' ', el('b', { text: m.value == null ? 'none yet' : sgn(m.value) })))));
 }
 
@@ -45,7 +47,7 @@ export function workingsCard(c, t) {
   const step = (n, label, cls) => el('.pstep' + (cls ? '.' + cls : ''), {}, el('b', { text: n }), el('span', { text: label }));
   const arrow = () => el('span.parrow', { 'aria-hidden': 'true' }, icon('right'));
   const pipe = el('.pipe', {},
-    step(w.calls, 'calls on it in 30 days'), arrow(), step(w.directional, 'bullish or bearish'), arrow(),
+    step(w.calls, 'calls on it in 30 days'), arrow(), step(w.directional, 'positive or negative'), arrow(),
     step(w.voters, w.voters === 1 ? 'expert’s latest vote' : 'experts’ latest votes'), arrow(),
     step(`${f2(w.bull)} : ${f2(w.bear)}`, 'weighted bull : bear'), arrow(),
     step(sgn(w.video_lean), 'video lean'), arrow(),
@@ -72,7 +74,7 @@ export function workingsCard(c, t) {
     el('p.small', { text: `A vote fades by half every ${w.half_life} days (×½^(age÷${w.half_life})), and counts ×1.5 from an expert with a good record, ×0.6 from one whose calls have trailed the market.` }),
     w.votes.length ? el('.scroll', {}, el('table.compact.votes', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Expert' }), el('th', { text: 'Latest call' }), el('th.r', { text: 'When' }),
       el('th.r.hide-s', { text: 'Fade' }), el('th.r.hide-s', { text: 'Record' }), el('th.r', { text: 'Vote weight' }))), body))
-      : el('p.small', { text: 'No bullish or bearish call in the last 30 days.' }),
+      : el('p.small', { text: 'No positive or negative call in the last 30 days.' }),
     w.voters > w.votes.length ? el('p.small', { text: `The ${w.votes.length} heaviest of ${w.voters} votes.` }) : null);
 
   // step 2: the blend
@@ -141,13 +143,31 @@ export function patternsCard(c, ch) {
 }
 
 // ---------------------------------------------------------------- the mathematics of a portfolio
+// What a person wants to know about what they hold, in four answers. The mathematics is folded below it.
+function plainAnswers(pf) {
+  const owned = pf.rows.filter(r => r.value != null), cur = pf.currency || 'USD', biggest = [...owned].sort((x, y) => y.value - x.value)[0], big = heavy(pf.rows, pf.total, cur);
+  const sectors = {};
+  for (const r of owned) sectors[r.sector || 'Other'] = (sectors[r.sector || 'Other'] || 0) + r.value / pf.total * 100;
+  const [[top, share]] = Object.entries(sectors).sort((x, y) => y[1] - x[1]);
+  const rated = owned.filter(r => r.risk && r.risk.beta != null), rv = rated.reduce((a, r) => a + r.value, 0);
+  const drop = rv >= pf.total * 0.5 ? -10 * rated.reduce((a, r) => a + r.value * r.risk.beta, 0) / rv : null;
+  return sheet([
+    ['What is it worth?', money(pf.total, cur), pf.gain_pct != null ? `${pf.gain_pct >= 0 ? 'Up' : 'Down'} ${Math.abs(pf.gain_pct).toFixed(1)}% since you bought.` : 'Add what you paid to see your gain or loss.'],
+    ['Is too much in one stock?', big ? big.what.replace(/\.$/, '') : `No. The biggest, ${biggest.name || biggest.ticker}, is ${Math.round(biggest.weight)}%`, big ? big.why : 'One bad day in one company would not decide your year.'],
+    ['Is it all in one industry?', share >= 50 ? `${Math.round(share)}% is in ${top}` : `No. The biggest, ${top}, is ${Math.round(share)}%`, share >= 50 ? 'If that industry has a bad year, most of your money feels it.' : 'Your money is spread over several industries.'],
+    drop != null && drop <= -1 ? ['What if the whole market fell 10%?', `You might lose about ${money(Math.abs(drop) / 100 * pf.total, cur)}`, 'A guide from how your stocks moved with the market over the past year. It is not a forecast.'] : null]);
+}
+
 export async function portfolioPage(root) {
-  root.append(el('.head', {}, el('div', {}, el('h1', { text: 'Portfolio analysis' }),
-    el('.sub', { text: 'The mathematics of what you hold, from the past year of daily prices. Worked out in your browser: what you hold never leaves it.' }))));
-  const hold = el('div', {}, skeleton(320)); root.append(hold);
+  root.append(el('.head', {}, el('div', {}, el('h1', { text: 'My portfolio' }), el('.sub', { text: 'Where your money is, and what could hurt it.' }))));
+  const plain = el('div'), hold = el('div', {}, skeleton(320));
   const stocks = ((data.profile && data.profile.stocks) || []).slice(0, 20);
-  if (stocks.length < 1) { hold.replaceChildren(el('.card.empty', {}, el('h3', { text: 'Add your stocks first' }), 'The analysis works on the stocks in your list.')); return; }
-  const cards = await data.cards(stocks.map(s => s.t)), pf = portfolio(data.profile, cards);
+  if (stocks.length < 1) { root.append(el('.card.empty', {}, el('h3', { text: 'Add your stocks first' }), 'This page works on the stocks in your list.', el('div', {}, el('a.btn.primary', { href: '#/stocks', text: 'Go to my stocks' })))); return; }
+  const everything = await data.cards(data.profile.stocks.map(s => s.t)), whole = portfolio(data.profile, everything);
+  plain.append(...(whole.total ? [el('section.purse-w', {}, purse(moneyBar(whole.rows)), el('p.small', { text: 'Your money, one block per stock you own.' })), plainAnswers(whole)]
+    : [el('.nudge', {}, el('p', { text: 'Tell us how many shares you own, and we can show where your money is and what could hurt it.' }), el('a.btn.sm', { href: '#/stocks', text: 'Go to my stocks' }))]));
+  root.append(plain, el('.folds', {}, el('h2.more', { text: 'The detail, if you want it' }), fold('The full analysis', 'How your stocks move together, and where the risk is, with the mathematics', hold)));
+  const cards = everything, pf = portfolio({ ...data.profile, stocks }, cards);
   const owned = pf.rows.filter(r => r.value != null), byValue = owned.length >= 2 && pf.total;   // one holding is not a mix: then the whole list, equally
   const rows = (byValue ? owned : pf.rows).filter(r => r.price != null);
   const [charts, market] = await Promise.all([Promise.all(rows.map(r => data.chart(r.ticker).catch(() => null))), data.chart('SPY').catch(() => null)]);
