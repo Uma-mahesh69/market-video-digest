@@ -109,7 +109,7 @@ export const data = {
     for (const t of Object.keys(got).filter(t => !got[t]).slice(0, 20)) this.request(t);
   },
 
-  // Follow an analyst (or stop): their new calls show on Home and in the emails.
+  // Follow an analyst (or stop): their new calls show on Today and in the emails.
   follows(name) { return !!(this.profile && (this.profile.follows || []).includes(name)); },
   async follow(name, on) {
     const now = (this.profile.follows || []).filter(f => f !== name);
@@ -269,27 +269,6 @@ export function portfolio(profile, cards) {
   const cost = owned.every(r => r.cost) && owned.length ? owned.reduce((a, r) => a + r.cost * r.shares, 0) : null;
   return { rows, total, currency: [...currencies][0] || 'USD', dayChange, gain_pct: total && cost ? (total / cost - 1) * 100 : null,
     counts: { yes: rows.filter(r => r.signal === 'yes').length, wait: rows.filter(r => r.signal === 'wait').length, no: rows.filter(r => r.signal === 'no').length } };
-}
-
-// The few things worth a user's attention today, most pressing first. Each is one short line about one stock.
-export function forYou(rows) {
-  const W = { yes: 'Bullish', no: 'Bearish', wait: 'Split', none: 'no view' }, out = [];
-  for (const r of rows) {
-    const add = (pri, tone, icon, text) => out.push({ pri, tone, icon, text, ticker: r.ticker });
-    if (r.changed && Date.now() - new Date(r.changed.on + 'T00:00:00Z') < 4 * 86400000) add(100, r.changed.to === 'yes' ? 'good' : r.changed.to === 'no' ? 'bad' : 'warn', 'swap', `turned ${W[r.changed.to]} (was ${W[r.changed.from]})`);
-    if (r.owned && r.signal === 'no') add(90, 'bad', 'alert', 'You own it and the experts are bearish on it');
-    if (r.days_to_earnings != null && r.days_to_earnings <= 7) {
-      const d = Math.round(r.days_to_earnings);
-      add(80 - d, 'warn', 'clock', `reports earnings ${d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`}: expect a bigger move`);
-    }
-    if (r.weight != null && r.weight >= 35) add(70, 'warn', 'pie', `is ${Math.round(r.weight)}% of your portfolio: a lot on one stock`);
-    if (r.signal === 'yes' && (r.confidence_pct || 0) >= 75 && !r.owned) add(55 + r.confidence_pct / 10, 'good', 'up', `Experts strongly bullish (${r.confidence_pct}%) and you do not own it`);
-    // big moves (4% and more) have their own banner at the top of Home
-    if ((r.factors || []).some(f => /disagree/i.test(f.text))) add(40, 'info', 'info', 'The experts on air and Wall Street disagree');
-  }
-  out.sort((a, b) => b.pri - a.pri);
-  const kinds = {};   // at most two of a kind, so three earnings dates do not crowd out everything else
-  return out.filter(x => (kinds[x.icon] = (kinds[x.icon] || 0) + 1) <= 2).slice(0, 5);
 }
 
 // Tickers in pasted text: a Google Finance page, a broker export, or a typed list. Only symbols we know, or typed plainly.

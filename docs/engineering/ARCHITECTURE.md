@@ -87,8 +87,8 @@ flowchart TD
   member -- yes --> first{First visit?}
   first -- yes --> welcome[Pick stocks: starter packs, search, paste a watchlist]
   first -- no --> home
-  welcome --> home[Home: big moves, getting started,<br/>for you today, portfolio health, my stocks]
-  home --> stock[Stock page: In short, Before you decide,<br/>chart with calls, experts, Wall Street, bulls and bears]
+  welcome --> home[Today: which of my stocks need a look, and why]
+  home --> stock[Stock page: four plain questions,<br/>both sides, chart with calls, detail folded]
   home --> experts[Experts: rankings, shows, follow]
   home --> record[Track record: replay, $10,000, live]
   home --> practice[Practice portfolio: $10,000 pretend]
@@ -100,7 +100,7 @@ flowchart TD
 
 | Path | What it is |
 |---|---|
-| `cloud/web/` | The web app: `index.html`, `styles.css`, `js/app.js` (front page, frame, Home, stock page), `js/pages.js` (every other page), `js/data.js` (sign-in, Firestore, the practice portfolio), `js/ui.js` (formatting, icons, charts), `js/whatif.js` (the time machine's arithmetic, tested by `cloud/tests/whatif.test.mjs`), `js/portfolio-math.js` (portfolio mathematics, in the browser; `cloud/tests/portfolio.test.mjs`), `js/insight-views.js` (the working behind a view, price patterns, the portfolio analysis page). No build step. |
+| `cloud/web/` | The web app: `index.html`, `styles.css`, `js/app.js` (front page, frame, Today, My stocks, Check a stock, stock page), `js/brief.js` (which stocks need a look and the words used, tested by `cloud/tests/brief.test.mjs`), `js/brief-views.js` (how the brief is drawn), `js/pages.js` (every other page), `js/data.js` (sign-in, Firestore, the practice portfolio), `js/ui.js` (formatting, icons, charts), `js/whatif.js` (the time machine's arithmetic, tested by `cloud/tests/whatif.test.mjs`), `js/portfolio-math.js` (portfolio mathematics, in the browser; `cloud/tests/portfolio.test.mjs`), `js/insight-views.js` (the working behind a view, price patterns, the portfolio analysis page). No build step. |
 | `cloud/engine/` | The engine: `run.py` (the order above), `videos.py`, `cards.py`, `record.py`, `odds.py`, `street.py`, `longrun.py` (month-end history), `mail.py`, `access.py`, `store.py` (Firestore or memory). |
 | `cloud/agent/` | The read-only MCP server for AI agents ([AGENT_SERVER.md](AGENT_SERVER.md)). |
 | `cloud/firestore.rules` | Who may read and write what ([SECURITY_PRIVACY.md](SECURITY_PRIVACY.md)). |
@@ -135,6 +135,6 @@ flowchart TD
 - **Write only what changed.** Cards carry a fingerprint; an unchanged card is not written, so most runs write little.
 - **Members' money never leaves the browser.** Shares and costs are in the member's own document; value, weights
   and gains are worked out on screen. The engine never needs them.
-- **Describe, never advise.** The signal says where experts stand (Bullish / Split / Bearish), not what to do.
+- **Describe, never advise.** The signal says where experts stand (Positive / Mixed / Negative), not what to do.
 - **Scored by one rule.** Every call, every expert, every show and Econova's own signal are scored the same way
   ([METHODOLOGY.md](METHODOLOGY.md)).

@@ -1,5 +1,5 @@
-// The pages other than Home and the stock page, and two pieces they share with them: the stock table and the picker.
-import { el, icon, logoMark, pct, tone, money, num, day, ago, sig, confidence, split, range, spark, stars, modal, toast, menu, skeleton, lineChart, fold, SIGNAL, COLOR } from './ui.js';
+// The pages other than Today, My stocks, Check a stock and the stock page, and two pieces they share with them: the stock table and the picker.
+import { el, icon, logoMark, pct, tone, money, num, day, ago, sig, split, range, spark, stars, modal, toast, menu, skeleton, lineChart, fold, callWord, agreement } from './ui.js';
 import { data, cleanTicker, tickersIn, friendly } from './data.js';
 import { addMonths, monthsBetween, withLatest, simulate, together, holding, parsePicks } from './whatif.js';
 
@@ -9,8 +9,7 @@ export const has = t => !!(data.profile && data.profile.stocks.some(s => s.t ===
 // ---------------------------------------------------------------- the stock table
 const COLS = [
   ['Stock', '', r => r.ticker], ['Price', 'r', r => r.change_pct_day, 'The latest close and the change on the day. Sorts by the day\'s change'],
-  ['Experts', '', r => ({ yes: 3, wait: 2, no: 1, none: 0 })[r.signal] * 100 + (r.confidence_pct || 0), 'Where the experts with a record stand, and how strongly they lean'],
-  ['Wall St', 'hide-x3', r => (r.street || {}).consensus || '', 'The consensus of professional analysts, from TipRanks'],
+  ['Experts', '', r => ({ yes: 3, wait: 2, no: 1, none: 0 })[r.signal] * 100 + (r.confidence_pct || 0), 'What experts on finance shows and Wall Street think of it'],
   ['3 months', 'c hide-x2', r => r.spark && r.spark.length > 1 ? r.spark[r.spark.length - 1] / r.spark[0] : null, 'The price over the last three months'], ['', 'c', null]];
 
 // The performance view: the numbers a screener shows. It has more columns than a phone is wide, so it scrolls sideways.
@@ -48,10 +47,9 @@ export function stockTable(id, rows, action, view) {
     });
     const body = el('tbody');
     for (const r of list) {
-      const st = r.street || {};
       const tr = el('tr.link', { tabindex: 0, onclick: () => go('#/s/' + encodeURIComponent(r.ticker)), onkeydown: e => { if (e.key === 'Enter') go('#/s/' + encodeURIComponent(r.ticker)); } });
       const names = el('div', {}, el('.n', { text: r.name || r.ticker, title: r.name || '' }));
-      if (r.owned) names.append(el('.o', {}, 'You own', r.weight != null ? el('span.hide-s', { text: ` · ${r.weight}%` }) : null));
+      if (r.owned) names.append(el('.o', {}, r.weight != null ? [`${Math.round(r.weight)}%`, el('span.hide-s', { text: ' of your money' })] : 'You own it'));
       else if (r.pending) names.append(el('.o', { text: 'Fetching…' }));
       const stock = el('td', {}, el('.sym', {}, el('span.badge', { text: r.ticker }), names));
       const price = el('td.r', {}, r.price == null ? '—' : money(r.price, r.currency),
@@ -59,8 +57,7 @@ export function stockTable(id, rows, action, view) {
       const last = el('td.c', { onclick: e => e.stopPropagation() }, action ? action(r) : el('span.mut', {}, icon('right')));
       if (perf) tr.append(stock, price, ...cols.slice(2, -1).map(c => c[4](r)), last);
       else tr.append(stock, price,
-        el('td', {}, sig(r.signal), r.confidence_pct != null ? el('.small', { text: `Strength ${r.confidence_pct}%` }) : null),
-        el('td.hide-x3', { text: st.consensus || '—', class: st.consensus ? '' : 'mut', style: { whiteSpace: 'nowrap' } }),
+        el('td', {}, sig(r.signal), el('.small', { text: agreement(r.signal, r.confidence_pct) })),
         el('td.c.hide-x2', {}, r.spark && r.spark.length > 1 ? spark(r.spark) : '—'), last);
       body.append(tr);
     }
@@ -176,11 +173,11 @@ export function welcome(root, done) {
     next.disabled = true;
     try { await data.save({ stocks: chosen.map(t => data.profile.stocks.find(s => s.t === t) || { t }), onboarded: true }); done(); }
     catch (e) { toast(friendly(e)); next.disabled = false; }
-  } }, 'Show my dashboard');
+  } }, 'Show my brief');
   const first = (data.profile.name || '').split(' ')[0];
   root.append(el('.onb', {}, el('.row', { style: { marginBottom: '28px' } }, el('a.logo', { href: '#/', style: { padding: 0 } }, logoMark(), el('span', { text: 'Econova' })), el('span.sp'),
       el('span.small', { text: data.profile.email || '' }), el('button.btn.ghost.sm', { onclick: () => data.signOut() }, 'Not you?')),
-    el('.eyebrow', { text: 'One step to your dashboard' }), el('h1', { text: first ? `Welcome, ${first}. Which stocks do you follow?` : 'Which stocks do you follow?' }),
+    el('h1', { text: first ? `Welcome, ${first}. Which stocks do you follow?` : 'Which stocks do you follow?' }),
     el('p.mut', { style: { margin: '6px 0 22px', fontSize: '15px' }, text: 'Pick a list, search, or paste your watchlist. You can change this any time, and add how many shares you own later.' }),
     el('.card', {}, picker(chosen, c => { next.disabled = !c.length; })),
     el('.row', { style: { marginTop: '18px' } }, next, el('span.small', { text: 'Free during the beta. No card needed.' }))));
@@ -192,7 +189,7 @@ export async function ideas(root, refresh) {
   const hold = el('div', {}, skeleton(320)); root.append(hold);
   const o = await data.market('overview'); hold.textContent = '';
   if (!o) { hold.append(el('.card.empty', {}, el('h3', { text: 'Nothing here yet' }), 'This fills in after the first videos are read.')); return; }
-  const tabs = [['yes', 'Most bullish'], ['no', 'Most bearish'], ['discussed', 'Most discussed'], ['split', 'Experts split'], ['changed', 'Just changed']];
+  const tabs = [['yes', 'Most liked'], ['no', 'Most doubted'], ['discussed', 'Most discussed'], ['split', 'Experts disagree'], ['changed', 'Just changed']];
   let tab = sessionStorage.getItem('md.ideas') || 'yes';
   if (!(o.lists[tab] || []).length) tab = (tabs.find(([k]) => (o.lists[k] || []).length) || tabs[0])[0];   // open on a list that has something
   const seg = el('.seg', { role: 'group', 'aria-label': 'Which ideas' }), card = el('.card.flush');
@@ -206,11 +203,11 @@ export async function ideas(root, refresh) {
   };
   hold.append(el('.grid.g4', { style: { marginBottom: '14px' } },
     tile('Videos read', o.videos, `${o.channels} channel${o.channels === 1 ? '' : 's'}, last 30 days`),
-    tile('Analyst mood', o.mood_pct == null ? '—' : o.mood_pct + '% bullish', `${o.views.bullish} bullish, ${o.views.bearish} bearish calls`, o.mood_pct == null ? '' : o.mood_pct >= 50 ? 'up' : 'down'),
-    tile('Bullish calls that beat the market', o.scorecard.bullish.hit_pct == null ? '—' : o.scorecard.bullish.hit_pct + '%', o.scorecard.bullish.scored ? `${o.scorecard.bullish.right} of ${o.scorecard.bullish.scored} scored calls` : 'Scored after 3 trading days'),
-    tile('Bearish calls that proved right', o.scorecard.bearish.hit_pct == null ? '—' : o.scorecard.bearish.hit_pct + '%', o.scorecard.bearish.scored ? `${o.scorecard.bearish.right} of ${o.scorecard.bearish.scored} scored calls` : 'Scored after 3 trading days')),
+    tile('Analyst mood', o.mood_pct == null ? '—' : o.mood_pct + '% positive', `${o.views.bullish} positive, ${o.views.bearish} negative calls`, o.mood_pct == null ? '' : o.mood_pct >= 50 ? 'up' : 'down'),
+    tile('Positive calls that beat the market', o.scorecard.bullish.hit_pct == null ? '—' : o.scorecard.bullish.hit_pct + '%', o.scorecard.bullish.scored ? `${o.scorecard.bullish.right} of ${o.scorecard.bullish.scored} scored calls` : 'Scored after 3 trading days'),
+    tile('Negative calls that proved right', o.scorecard.bearish.hit_pct == null ? '—' : o.scorecard.bearish.hit_pct + '%', o.scorecard.bearish.scored ? `${o.scorecard.bearish.right} of ${o.scorecard.bearish.scored} scored calls` : 'Scored after 3 trading days')),
     el('.row', { style: { marginBottom: '12px' } }, seg), card);
-  if (o.top_calls && o.top_calls.length) hold.append(el('.card', { style: { marginTop: '14px' } }, el('h2', { text: 'Fresh bullish calls from the best-rated analysts' }),
+  if (o.top_calls && o.top_calls.length) hold.append(el('.card', { style: { marginTop: '14px' } }, el('h2', { text: 'Fresh positive calls from the best-rated analysts' }),
     el('.list', {}, o.top_calls.map(c => el('div', { style: { alignItems: 'center' } }, el('span.when', { text: day(c.day) }), el('a.badge', { href: '#/s/' + encodeURIComponent(c.ticker), text: c.ticker }),
       el('.body', {}, el('a', { href: '#/a/' + encodeURIComponent(c.analyst), style: { fontWeight: 600 }, text: c.analyst }), ' ', stars(c.stars), el('.small', { text: c.reason })),
       sig(c.signal), el('a.icon-btn', { href: c.link, target: '_blank', rel: 'noopener', title: 'Watch this moment', 'aria-label': 'Watch this moment' }, icon('play')))))));
@@ -237,7 +234,7 @@ export function callsTable(calls, withStock) {
     body.append(el('tr', {}, el('td', { class: 'small', style: { whiteSpace: 'nowrap' }, text: day(c.day) }),
       withStock ? el('td', {}, el('a.badge', { href: '#/s/' + encodeURIComponent(c.ticker), text: c.ticker })) :
         el('td', {}, c.analyst ? el('a', { href: '#/a/' + encodeURIComponent(c.analyst), style: { fontWeight: 600 }, text: c.analyst }) : el('span', { text: c.channel }), c.analyst_stars != null ? el('div', {}, stars(c.analyst_stars)) : null),
-      el('td', {}, el('span.pill.' + c.view, { text: c.view }), c.action ? el('div', {}, action(c.action)) : null), el('td.hide-s', { style: { maxWidth: '380px' }, text: c.reason || '' }),
+      el('td', {}, el('span.pill.' + c.view, { text: callWord(c.view) }), c.action ? el('div', {}, action(c.action)) : null), el('td.hide-s', { style: { maxWidth: '380px' }, text: c.reason || '' }),
       el('td.r', {}, outcome(c.outcome, c.day, c.checked)),
       el('td.c', {}, el('a.icon-btn', { href: c.link, target: '_blank', rel: 'noopener', title: 'Watch this moment', 'aria-label': 'Watch this moment' }, icon('play')))));
   }
@@ -259,7 +256,7 @@ export async function analysts(root) {
     el('td.hide-m', {}, r.stocks.slice(0, 4).map(t => el('span.badge', { style: { marginRight: '4px' }, text: t }))))));
   hold.append(el('.card.flush', {}, el('.scroll', {}, el('table', {}, el('thead', {}, el('tr', {}, el('th.c.hide-s', { text: '#' }), el('th', { text: 'Analyst' }), el('th', { text: 'Rating' }),
     el('th.r', { text: 'Calls right' }), el('th.r.hide-s', { text: 'Beat the market by', title: 'On average, in percentage points, judged three months after each call' }), el('th.hide-m', { text: 'Talks about' }))), body))),
-  el('p.small', { style: { marginTop: '10px' }, text: 'A call is right when the stock then did better than the S&P 500 (bullish) or worse (bearish), judged three months after the video. The rating needs 3 judged calls. Open an expert to follow them.' }));
+  el('p.small', { style: { marginTop: '10px' }, text: 'A call is right when the stock then did better than the S&P 500 (positive) or worse (negative), judged three months after the video. The rating needs 3 judged calls. Open an expert to follow them.' }));
   const rec = await data.market('record').catch(() => null);
   if (rec && rec.shows && rec.shows.length) hold.append(showsCard(rec.shows));
 }
@@ -282,7 +279,7 @@ export async function analyst(root, name) {
   const followBtn = el('span.follow');
   const drawFollow = () => followBtn.replaceChildren(data.example || !data.profile ? el('span') : data.follows(r.analyst)
     ? el('button.btn', { onclick: async () => { await data.follow(r.analyst, false); toast(`You no longer follow ${r.analyst}`); drawFollow(); } }, icon('check'), 'Following')
-    : el('button.btn.primary', { onclick: async () => { await data.follow(r.analyst, true); toast(`Following ${r.analyst}: their new calls show on Home and in your emails`); drawFollow(); } }, icon('plus'), 'Follow'));
+    : el('button.btn.primary', { onclick: async () => { await data.follow(r.analyst, true); toast(`Following ${r.analyst}: their new calls show on Today and in your emails`); drawFollow(); } }, icon('plus'), 'Follow'));
   drawFollow();
   hold.append(el('.head', {}, el('div', {}, el('h1', {}, r.analyst, ' ', stars(r.stars)), el('.sub', { text: (r.role || 'Analyst') + (r.rank ? ` · #${r.rank} of ${r.of} rated experts` : '') })), el('.sp'), followBtn),
     el('.grid.g4', { style: { marginBottom: '14px' } }, tile('Calls right', r.scored ? r.hit_pct + '%' : '—', r.scored ? `${r.right} of ${r.scored} scored calls` : 'Not enough scored calls yet'),
@@ -295,7 +292,7 @@ export async function analyst(root, name) {
 function coverageCard(rows) {
   const body = el('tbody');
   for (const x of rows) body.append(el('tr.link', { tabindex: 0, onclick: () => go('#/s/' + encodeURIComponent(x.ticker)) },
-    el('td', {}, el('span.badge', { text: x.ticker })), el('td', {}, el('span.pill.' + x.view, { text: x.view }), ' ', action(x.action)),
+    el('td', {}, el('span.badge', { text: x.ticker })), el('td', {}, el('span.pill.' + x.view, { text: callWord(x.view) }), ' ', action(x.action)),
     el('td.small', { style: { whiteSpace: 'nowrap' }, text: day(x.day) }), el('td.r.hide-s', { text: x.calls }),
     el('td.r', {}, x.scored ? el('b', { text: x.hit_pct + '%' }) : '—', x.scored ? el('.small', { text: `${x.right} of ${x.scored}` }) : null),
     el('td.r', { class: tone(x.edge), text: x.edge == null ? '—' : `${x.edge > 0 ? '+' : ''}${x.edge} pts` })));
@@ -338,12 +335,12 @@ export async function calendar(root) {
 
 // ---------------------------------------------------------------- how to read it
 const WORDS = [
-  ['Experts: Bullish / Split / Bearish', 'Where the experts\u2019 views on a stock add up. BULLISH: they clearly favour it. BEARISH: they are clearly against it. SPLIT: they disagree. A dash means nobody has given a view yet. It describes what the experts think, the same for everyone; it is not a recommendation to you and does not know your finances.'],
-  ['Strength', 'How strongly the views lean, from 5% to 95%. It is not the chance of being right. Above all it measures how one-sided the views are: many calls split 55/45 is not a strong Bullish. It also rises with the number of analysts, when the video analysts and Wall Street clearly agree, and when earlier calls on that stock turned out right. For SPLIT, it is how sure we are that the views really are divided.'],
-  ['How calls are counted', 'Each analyst gets one vote on a stock: their latest call. Recent calls count most (a call loses half its weight every ten days), and calls from analysts with a good record count more. Wall Street’s rating is weighed in, but a plain Buy is only a mild plus, because most large companies are rated Buy; only Strong Buy makes a stock Bullish on its own.'],
-  ['Bullish, bearish', 'A bullish call expects the stock to rise; a bearish call expects it to fall.'],
+  ['Experts: Positive / Mixed / Negative', 'Where the experts\u2019 views on a stock add up. POSITIVE: they clearly favour it. NEGATIVE: they are clearly against it. MIXED: they disagree. A dash means nobody has given a view yet. It describes what the experts think, the same for everyone; it is not a recommendation to you and does not know your finances.'],
+  ['Strength', 'How strongly the views lean, from 5% to 95%. It is not the chance of being right. Above all it measures how one-sided the views are: many calls split 55/45 is not a strong Positive. It also rises with the number of analysts, when the video analysts and Wall Street clearly agree, and when earlier calls on that stock turned out right. For MIXED, it is how sure we are that the views really are divided.'],
+  ['How calls are counted', 'Each analyst gets one vote on a stock: their latest call. Recent calls count most (a call loses half its weight every ten days), and calls from analysts with a good record count more. Wall Street’s rating is weighed in, but a plain Buy is only a mild plus, because most large companies are rated Buy; only Strong Buy makes a stock Positive on its own.'],
+  ['Positive, negative', 'A positive view expects the stock to rise; a negative view expects it to fall. Finance shows, and our emails for now, call these bullish and bearish.'],
   ['Expert rating (stars)', 'How an expert\u2019s past calls did: how often they were right, and by how much they beat the market. It needs 3 calls old enough to judge (three months). A call counts more toward the signal when it comes from a well-rated expert.'],
-  ['Right or wrong, vs S&P 500', 'Calls are judged on the long term only: three months after the call (and for up to a year), the stock\u2019s move is compared with the S&P 500\u2019s over the same days (an index of 500 large US companies: the usual yardstick for "the market"). A bullish call is right when the stock did better; a bearish call, when it did worse. "+4 pts" means the call was right by 4 percentage points.'],
+  ['Right or wrong, vs S&P 500', 'Calls are judged on the long term only: three months after the call (and for up to a year), the stock\u2019s move is compared with the S&P 500\u2019s over the same days (an index of 500 large US companies: the usual yardstick for "the market"). A positive call is right when the stock did better; a negative call, when it did worse. "+4 pts" means the call was right by 4 percentage points.'],
   ['Wall Street rating', 'The consensus of professional analysts at banks and brokers, from TipRanks: Strong Buy, Moderate Buy, Hold, Moderate Sell or Strong Sell.'],
   ['Price target', 'The price those analysts expect in about 12 months. "+18%" means 18% above today\u2019s price.'],
   ['Smart Score', 'TipRanks\u2019 own 1 to 10 score from eight factors. 8 and above is good; 3 and below is poor.'],
@@ -352,11 +349,11 @@ const WORDS = [
   ['Market cap', 'What the whole company is worth at today\u2019s share price.'],
   ['Dividend yield', 'The yearly dividend as a share of the price. 2% means 2 back each year for every 100 invested, on top of any price change.'],
   ['Earnings', 'The day a company reports its results, four times a year. The price often moves a lot that day.'],
-  ['Track record', 'How Econova\u2019s own signal has done: when it said Bullish, did the stock then beat the S&P 500 over the next three months? Replayed over the months of videos already read, and followed live since the rules last changed.'],
+  ['Track record', 'How Econova\u2019s own signal has done: when it said Positive, did the stock then beat the S&P 500 over the next three months? Replayed over the months of videos already read, and followed live since the rules last changed.'],
   ['Shows', 'Each channel\u2019s calls, scored the same way as the analysts\u2019: whose guests are right most often.'],
-  ['Upgraded, downgraded, reiterated', 'What a call did to the analyst\u2019s view of the stock, against their call before it: more bullish (upgraded), more bearish (downgraded), the same (reiterated), or their first call on it we know of (new).'],
+  ['Upgraded, downgraded, reiterated', 'What a call did to the analyst\u2019s view of the stock, against their call before it: more positive (upgraded), more negative (downgraded), the same (reiterated), or their first call on it we know of (new).'],
   ['Who has been right about a stock', 'On each stock page: every expert who called it in the last year, ranked by how their calls on that stock turned out. Their stars are their record on every stock, so a lucky streak on one stock is seen next to the whole record.'],
-  ['Following', 'Follow an analyst from their page. Their new calls show on Home and in your daily email, on any stock.'],
+  ['Following', 'Follow an analyst from their page. Their new calls show on Today and in your daily email, on any stock.'],
 ];
 export const WHY = [
   ['Google Finance', 'Tells you the price and the news. Not which of the people talking about a stock to believe.'],
@@ -387,15 +384,15 @@ export function help(root) {
     el('h2.more', { style: { marginTop: '22px' }, text: 'The words' }), el('.folds', {}, WORDS.map(([w, d]) => fold(w, '', el('p', { text: d })))));
 }
 
-// ---------------------------------------------------------------- tools: pretend money and other angles on your stocks
-export function tools(root) {
-  const item = (href, ic, title, text) => el('a.card.toolc', { href }, el('span.dot.info', {}, icon(ic)), el('div', {}, el('h2', { text: title }), el('p', { text })), el('span.go', {}, icon('right')));
-  root.append(el('.head', {}, el('div', {}, el('h1', { text: 'Tools' }), el('.sub', { text: 'Try ideas with pretend money, and see your stocks from other angles.' }))),
-    el('.grid.g2', {},
-      item('#/whatif', 'rewind', 'Time machine', 'What if you had invested years ago? Any stock, once or every month, in dollars or rupees, against the S&P 500.'),
-      item('#/portfolio', 'pie', 'Portfolio analysis', 'How your stocks move together, which one carries most of the risk, and the steadiest mix of the same stocks.'),
-      item('#/practice', 'wallet', 'Practice portfolio', 'Try your ideas with $10,000 of pretend money at real prices, against the S&P 500.'),
-      item('#/calendar', 'cal', 'Calendar', 'Earnings dates for your stocks, market events from the videos, and the odds on the Fed, inflation and jobs.')));
+// ---------------------------------------------------------------- more: everything beyond the four main pages, by what it is for
+export function more(root) {
+  const group = (title, items) => el('section.more-s', {}, el('h2', { text: title }), el('.card.links', {}, items.map(([href, ic, name, text]) =>
+    el('a.toolc', { href }, icon(ic), el('span', {}, el('b', { text: name }), el('span', { text })), el('span.go', {}, icon('right'))))));
+  root.append(el('.head', {}, el('div', {}, el('h1', { text: 'More' }), el('.sub', { text: 'For when you have more than a minute.' }))), el('.more-g', {},
+    group('Look around', [['#/ideas', 'bulb', 'Ideas', 'What experts like, doubt and disagree on, beyond your list'], ['#/calendar', 'cal', 'Calendar', 'Company results, market events and the latest videos']]),
+    group('Try it without risk', [['#/practice', 'wallet', 'Practice portfolio', '$10,000 of pretend money at real prices'], ['#/whatif', 'rewind', 'Time machine', 'What if you had invested years ago?']]),
+    group('Who to believe', [['#/analysts', 'users', 'Experts', 'Who gives the opinions, and how often they have been right'], ['#/record', 'trophy', 'Track record', 'How often Econova itself has been right, misses included']]),
+    group('Help', [['#/help', 'info', 'How it works', 'Where the opinions come from, and what the words mean'], ['#/account', 'user', 'Account', 'Your emails, your data, light or dark']])));
 }
 export function setTheme(t) {
   if (t) { document.documentElement.dataset.theme = t; localStorage.setItem('md.theme', t); }
@@ -424,7 +421,7 @@ export function account(root, refresh) {
   root.append(el('.head', {}, el('div', {}, el('h1', { text: 'Account' }), el('.sub', { text: 'Your emails and your data.' }))));
   if (data.example) { root.append(el('.card.empty', {}, el('h3', { text: 'This is the example' }), 'Sign in to save your stocks and get your emails.', el('div', {}, el('button.btn.primary', { onclick: () => data.signIn().catch(e => toast(e.message)) }, 'Continue with Google')))); return; }
   const save = async patch => { try { await data.save({ prefs: { ...data.profile.prefs, ...patch } }); toast('Saved'); } catch (e) { toast(friendly(e)); } };
-  const daily = [['every', 'Every weekday', 'A short table of your stocks after the US market closes.'], ['changes', 'Only when something changes', 'Nothing unless one of your stocks turns Bullish, Bearish or Split, or an analyst you follow makes a call.'], ['off', 'Never', 'No daily email.']];
+  const daily = [['every', 'Every weekday', 'A short table of your stocks after the US market closes.'], ['changes', 'Only when something changes', 'Nothing unless one of your stocks turns Positive, Negative or Mixed, or an analyst you follow makes a call.'], ['off', 'Never', 'No daily email.']];
   root.append(el('.grid.g2', {},
     el('.card', {}, el('h2', { text: 'Profile' }), el('.row', {}, u.photoURL ? el('img.avatar', { src: u.photoURL, alt: '', referrerpolicy: 'no-referrer', style: { width: '44px', height: '44px' } }) : el('.avatar', { style: { width: '44px', height: '44px' }, text: (p.name || p.email || '?')[0].toUpperCase() }),
       el('div', {}, el('b', { text: p.name || 'You' }), el('.small', { text: p.email }))),
@@ -445,7 +442,7 @@ export function account(root, refresh) {
       } }, 'Download my data'), el('button.btn.danger', { onclick: () => modal('Delete your account?', el('p', { style: { marginTop: '8px' }, text: 'Your list, your holdings and your email choices are deleted now and cannot be brought back. The emails stop.' }),
         done => [el('button.btn', { onclick: done }, 'Keep my account'), el('button.btn.danger', { onclick: async () => { try { await data.deleteAccount(); done(); } catch (e) { toast(friendly(e)); } } }, 'Delete everything')]) }, 'Delete my account'))),
     el('.card', {}, el('h2', { text: 'How the signals work' }),
-      el('p.small', { style: { lineHeight: 1.6 }, text: 'We read new videos from the finance channels every day and note analysts’ calls on stocks. A stock is Bullish when the calls and Wall Street’s rating clearly favour it, Bearish when they are clearly against it, and Split when they disagree. Each analyst gets one vote (their latest call), recent calls count most, and a call counts more from an analyst whose past calls beat the market. Strength (5% to 95%, not the chance of being right) is mostly how one-sided the views are, then how many there are and how earlier calls on that stock turned out.' }),
+      el('p.small', { style: { lineHeight: 1.6 }, text: 'We read new videos from the finance channels every day and note analysts’ calls on stocks. A stock is Positive when the calls and Wall Street’s rating clearly favour it, Negative when they are clearly against it, and Mixed when they disagree. Each analyst gets one vote (their latest call), recent calls count most, and a call counts more from an analyst whose past calls beat the market. Strength (5% to 95%, not the chance of being right) is mostly how one-sided the views are, then how many there are and how earlier calls on that stock turned out.' }),
       el('p.small', { style: { marginTop: '10px', lineHeight: 1.6 }, text: 'Econova describes what market experts said and how they have done. It is not personal financial advice, and experts are often wrong. For decisions that matter, talk to a licensed adviser.' }),
       el('p.small', { style: { marginTop: '10px' } }, el('a', { href: '#/help', text: 'How it works, in full' }), ' · ', el('a', { href: '#/record', text: 'Track record' }), ' · ', el('a', { href: '/privacy.html', text: 'Privacy' }), ' · ', el('a', { href: '/terms.html', text: 'Terms' }), ' · ', el('a', { href: '#/status', text: 'Service status' })))));
 }
@@ -468,13 +465,13 @@ export function feedbackModal() {
 }
 
 // ---------------------------------------------------------------- Econova's own track record
-// Every figure here reads the same way: above zero means the signal was right (a Bearish call is right when the stock
+// Every figure here reads the same way: above zero means the signal was right (a Negative call is right when the stock
 // trails the market, so its figure is turned round). Signals are judged three months after they are given.
 const pts = x => x == null ? '—' : `${x > 0 ? '+' : ''}${x} pts`;
 const favour = (s, signal) => s.favour != null ? s.favour : s.excess == null ? null : Math.round((signal === 'no' ? -s.excess : s.excess) * 10) / 10;
 export async function record(root) {
   root.append(el('.head', {}, el('div', {}, el('h1', { text: 'Track record' }),
-    el('.sub', { text: 'When Econova said Bullish or Bearish, was it right? Each signal is judged three months later, against the S&P 500. Misses included.' }))));
+    el('.sub', { text: 'When Econova said Positive or Negative, was it right? Each signal is judged three months later, against the S&P 500. Misses included.' }))));
   const hold = el('div', {}, skeleton(360)); root.append(hold);
   const r = await data.market('record'); hold.textContent = '';
   if (!r) { hold.append(el('.card.empty', {}, el('h3', { text: 'No record yet' }), 'This fills in after the next update.')); return; }
@@ -484,17 +481,17 @@ export async function record(root) {
   const checks = (rp.checks || []).slice().reverse();
   if (!checks.length) hold.append(el('.banner', { style: { marginBottom: '14px' } }, 'The first results arrive three months after the first calls were read: until then there is nothing fair to judge.'));
   hold.append(el('.grid.g4', {},
-    tile('Bullish signals right', y.hit_pct == null ? '—' : y.hit_pct + '%', y.n ? 'beat the S&P 500 over the next three months' : 'Not enough history yet', y.hit_pct == null ? '' : y.hit_pct >= 50 ? 'up' : 'down'),
-    tile('Bearish signals right', n.hit_pct == null ? '—' : n.hit_pct + '%', n.n ? 'trailed the S&P 500 over the next three months' : 'Not enough history yet', n.hit_pct == null ? '' : n.hit_pct >= 50 ? 'up' : 'down'),
+    tile('Positive signals right', y.hit_pct == null ? '—' : y.hit_pct + '%', y.n ? 'beat the S&P 500 over the next three months' : 'Not enough history yet', y.hit_pct == null ? '' : y.hit_pct >= 50 ? 'up' : 'down'),
+    tile('Negative signals right', n.hit_pct == null ? '—' : n.hit_pct + '%', n.n ? 'trailed the S&P 500 over the next three months' : 'Not enough history yet', n.hit_pct == null ? '' : n.hit_pct >= 50 ? 'up' : 'down'),
     tile('Expert calls right', callsRight == null ? '—' : callsRight + '%', callsRight == null ? 'None old enough to judge yet' : 'of every expert call, judged three months later', callsRight == null ? '' : callsRight >= 50 ? 'up' : 'down')));
 
   // what $10,000 would have become
   const g = rp.growth;
   if (g) hold.append(el('.card.growth', { style: { marginTop: '14px' } }, el('h2', { text: 'What $10,000 would have become' }),
     el('.grid.g2', { style: { gap: '8px 28px' } },
-      el('div', {}, el('.small', { text: 'Following the Bullish signals' }), el('.big', { class: tone(g.value - g.start), text: money(g.value, 'USD') }), el('span', { class: tone(g.value - g.start), text: pct((g.value / g.start - 1) * 100) })),
+      el('div', {}, el('.small', { text: 'Following the Positive signals' }), el('.big', { class: tone(g.value - g.start), text: money(g.value, 'USD') }), el('span', { class: tone(g.value - g.start), text: pct((g.value / g.start - 1) * 100) })),
       el('div', {}, el('.small', { text: 'Left in the S&P 500' }), el('.big', { class: tone(g.sp500 - g.start), text: money(g.sp500, 'USD') }), el('span', { class: tone(g.sp500 - g.start), text: pct((g.sp500 / g.start - 1) * 100) }))),
-    el('p.small', { style: { marginTop: '10px' }, text: `${day(g.from)} to ${day(g.to)}: split across the Bullish stocks, held three months, then moved to the next ones. No costs or taxes. A short history: a first look, not proof.` })));
+    el('p.small', { style: { marginTop: '10px' }, text: `${day(g.from)} to ${day(g.to)}: split across the Positive stocks, held three months, then moved to the next ones. No costs or taxes. A short history: a first look, not proof.` })));
 
   // the detail, folded
   const bar = v => { if (v == null) return el('span.small', { text: '—' });
@@ -505,23 +502,23 @@ export async function record(root) {
     el('td', {}, bar(c.yes), el('.small', { text: c.n_yes ? `${c.n_yes} stock${c.n_yes === 1 ? '' : 's'}: ${c.picks.slice(0, 6).join(', ')}${c.n_yes > 6 ? '…' : ''}` : 'none' })),
     el('td', {}, bar(c.no == null ? null : Math.round(-c.no * 10) / 10), el('.small', { text: c.n_no ? `${c.n_no} stock${c.n_no === 1 ? '' : 's'}` : 'none' })),
     el('td.r.hide-s', { class: tone(c.sp500), text: pct(c.sp500) })));
-  const replay = checks.length ? el('.scroll', {}, el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Signal given → judged' }), el('th', { text: 'Bullish signals, vs the S&P 500' }), el('th', { text: 'Bearish signals, in their favour' }), el('th.r.hide-s', { text: 'S&P 500' }))), body))
+  const replay = checks.length ? el('.scroll', {}, el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Signal given → judged' }), el('th', { text: 'Positive signals, vs the S&P 500' }), el('th', { text: 'Negative signals, in their favour' }), el('th.r.hide-s', { text: 'S&P 500' }))), body))
     : el('p.small', { text: 'No signal is three months old yet.' });
   const lrows = (lv.rows || []).slice(0, 20), lbody = el('tbody');
   for (const x of lrows) lbody.append(el('tr.link', { tabindex: 0, onclick: () => go('#/s/' + encodeURIComponent(x.t)) }, el('td', {}, el('span.badge', { text: x.t })), el('td', {}, sig(x.s)),
     el('td', { class: 'small', text: `${day(x.from)} → ${x.to ? day(x.to) : 'now'}` }),
     el('td.r', {}, x.excess == null ? el('span.small', { text: 'under three months' }) : el('span', { class: x.right ? 'up' : 'down', text: `${x.right ? 'Right' : 'Wrong'} · ${pts(Math.round((x.s === 'no' ? -x.excess : x.excess) * 10) / 10)}` }))));
-  const live = lrows.length ? el('.scroll', {}, el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Stock' }), el('th', { text: 'Signal' }), el('th', { text: 'Held' }), el('th.r', { text: 'Result' }))), lbody)) : el('p.small', { text: 'No Bullish or Bearish signal yet.' });
+  const live = lrows.length ? el('.scroll', {}, el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Stock' }), el('th', { text: 'Signal' }), el('th', { text: 'Held' }), el('th.r', { text: 'Result' }))), lbody)) : el('p.small', { text: 'No Positive or Negative signal yet.' });
   const line = p => el('a', { href: '#/s/' + encodeURIComponent(p.t), style: { color: 'inherit', alignItems: 'center' } }, el('span.badge', { text: p.t }), el('span.body.small', { text: `${day(p.d)} → ${day(p.e)}` }), el('b', { class: tone(p.excess), text: pts(p.excess) }));
   hold.append(el('.folds', { style: { marginTop: '14px' } },
     fold('Signal by signal', checks.length ? `${day(rp.from)} to ${day(rp.to)}` : 'Not three months of history yet', replay),
     fold('Live signals', 'The real signals, each judged once it is three months old', live),
     r.shows && r.shows.length ? fold('Shows: whose guests are right most often', r.shows.slice(0, 3).map(s => `${s.channel} ${s.hit_pct == null ? '—' : s.hit_pct + '%'}`).join(' · '), showsCard(r.shows)) : null,
-    (rp.best || []).length ? fold('Best and worst Bullish signals', `Best: ${rp.best[0].t} ${pts(rp.best[0].excess)}`, el('.grid.g2', {}, el('div', {}, el('h3.wh', { text: 'Best' }), el('.list', {}, rp.best.map(line))),
+    (rp.best || []).length ? fold('Best and worst Positive signals', `Best: ${rp.best[0].t} ${pts(rp.best[0].excess)}`, el('.grid.g2', {}, el('div', {}, el('h3.wh', { text: 'Best' }), el('.list', {}, rp.best.map(line))),
       el('div', {}, el('h3.wh', { text: 'Worst' }), (rp.worst || []).length ? el('.list', {}, rp.worst.map(line)) : el('p.small', { text: 'None trailed the market.' })))) : null,
     fold('How this is worked out', 'The same rules as the live signal, no hindsight', el('ul.small.notes', {}, ...[
       'Every week, the signal is worked out from the video calls of the 30 days before (one vote an expert, fresh calls count most), then judged on the three months after.',
-      'A Bullish signal is right when the stock beat the S&P 500 over those three months; a Bearish one, when it trailed it. Every figure here reads the same way: above zero means right.',
+      'A Positive signal is right when the stock beat the S&P 500 over those three months; a Negative one, when it trailed it. Every figure here reads the same way: above zero means right.',
       'Wall Street’s rating and the experts’ stars are left out of the replay: using today’s values for past weeks would be hindsight.',
       'A few months is a small sample. The record grows by itself every day.'].map(t => el('li', { text: t }))))));
 }

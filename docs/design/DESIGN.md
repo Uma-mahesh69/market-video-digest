@@ -4,15 +4,32 @@ The rules every screen follows. The code is `cloud/web/styles.css` (tokens at th
 Read it before adding or changing UI. A Claude Code skill (`.claude/skills/econova-design/SKILL.md`) points here, so
 AI-assisted changes follow it too.
 
-## The idea: a box score for market experts
+## The idea: a one-minute brief about your own money
 
-Sports box scores are the original record of who performed: dense, numerical, ranked, legible at a glance. Econova
-is that for the experts on finance TV. So the interface is **quiet panels and tables**, and the one loud thing is the
-**scoreboard numeral**: the figures that matter (a view, a confidence, a hit rate, a price, a portfolio value) set
-large in IBM Plex Sans at its condensed width. Everything else stays calm so those numbers carry the page.
+The member is a busy person who owns a few stocks and is not a finance expert. So every main page answers a question
+they would ask, in a sentence, before it shows any data. The one loud thing is the **money bar** (`.purse`): one block
+per stock they own, as wide as its share of their money, solid when the stock needs a look. It says "how much does
+this matter to me?" without a number. Everything around it stays quiet.
+
+The order on every page: **the answer, why it matters to you, where it comes from, then the detail, folded.**
 
 What we deliberately avoid: a different shadowed card for every fact, gradient washes, all-caps labels above every
-heading, filled "pill" badges, one radius on everything, accenting one word of a headline in colour.
+heading, filled "pill" badges, one radius on everything, accenting one word of a headline in colour, and showing the
+same fact twice on one page.
+
+## The pages
+
+| Page | The question it answers |
+|---|---|
+| **Today** | Do any of my stocks need a look? One entry per stock, at most one minute to read. If nothing happened, it says so. |
+| **My stocks** | What do I have, and how is it doing? |
+| **Check a stock** | I heard a tip. What should I know first? |
+| **A stock** | What do experts think? How has the price moved? Is anything coming up? How much does it matter to me? |
+| **My portfolio** | Where is my money, and what could hurt it? |
+| **More** | Everything else: ideas, calendar, practice, time machine, experts, track record, help, account |
+
+A new feature goes under **More** unless it answers one of the first questions better than what is there. The rules
+for what counts as "needs a look" are in `js/brief.js`, with tests in `cloud/tests/brief.test.mjs`.
 
 ## Colour
 
@@ -24,9 +41,9 @@ heading, filled "pill" badges, one radius on everything, accenting one word of a
 | `--line` / `--line-2` | `#D6DDD9` / `#E6EBE8` | `#29343B` / `#20292F` | Panel borders / row dividers |
 | `--brand` | `#1D3F73` (navy) | `#B7CCF2` | Primary buttons, the current page, the logo |
 | `--link` | `#1E58BD` | `#93B7F7` | Links and focus |
-| `--green` | `#127A55` | `#4FC18D` | Bullish, gains, "right" |
-| `--red` | `#B5352A` | `#EE8174` | Bearish, losses, "wrong" |
-| `--amber` | `#8F5E0A` | `#DDB054` | Split, cautions |
+| `--green` | `#127A55` | `#4FC18D` | Positive, gains, "right" |
+| `--red` | `#B5352A` | `#EE8174` | Negative, losses, "wrong" |
+| `--amber` | `#8F5E0A` | `#DDB054` | Mixed, cautions, results coming |
 
 Colour carries meaning, so it is spent only on meaning: green, red and amber are never decoration, and the navy
 appears where you can act. Each signal colour has a `-soft` tint for backgrounds. Body text meets WCAG AA in both
@@ -40,9 +57,11 @@ One family, **IBM Plex Sans** (variable, self-hosted: `vendor/ibm-plex-sans-var-
 |---|---|---|
 | Hero headline (front page) | 62 / 600, line-height 1.0 | Condensed (82%) |
 | Page title, stock name, section headline | 30–34 / 600 | Condensed |
-| Scoreboard figures: tiles, confidence, prices, hit rates | 30–52 / 600, tabular | Condensed |
+| Key figures: prices, tiles, hit rates | 30–40 / 600, tabular | Condensed |
+| Today's headline | 40 / 600 (30 on a phone) | Condensed |
+| An entry in the brief / an answer | 18 / 600, 20 / 600 | Normal |
 | Panel heading | 15 / 600 | Normal |
-| Body | 14 / 400, line-height 1.55; "In short" 16 / 1.65 | Normal |
+| Body | 14 / 400, line-height 1.55; the brief 15 | Normal |
 | Labels, table headers, captions | 12–12.5 / 500, sentence case, `--muted` | Normal |
 
 All numbers use tabular figures so columns line up. Prose stays under ~75 characters a line. No all caps; no
@@ -54,20 +73,22 @@ letter-spaced labels.
 - **Radii by role**: panels 8, controls 6, marks and tickers 3; only avatars are round.
 - **No shadows** on panels: a 1px `--line` border separates them. Shadows are for things that float: menus, modals,
   search results, toasts.
-- **Stat tiles** in a row join into one panel with dividers (a box-score line), not separate cards.
+- **Stat tiles** in a row join into one panel with dividers , not separate cards.
 
 ## Components
 
 | Component | Rule |
 |---|---|
-| **The view** (`.sig`) | A 9px square in the signal colour, then the word in that colour: Bullish, Split, Bearish, or a dash. Large on the stock page (40px, condensed). Never a filled pill, never all caps. |
-| **A call** (`.pill`) | A small ▲ or ▼ (or a dash for neutral) and the word: bullish, bearish, neutral, mixed. |
+| **The view** (`.sig`) | A 9px square in the signal colour, then the word in that colour: Positive, Mixed, Negative, or a dash. Never a filled pill, never all caps. |
+| **A call** (`.pill`) | A small ▲ or ▼ (or a dash for neutral) and the word: positive, negative, neutral, mixed. |
 | **Ticker** (`.badge`) | Condensed, navy on a navy tint, 3px radius; a link turns solid on hover. |
-| **Confidence** (`ring()`) | The number as a scoreboard figure, "% confidence", and ten segments filled in the view's colour. |
+| **Money bar** (`purse()`) | One block per stock owned, width = share of money, solid = needs a look (or the stock this page is about). Small holdings share the last block. |
+| **Brief entry** (`entry()`) | What happened, why it matters to this person, one next step, the source. One per stock; a second reason becomes "Also". |
+| **Answer sheet** (`sheet()`) | Question on the left, a short answer and one line under it. For a stock and the portfolio. |
 | **Tables** | Sentence-case muted headers, 1px row dividers, numbers right-aligned; rows that open something highlight on hover. On narrow screens the least important columns drop first (`hide-x1…x4`, `hide-s`). |
 | **Buttons** | Primary: navy, one per area. Secondary: white with a border. Danger: red text. Labels say what happens ("Add to my stocks", "Send"). |
 | **Panels** (`.card`) | White, 1px border, radius 8. A heading only when it adds information. |
-| **Accents of state** | A 4px left border carries meaning: the view on "In short", the direction on big moves. |
+| **Accents of state** | A small square mark in the meaning colour before an entry in the brief. |
 | **Navigation** | Side menu on the canvas; the current page is a white tab with a navy bar at the edge. Phone: a five-tab bar. |
 
 ## Motion
@@ -79,12 +100,16 @@ entrance animations, no hover effects beyond a background change.
 
 Plain words, sentence case, active voice. Name things as a member would ("calls right", "the experts"). Errors say
 what happened and what to do. Every number says what it is measured against ("vs the S&P 500"). Every view is
-described, never prescribed: "the experts are bearish", never "sell".
+described, never prescribed: "experts are negative", never "sell".
+
+No trading words before a fold is opened: say positive and negative (not bullish and bearish), "company results" (not
+earnings), "price swings" (not volatility). The browser test checks this. The data and the emails still use bullish,
+bearish and split; the emails should follow.
 
 ## Checklist for a new screen
 
 1. Tokens only: no new colours, sizes or radii.
-2. One primary action; scoreboard numerals only for the figures that matter.
+2. The answer first, in a sentence a beginner understands; one primary action; detail folded.
 3. Works at 390px wide with no sideways scroll; keyboard focus visible.
 4. Light and dark both checked.
 5. Run the browser test (`node cloud/tests/e2e.cjs`), which checks phone layouts too.

@@ -1,21 +1,21 @@
 # Econova
 
-**Finance TV is full of stock calls. Econova keeps score.**
+**Know what matters to your stocks, in a minute a day.**
 
 Econova watches the finance shows on TV and YouTube every day, notes every stock call (who, which stock, which way,
 why, and the moment), checks how each one turned out against the S&P 500, and tells members where the experts with
-real track records stand on the stocks they own: **Bullish, Split or Bearish**, with the evidence behind it. It grades
+real track records stand on the stocks they own: **Positive, Mixed or Negative**, with the evidence behind it. It grades
 its own signal too, misses included.
 
 Live at **https://econova-digest.web.app** · private beta, invitation only.
 
-![Home: your stocks, the experts' views, what needs your attention](docs/img/cloud-home.png)
+![Today: which of your stocks need a look, and why](docs/img/cloud-home.png)
 
 ## What members get
 
 - **Where the experts stand** on each stock, weighted by who has been right, with both sides quoted and linked.
 - **Who has been right about it**, per stock, per expert and per show.
-- **Before you decide**: the evidence, question by question. Information, never advice.
+- **A one-minute brief**: which of your stocks need a look today and why, in plain words. Information, never advice.
 - **Econova's track record**: the signal replayed and live, and what $10,000 would have become.
 - **A practice portfolio** with $10,000 of pretend money, **prediction-market odds** next to the experts, and a short
   email after the market closes, with calls from the experts they follow.

@@ -38,7 +38,7 @@ data (see "How it makes money").
 2. **Keeps score.** Every call is checked against what the stock then did compared with the S&P 500. That builds a
    track record for every expert and every show: how often they are right, and by how much.
 3. **Sums up.** For each stock it combines the experts' latest views (each expert gets one vote, better records count
-   more, fresh views count most) with Wall Street's consensus into one view: **Bullish, Split or Bearish**, with how
+   more, fresh views count most) with Wall Street's consensus into one view: **Positive, Mixed or Negative**, with how
    much evidence stands behind it and a short paragraph in plain words.
 4. **Makes it yours.** Your stocks and what you hold, the day's big moves, what changed, the analysts you follow, and
    one short email after the market closes.
@@ -107,11 +107,11 @@ so the edge has to come from accuracy: only real opinions, attributed to the rig
 | **Reading engine** | A selection of new finance videos read daily; calls extracted with reason and moment | Live |
 | **Expert scorecards** | Every expert's calls, hit rate, edge over the S&P 500, stars, rank, coverage; follow an expert | Live |
 | **Show scorecards** | Which channels' guests are right most often | Live |
-| **One view per stock** | Bullish / Split / Bearish, strength, "In short", bulls and bears quoted, chart with each call | Live |
+| **One view per stock** | Positive / Mixed / Negative, both sides quoted, chart with each call | Live |
 | **Who has been right about it** | Per stock: experts ranked by their record on that stock; top-rated view; mood by month | Live |
-| **Before you decide** | Six questions an investor would ask, each answered from the stock's data: evidence, not advice | 1.0 |
+| **Four questions per stock** | What experts think, how the price moved, what is coming up, how much it matters to you: evidence, not advice | Next |
 | **Wall Street layer** | TipRanks consensus, price target, Smart Score, insider and hedge-fund scores | Live |
-| **My stocks** | Watchlist and holdings, portfolio health, big moves, "For you today", results dates, getting started | Live (checklist: 1.0) |
+| **My stocks** | A one-minute brief of which stocks need a look and why; the list and holdings; My portfolio in plain answers | Next |
 | **Emails** | Daily brief after the close, weekly summary, only-when-it-changes; calls from experts you follow | Live |
 | **Econova's track record** | The signal's own record against the S&P 500: replayed, live, and what $10,000 would have become | Live ($10k: 1.0) |
 | **Practice portfolio** | $10,000 of pretend money at real prices, measured against the S&P 500 | 1.0 |
@@ -119,7 +119,7 @@ so the edge has to come from accuracy: only real opinions, attributed to the rig
 | **The working, shown** | Every view with its arithmetic: the pipeline, a −1 to +1 line with each source, each expert's vote and weight, the score and confidence formulas with the stock's numbers | Next |
 | **Price patterns** | Trend (50/200-day averages, golden and death crosses), momentum against the market, z-score, RSI, calm or turbulent: a separate lens next to the experts | Next |
 | **Portfolio analysis** | In the browser: risk share against money share, correlation heatmap, risk against return, beta, value at risk, monthly range, effective number of stocks, the steadiest mix of the same stocks | Next |
-| **The long run** | Per stock: returns per year over 1 to 10 years vs the S&P 500, worst fall, volatility and beta, year by year, dividends; on Home, how a 10% market fall tends to hit your mix | Next |
+| **The long run** | Per stock: returns per year over 1 to 10 years vs the S&P 500, worst fall, volatility and beta, year by year, dividends; on My portfolio, how a 10% market fall tends to hit your mix | Next |
 | **What the money says** | Prediction-market odds (Kalshi) on the Fed, inflation, jobs and recession, next to the experts | 1.0 |
 | **For AI agents** | A read-only MCP server: a member's own trading agent (Robinhood, Public) reads Econova's evidence; the member decides | Team preview (1.0); hosted for members: next |
 | **Private beta** | Invitation-only; strangers can ask for an invitation; members' feedback straight to the team | Live (waitlist: 1.0) |
@@ -131,7 +131,7 @@ the numbers are in [../engineering/METHODOLOGY.md](../engineering/METHODOLOGY.md
 ## How we keep it honest (and legal)
 
 - Econova **reports what experts said and how they did**. It never tells a person to buy or sell, and it does not
-  know their finances. That is why the signal reads *Bullish / Split / Bearish* (a description of the experts) rather
+  know their finances. That is why the signal reads *Positive / Mixed / Negative* (a description of the experts) rather
   than *Yes / No* (an instruction), which in India could read as investment advice under SEBI's adviser rules.
 - Every number is reproducible: the rules for scoring are written in the app's "How it works" page.
 - Our own signal's misses are shown next to its hits.
