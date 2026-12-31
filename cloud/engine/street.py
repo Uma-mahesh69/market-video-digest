@@ -48,15 +48,29 @@ def allowance(usage, state, today, limits):
     return max(0, min(limits["tipranks_calls_per_day"], per_day) - use["today"])
 
 
-def order(wanted, first, street):
-    """Every stock TipRanks can be asked about (US listings, not indexes), users' stocks first, then the stalest."""
-    first = set(first)
-    known = [t for t in dict.fromkeys(str(t).upper() for t in wanted if t) if re.fullmatch(r"[A-Z]{1,5}(-[A-Z])?", t) and not tipranks.NON_US.search(t)]
-    return sorted(known, key=lambda t: (t not in first, (street.get(t) or {}).get("at") or "", t))
+UNKNOWN_DAYS = 30       # a name TipRanks does not know is asked about again after this long
+HELD_DAYS = 3           # users' own stocks jump the queue again once their rating is this old
 
 
-def refresh(key, state, street, wanted, first, today, limits, log=print, client=None):
-    """Bring some of `street` ({ticker: row}) up to date. Never raises: Wall Street's view is extra."""
+def askable(ticker):
+    """US listings only: not indexes, not other countries' exchanges."""
+    return bool(re.fullmatch(r"[A-Z]{1,5}(-[A-Z])?", ticker) and not tipranks.NON_US.search(ticker))
+
+
+def order(wanted, first, street, today=None, unknown=None):
+    """Every stock worth asking about now: users' stocks that are due first, then whichever has waited longest.
+    Names TipRanks did not know are left alone for a while, or they would fill every batch for ever."""
+    first, unknown = set(first), unknown or {}
+    recent = (today - timedelta(days=UNKNOWN_DAYS)).isoformat() if today else ""
+    due = (today - timedelta(days=HELD_DAYS)).isoformat() if today else "9999"
+    known = [t for t in dict.fromkeys(str(t).upper() for t in wanted if t) if askable(t) and not (today and unknown.get(t, "") > recent)]
+    at = lambda t: (street.get(t) or {}).get("at") or ""
+    return sorted(known, key=lambda t: (not (t in first and at(t) <= due), at(t), t))
+
+
+def refresh(key, state, street, wanted, first, today, limits, log=print, client=None, keep=0):
+    """Bring some of `street` ({ticker: row}) up to date. Never raises: Wall Street's view is extra. `keep` calls of
+    the day's allowance are left for the analysts' own ratings (ratings.py)."""
     if not key and client is None:
         return street
     try:
@@ -68,7 +82,9 @@ def refresh(key, state, street, wanted, first, today, limits, log=print, client=
             raise tipranks.TipRanksError(f"TipRanks has no {tipranks.TOOL} tool any more")
         usage = tipranks.usage_now(tr, tools)
         calls = allowance(usage, state, today, limits)
-        queue = [t for t in order(wanted, first, street) if (street.get(t) or {}).get("at") != today.isoformat()]
+        calls = calls - keep if calls > keep else calls
+        unknown = state.setdefault("tipranks_unknown", {})
+        queue = [t for t in order(wanted, first, street, today, unknown) if (street.get(t) or {}).get("at") != today.isoformat()]
         arg, is_list = tipranks.ticker_argument(tool)
         state["tipranks"].update(limit=(usage or {}).get("limit"), remaining=(usage or {}).get("remaining"))
         done = 0
@@ -76,9 +92,19 @@ def refresh(key, state, street, wanted, first, today, limits, log=print, client=
             batch, queue = queue[:limits["tipranks_batch"]], queue[limits["tipranks_batch"]:]
             state["tipranks"]["today"] += 1   # counted before the call: a call that fails is still charged
             calls -= 1
-            for r in tipranks.rows(tipranks.payload(tr.call(tipranks.TOOL, {arg: batch if is_list else ",".join(batch)}))):
-                street[r["ticker"]] = {**r, "at": today.isoformat(), "units": UNITS}
+            asked = [t.replace("-", ".") for t in batch]   # TipRanks writes share classes BRK.B
+            data = tipranks.payload(tr.call(tipranks.TOOL, {arg: asked if is_list else ",".join(asked)}))
+            got = set()
+            for r in tipranks.rows(data):
+                ticker = r["ticker"].replace(".", "-")
+                street[ticker] = {**r, "ticker": ticker, "at": today.isoformat(), "units": UNITS}
+                unknown.pop(ticker, None)
+                got.add(ticker)
                 done += 1
+            if got or (isinstance(data, dict) and data.get("notFound")):   # an answer we understand: the rest are unknown
+                unknown.update({t: today.isoformat() for t in batch if t not in got})
+            else:
+                log(f"TipRanks: nothing could be read from the answer for {len(batch)} stocks: {str(data)[:120]}")
         log(f"TipRanks: {done} stocks refreshed in {state['tipranks']['today']} call(s) today; {len(queue)} waiting their turn")
     except Exception as err:
         log(f"TipRanks: not refreshed ({type(err).__name__}: {str(err)[:160]})")

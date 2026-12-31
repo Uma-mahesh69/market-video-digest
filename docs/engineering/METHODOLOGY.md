@@ -256,6 +256,20 @@ the browser, for all experts, the top ten, or the ones the person follows.
 This is **hypothetical performance**: nobody invested the money. See
 [LAUNCH_READINESS.md](../product/LAUNCH_READINESS.md) before showing it to anyone outside the team.
 
+## 15. Where the history comes from
+
+- **New videos** are read within hours. **Older videos** (`cloud/engine/backfill.py`) are read a few a day, newest day
+  first, back to a year, so the record is always one unbroken stretch up to today. A day's videos are chosen by title and
+  description alone. Each call keeps the date the video was published. Two limits: a video removed since then is missing,
+  and about five videos a day are read for past days, fewer than for current ones.
+- **Named Wall Street analysts** (`cloud/engine/ratings.py`, team preview only): TipRanks gives only each analyst's
+  latest rating, so anything older has been written over. A rating counts only if it was made around or after the day we
+  first read that stock. TipRanks' own success rates are not used to rank anyone: they are as of today, which would be
+  hindsight.
+- **Wall Street's consensus** is saved with its date each time it is read, so that it can be tested against later prices.
+- **How accurately the videos are read is not measured.** Each call links to the moment it was said, so it can be checked
+  by watching. Nobody has checked a sample yet.
+
 ## Limits, said in the product
 
 Captions can mishear names and numbers. Four months of videos is a small sample. Experts on air are, taken together,

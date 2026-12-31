@@ -64,7 +64,7 @@ export async function followed(root) {
     if (who === 'mine' && !follows.size) return { why: 'You follow no expert yet. Open an expert’s page to follow them.' };
     const top = (got.top[weeks] || {}), names = who === 'top' ? top.names : null;
     const r = run(got, weeks, who === 'mine' ? follows : names ? new Set(names) : null);
-    if (r.short) return { why: r.ready ? `Our record does not go back that far yet. Ready around ${day(r.ready)}.` : 'No opinions recorded yet.' };
+    if (r.short) return { why: r.ready ? `Our record does not go back that far yet. Ready by ${day(r.ready)} at the latest.` : 'No opinions recorded yet.' };
     if (who === 'top' && !names) return { why: `Not yet. Only ${top.ranked || 0} expert${top.ranked === 1 ? '' : 's'} had a long enough record when this period began, and we need 10.` };
     return { r, names };
   };
@@ -97,6 +97,7 @@ export async function followed(root) {
       el('section.card.how', {}, el('h2', { text: 'Before you trust a number' }), el('ul', {}, [
         'This is pretend money, worked out afterwards. Nobody invested it.',
         'Once a week it holds, in equal parts, the stocks they were positive about, using only what had been said by then.',
+        'Opinions come from finance videos and from Wall Street analysts’ published ratings. Some older videos were read later; each opinion still counts only from its own date.',
         '“Top 10” means the ten with the best record when the period began, not the ten who did best during it.',
         'No trading costs, taxes or dividends are counted. A real person would likely get less.',
         got.unpriced ? `${got.unpriced} stock${got.unpriced === 1 ? '' : 's'} they named had no price here and ${got.unpriced === 1 ? 'is' : 'are'} left out.` : '',

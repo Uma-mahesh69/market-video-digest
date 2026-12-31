@@ -409,11 +409,20 @@ export async function status(root) {
   root.append(el('.grid.g4', {}, tile('Last run', new Date(s.last_run).toLocaleString(), s.ok ? 'Finished without errors' : 'Finished with errors', s.ok ? 'up' : 'down'),
     tile('Videos read today', s.videos_today, `${s.videos_kept} kept, up to a year old`), tile('Stocks covered', s.stocks, `prices as of ${day(s.prices_as_of)}`),
     tile('TipRanks calls left', tr.remaining == null ? '—' : tr.remaining, tr.limit ? `of ${tr.limit} this month · ${tr.today || 0} used today` : 'No key, or not read yet')),
+    el('.grid.g4', { style: { marginTop: '14px' } }, pastTile(s.past_videos),
+      tile('Analyst ratings', s.analyst_stocks == null ? '—' : s.analyst_stocks, 'stocks whose named analysts are being collected')),
     el('.card', { style: { marginTop: '14px' } }, el('h2', { text: 'Problems in the last run' }), s.errors && s.errors.length ? el('.list', {}, s.errors.map(e => el('div', {}, el('span.body', { text: e })))) : el('p.small', { text: 'None.' })),
     el('.grid.g4', { style: { marginTop: '14px' } }, tile('Members', s.users, 'with an account'),
       tile('Active this week', s.active ? s.active.week : '—', s.active ? `${s.active.today} today · ${s.active.month} this month` : 'Counted from the next run'),
       tile('Using the features', s.following == null ? '—' : `${s.following} follow`, s.practising == null ? '' : `${s.practising} practising`),
       tile('Asking to join', s.waitlist == null ? '—' : s.waitlist, 'requests for an invitation')));
+}
+
+// older videos, read a few a day: how far back it has got
+function pastTile(p) {
+  if (!p) return tile('Past videos', '—', 'Shown from the next run');
+  if (!p.on) return tile('Past videos', 'Off', 'Add the YOUTUBE_API_KEY secret to start');
+  return tile('Past videos', p.back_to ? day(p.back_to) : 'Starting', `read back to this day · aiming for ${day(p.goal)}`);
 }
 
 // ---------------------------------------------------------------- account

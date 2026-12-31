@@ -2,6 +2,18 @@
 
 What changed in Econova, newest first. (Entries before 26 November are about the earlier desktop version, Market Digest.)
 
+## Unreleased: the data pipeline (31 Dec 2026)
+
+- **Fixed: Wall Street's ratings had stopped updating for most stocks.** Names TipRanks does not know stayed at the
+  front of the queue and filled every batch. They are now left for 30 days.
+- **Older videos are read**, a few a day, back to a year (needs the new `YOUTUBE_API_KEY` secret), so records and "if you
+  had followed the experts" have history instead of starting in December.
+- **Named Wall Street analysts' ratings** are collected for the team preview, counted only from the day first read.
+- Wall Street's consensus is saved with its date each day it is read.
+- Stocks named only by older calls now get prices, so those calls can still be judged.
+- Gap (GPS → GAP) and Victoria's Secret (VSCO → VSXY) use their new tickers. A video refused three times is given up on.
+- The status page shows how far back past videos have been read.
+
 ## Unreleased: why a stock moved, company health, and an advice preview for the team (29 Dec 2026)
 
 - **Why did it move?** For moves of 2% or more: the market, similar companies or a company filing, with a link; or

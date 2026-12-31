@@ -19,7 +19,12 @@
     "video_fps": 0.2,
     "tipranks_batch": 30,
     "tipranks_calls_per_day": 3,
-    "tipranks_reserve": 2
+    "tipranks_reserve": 2,
+    "tipranks_analyst_calls_per_day": 1,
+    "backfill_days": 370,
+    "backfill_per_history_day": 5,
+    "backfill_per_run": 4,
+    "backfill_per_day": 12
   },
   "email": {"hour_utc": 2, "weekly_weekday": 5},
   "base_tickers": ["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AVGO", "BRK-B", "JPM", "LLY", "V", "UNH", "XOM", "MA", "COST", "WMT",

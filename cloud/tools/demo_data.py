@@ -173,21 +173,27 @@ def fake_sec(closes, today, seed=5):
 class FakeTipRanks:
     """Answers like TipRanks' MCP server, from the invented records."""
 
-    def __init__(self, street, remaining=48):
+    def __init__(self, street, remaining=48, ratings=None):
         self.street, self.remaining, self.calls = street, remaining, 0
+        self.ratings = ratings or {}
 
     def start(self):
         pass
 
     def tools(self):
-        return [{"name": "get_assets_data", "inputSchema": {"properties": {"tickers": {"type": "string"}}}}, {"name": "get_my_usage"}]
+        return [{"name": "get_assets_data", "inputSchema": {"properties": {"tickers": {"type": "string"}}}},
+                {"name": "get_recent_analyst_ratings"}, {"name": "get_my_usage"}]
 
     def call(self, name, args):
         if name == "get_my_usage":
             return {"structuredContent": {"limit": 50, "remaining": self.remaining, "used": 50 - self.remaining}}
         self.calls += 1
         self.remaining -= 1
-        return {"structuredContent": {"assetsData": [self.street[t] for t in args["tickers"].split(",") if t in self.street]}}
+        if name == "get_recent_analyst_ratings":
+            return {"structuredContent": {"ticker": args["ticker"], "ratings": self.ratings.get(args["ticker"], [])}}
+        asked = args["tickers"].split(",")
+        missing = [t for t in asked if t not in self.street]
+        return {"structuredContent": {"assetsData": [self.street[t] for t in asked if t in self.street], **({"notFound": missing} if missing else {})}}
 
 
 DEMO_USER = {"email": "you@example.com", "name": "Sample Investor", "onboarded": True, "prefs": {"daily": "every", "weekly": True},

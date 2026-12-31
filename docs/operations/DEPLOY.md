@@ -32,12 +32,13 @@ and this GitHub repository. Do the steps in order; each says exactly where to cl
    the top. Find the row whose name starts with `firebase-adminsdk`, click its pencil, then **Add another role**
    three times and add **Firebase Admin**, **Service Usage Consumer** and **API Keys Viewer**. **Save**.
 
-## Step 2. Get the three other keys (10 minutes)
+## Step 2. Get the other keys (15 minutes)
 
 | Key | Where | Notes |
 |---|---|---|
 | **Gemini** (reads the videos) | https://aistudio.google.com/apikey > **Create API key** | Free. About 40 videos a day. |
 | **TipRanks** (Wall Street's ratings) | https://mcp.tipranks.com > sign in > create a key | Free: 50 look-ups a month. It starts with `tr_live_`. Optional: without it those columns stay empty. |
+| **YouTube Data API** (lists older videos) | https://console.cloud.google.com/apis/library/youtube.googleapis.com > pick your Firebase project > **Enable**; then **APIs & Services > Credentials > Create credentials > API key**, and restrict it to YouTube Data API v3 | Free. Optional: without it only new videos are read. |
 | **Gmail app password** (sends the emails) | https://myaccount.google.com/apppasswords | For the Gmail address the emails should come from. That account needs 2-Step Verification on. Name it "Market Digest"; Google shows 16 letters. Optional: without it no emails are sent. |
 
 ## Step 3. Put the keys into GitHub (5 minutes)
@@ -50,6 +51,7 @@ these (the name exactly as written, the value pasted):
 | `FIREBASE_SERVICE_ACCOUNT` | Open the `.json` file from step 1.4 in Notepad, select everything, copy, paste. |
 | `GEMINI_API_KEY` | The Gemini key. |
 | `TIPRANKS_API_KEY` | The TipRanks key. |
+| `YOUTUBE_API_KEY` | The YouTube Data API key. |
 | `SMTP_USER` | The Gmail address the emails come from. |
 | `SMTP_PASSWORD` | The 16-letter app password. |
 | `SEC_CONTACT` | A team name and contact email, for example `Econova team@yourdomain.com`. The US regulator (SEC) asks automated readers to say who they are and may refuse those that do not. It is sent to the SEC with each request. |

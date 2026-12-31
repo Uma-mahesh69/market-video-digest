@@ -161,6 +161,7 @@ def read_new(cfg, sources, state, store, now, log=print, reader=read, pause=13):
     room = min(limits["videos_per_run"], limits["videos_per_day"] - used["count"])
     log(f"Videos: {len(waiting)} new, reading up to {max(room, 0)} ({used['count']} of {limits['videos_per_day']} read today)")
     made, seen = [], state.setdefault("seen", [])
+    refused = []
     for video in waiting[:max(room, 0)]:
         try:
             notes = reader(cfg, video, limits)
@@ -171,7 +172,10 @@ def read_new(cfg, sources, state, store, now, log=print, reader=read, pause=13):
         except Exception as err:   # quota, a model down: leave it unseen so the next run tries again
             log(f"  not read this time: {video['title'][:60]} ({type(err).__name__}: {str(err)[:140]})")
             if isinstance(err, dg.GeminiError) and err.code == 429:
+                state["gemini_limit_day"] = day
                 break   # out of quota: the rest would fail the same way
+            if isinstance(err, dg.GeminiError) and err.code == 403:
+                refused.append(video["id"])
             continue
         used["count"] += 1
         seen.append(video["id"])
@@ -181,6 +185,13 @@ def read_new(cfg, sources, state, store, now, log=print, reader=read, pause=13):
         log(f"  read: {video['channel']}: {video['title'][:70]} ({len(notes.get('stocks') or [])} stock calls)")
         if pause:
             time.sleep(pause)   # each free model takes 5 requests a minute
+    if made:   # others opened, so the key is fine: a video refused three times never will open
+        failed = state.setdefault("refused", {})
+        for vid in refused:
+            failed[vid] = failed.get(vid, 0) + 1
+            if failed[vid] >= 3:
+                seen.append(vid)
+                del failed[vid]
     del seen[:-800]   # the feeds only reach back 15 videos a channel
     return made
 

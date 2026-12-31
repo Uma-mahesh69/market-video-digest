@@ -47,6 +47,8 @@ Apart from the law: the first test found no skill in the price and company check
 | **TipRanks** ratings, targets, Smart Score | A free developer key (50 calls a month) | A commercial licence that allows showing their data to your customers. Ask TipRanks. |
 | **Prices** | Yahoo Finance's public chart data (no contract) | A licensed feed with display rights (Polygon, Twelve Data, Finnhub, EOD Historical Data). `app/prices.py` has one function to replace. |
 | **Videos** | Gemini reads public YouTube links; the site links to the moment and stores only short notes | Check YouTube's terms and each channel's for commercial summarising. Linking and brief quotation is the usual safe ground. |
+| **YouTube Data API** (older videos) | Free; titles and dates kept a year | YouTube's API rules limit keeping API data (30 days for most of it). Ask whether this use is allowed, or keep only the video ID |
+| **TipRanks analysts** | Names, firms and ratings, shown to the team only | Permission to show them, before any member sees them |
 | **SEC** filings and figures | Free, public, from data.sec.gov; readers must say who they are (`SEC_CONTACT`) and stay under 10 requests a second | Nothing further |
 | **Kalshi** odds | Public market data, no key | Check Kalshi's terms for commercial display |
 | **Gemini** | Free tier | On the free tier Google may use what is sent to improve its products, and the daily limits are low. Use a paid key. |

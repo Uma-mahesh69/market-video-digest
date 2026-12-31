@@ -209,7 +209,7 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   ok('how it works: why Econova over Google Finance, TipRanks and AI, then questions and words that open one at a time', await (async () => { const t = await p.locator('.page').textContent(); return ['Google Finance', 'TipRanks', 'AI assistant', 'Is this financial advice?', 'Strength', 'Smart Score', 'P/E', 'The shows we watch'].every(x => t.includes(x)); })()
     && await p.locator('.why-g > div').count() === 4 && await p.locator('details.fold').count() >= 15);
   await p.goto(BASE + '/#/status'); await wait(p, 900);
-  ok('status page shows the last run and how many members are active', await (async () => { const t = await p.locator('.page').textContent(); return ['Last run', 'Active this week', 'Asking to join'].every(x => t.includes(x)); })());
+  ok('status page shows the last run and how many members are active', await (async () => { const t = await p.locator('.page').textContent(); return ['Last run', 'Active this week', 'Asking to join', 'Past videos', 'Analyst ratings'].every(x => t.includes(x)); })());
 
   // ---- 5. the account
   await p.goto(BASE + '/#/account'); await wait(p, 900);
@@ -257,7 +257,7 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   ok('recommendations: and for every stock we cover', await p.locator('.plan-l a').count() > mine);
   await visit('#/follow', '.follow');
   const spans = await p.locator('.follow tbody tr').allInnerTexts();
-  ok('followed the experts: four periods side by side with the S&P 500, and a date where our record is too short', spans.length === 4 && spans[0].includes('$') && spans[3].includes('Ready around'), spans.join(' | '));
+  ok('followed the experts: four periods side by side with the S&P 500, and a date where our record is too short', spans.length === 4 && spans[0].includes('$') && spans[3].includes('Ready by'), spans.join(' | '));
   const story = await p.locator('.follow-s').innerText();
   ok('followed the experts: one plain sentence, a chart, and what to be wary of', /\$10,000 put in .+ ago would be \$/.test(story) && await p.locator('.follow-s .chart polyline').count() === 2
     && (await p.locator('.how').innerText()).includes('Nobody invested it'));
