@@ -15,6 +15,8 @@ Your own address must be on the list too.
 
 ## The advice preview (team only)
 
+It covers the recommendations (on Today, on each stock, and on their own page) and "If you had followed the experts".
+
 Advice ("Consider buying more", "Keep it", "Consider selling some") is **not for members** until a lawyer has said yes.
 
 | Task | How |

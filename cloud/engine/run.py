@@ -8,7 +8,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import CLOUD, ROOT, access, advice as advice_mod, brain, cards as cards_mod, longrun, mail, odds as odds_mod, street as street_mod, videos
+from . import CLOUD, ROOT, access, advice as advice_mod, brain, follow, cards as cards_mod, longrun, mail, odds as odds_mod, street as street_mod, videos
 from .store import doc_id
 import digest as dg
 import prices
@@ -93,15 +93,17 @@ def themes_of(cfg, made_today, log):
         return None
 
 
-def write_advice(store, work, new_cards, cache, today):
-    """The team-only advice, one document a stock, plus how past views did. Only what changed is written."""
+def write_advice(store, work, new_cards, calls, cache, today):
+    """The team-only advice, one document a stock, how past views did, and what following the experts would have
+    done. Only what changed is written."""
     previous = work.json("advice.json", None)
     if previous is None:
         previous = {k: v for k, v in store.all("advice").items() if not k.startswith("_")}
         previous = {v.get("ticker"): v for v in previous.values() if v.get("ticker")}
     docs = advice_mod.build(new_cards, previous, today)
     hashes, written = work.json("advice_h.json", {}), 0
-    for key, doc in [(doc_id(t), d) for t, d in docs.items()] + [("_record", advice_mod.judge(docs, cache, today))]:
+    for key, doc in ([(doc_id(t), d) for t, d in docs.items()]
+                     + [("_record", advice_mod.judge(docs, cache, today)), ("_follow", follow.document(calls, cache, today))]):
         h = cards_mod.fingerprint(doc)
         if hashes.get(key) != h:
             store.set("advice", key, doc)
@@ -232,7 +234,7 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
             hashes["public/demo"] = cards_mod.fingerprint(demo)
             written += 1
         # 5b. advice: its own collection, which the rules open to the team only (see advice.py)
-        written += step("Advice", lambda: write_advice(store, work, new_cards, cache, today), 0)
+        written += step("Advice", lambda: write_advice(store, work, new_cards, cards_mod.insights.calls_in(pairs), cache, today), 0)
         for key in requests:
             store.delete("requests", key)
         work.put("cards.json", new_cards)

@@ -12,6 +12,10 @@ What changed in Econova, newest first. (Entries before 26 November are about the
   known yet.
 - `cloud/tools/backtest.py` replays the price and company checks over past years. **First result, 2021 to 2026: they
   did no better than picking any large company.** The advice card says so.
+- **Recommendations page** (preview): every view at a glance, with how we decide in outline.
+- **If you had followed the experts** (preview): what $10,000 would have become over 1, 3, 6 and 12 months, beside the
+  S&P 500, for all experts, the top 10 as of the start, or the ones you follow.
+- **No screen shows weights or formulas any more**, and the engine no longer sends them to the browser.
 - Emails now say Positive, Mixed, Negative.
 - New optional secret `SEC_CONTACT`; new database rules for `advice` and `config`.
 

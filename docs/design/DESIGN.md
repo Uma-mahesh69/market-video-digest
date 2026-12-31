@@ -126,4 +126,8 @@ cleared it."
 - The only words used: Consider buying more, Keep it, Consider selling some, Not enough to say (owned); Worth a closer
   look, No strong reason to buy, Be careful with this one (not owned). No price targets, no percentages of certainty.
 - Members' screens keep the old rule: describe, never tell them to buy or sell.
+- **Recommendations page** (`#/advice`): grouped by what to do, one reason a line, then "How we decide" in outline.
+- **If you had followed them** (`#/follow`): every period in one table beside the S&P 500, losses as large as gains;
+  one sentence and a chart for the period chosen; then what to be wary of. Whole dollars only.
+- **No screen shows weights, scores or formulas** (all pages, not only the preview). Say the rule in plain words.
 

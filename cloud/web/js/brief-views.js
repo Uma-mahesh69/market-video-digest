@@ -26,7 +26,8 @@ export function planList(rows) {
   return el('section.card.plan', {}, el('h2', { text: 'What we would do with your stocks' }),
     el('p.small', { text: 'Team preview. Members cannot see this until a lawyer has cleared it.' }),
     el('.plan-l', {}, rows.map(x => el('a', { href: '#/s/' + encodeURIComponent(x.ticker) }, el('b', { text: x.name }),
-      el('span.do', {}, el('i.mark.' + x.tone), x.word), el('span.small', { text: x.because[0] || '' })))));
+      el('span.do', {}, el('i.mark.' + x.tone), x.word), el('span.small', { text: x.because[0] || '' })))),
+    el('p.plan-more', {}, el('a', { href: '#/advice', text: 'Every recommendation' }), el('a', { href: '#/follow', text: 'If you had followed the experts' })));
 }
 
 // Advice on one stock: what to do, why, what speaks against it, and what would change it.

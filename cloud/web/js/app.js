@@ -6,12 +6,13 @@ import { workingsCard, patternsCard, portfolioPage } from './insight-views.js';
 import { brief, dollars, headline, heavy, moneyBar } from './brief.js';
 import { purse, entry, sheet, planList, adviceCard } from './brief-views.js';
 import { verdict, plan, trackLine } from './advice.js';
+import { recommendations, followed } from './advice-views.js';
 
 const app = document.getElementById('app');
 // Four questions, one page each, and one door to everything else.
 const NAV = [['', 'Today', 'sun'], ['stocks', 'My stocks', 'list'], ['check', 'Check a stock', 'search'], ['portfolio', 'My portfolio', 'pie'], ['more', 'More', 'grid']];
 // the pages behind More light up More in the menu
-const UNDER = { tools: 'more', whatif: 'more', practice: 'more', calendar: 'more', ideas: 'more', analysts: 'more', a: 'more', record: 'more', status: 'more' };
+const UNDER = { tools: 'more', whatif: 'more', practice: 'more', calendar: 'more', ideas: 'more', analysts: 'more', a: 'more', record: 'more', status: 'more', follow: 'advice' };
 const signIn = () => data.signIn().catch(e => toast(e.message));
 // The private beta: only invited members get in (the database rules enforce it). While it is on, the front page shows
 // no live data and no example; set it to false (and open public/demo in firestore.rules) to open the doors again.
@@ -105,7 +106,7 @@ function searchBox(placeholder, large) {
 let fresh = null;
 function shell(active, page) {
   const p = data.profile || {}, name = (p.name || p.email || 'You');
-  const nav = cls => el(cls, {}, NAV.map(([h, label, ic]) => el('a', { href: '#/' + h, 'aria-current': active === h ? 'page' : null }, icon(ic), el('span', { text: label }))));
+  const nav = (cls, items = NAV) => el(cls, {}, items.map(([h, label, ic]) => el('a', { href: '#/' + h, 'aria-current': active === h ? 'page' : null }, icon(ic), el('span', { text: label }))));
   const freshBox = el('.fresh'), face = () => data.user && data.user.photoURL ? el('img.avatar', { src: data.user.photoURL, alt: '', referrerpolicy: 'no-referrer' }) : el('.avatar', { text: name[0].toUpperCase() });
   const top = el('.top', {}, el('a.logo', { href: '#/', 'aria-label': 'Econova, today' }, logoMark()), active === 'check' ? null : searchBox('Search any stock'), el('span.top-sp'),
     data.example ? el('button.btn.primary.sm', { onclick: signIn }, el('span.hide-m', { text: 'Sign in to save' }), el('span.hide-desktop', { text: 'Sign in' })) :
@@ -113,7 +114,9 @@ function shell(active, page) {
   const main = el('.main', {}, top, page, el('p.foot', { text: data.preview ? 'You are seeing the team preview of advice. No lawyer has reviewed it: do not pass it on. Prices are daily closes.'
     : 'Econova describes what experts said and how they have done. It is not financial advice, and experts are often wrong. Prices are daily closes.' }));
   app.replaceChildren(el('.shell', {},
-    el('aside.side', {}, el('a.logo', { href: '#/' }, logoMark(), el('span', { text: 'Econova' })), nav('nav.nav'), el('span.fill'),
+    el('aside.side', {}, el('a.logo', { href: '#/' }, logoMark(), el('span', { text: 'Econova' })),
+      // the team preview's page sits in the side menu; on a phone it is reached from Today and More
+      nav('nav.nav', data.preview ? [...NAV.slice(0, -1), ['advice', 'Advice', 'check'], NAV[NAV.length - 1]] : NAV), el('span.fill'),
       el('nav.nav', { 'aria-label': 'Help' }, el('a', { href: '#/help', 'aria-current': active === 'help' ? 'page' : null }, icon('info'), el('span', { text: 'How it works' })),
         data.example ? null : el('a', { href: '#', class: 'fb-link', onclick: e => { e.preventDefault(); feedbackModal(); } }, icon('chat'), el('span', { text: 'Send feedback' }))),
       freshBox,
@@ -219,7 +222,7 @@ function answers(c, t, row, pf) {
   const past = c.track && c.track.scored >= 3 ? `Earlier opinions on it were right ${c.track.right} of ${c.track.scored} times.` : 'It is too early to say how often they are right about it.';
   const experts = ['What do experts think?', [sig(c.signal), el('span.say1', { text: says(c.signal, c.confidence_pct) })],
     c.signal === 'none' ? '' : [heard ? `${heard} opinion${heard === 1 ? '' : 's'} on finance shows this month.` : 'Nobody on the shows talked about it this month.', wall, past].filter(Boolean).join(' '),
-    c.workings ? el('a.small', { href: '#', onclick: e => { e.preventDefault(); const f = document.getElementById('f-working'); if (f) { f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } }, 'How this was worked out') : null];
+    c.workings ? el('a.small', { href: '#', onclick: e => { e.preventDefault(); const f = document.getElementById('f-working'); if (f) { f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } }, 'Who said what') : null];
   const m = c.change_pct_month, h = c.from_high_pct;
   const price = ['How has the price moved?', m == null ? 'We do not have a month of prices yet' : Math.abs(m) < 0.5 ? 'About the same as a month ago' : `${m > 0 ? 'Up' : 'Down'} ${Math.abs(m).toFixed(Math.abs(m) < 10 ? 1 : 0)}% in a month`,
     h == null ? '' : h > -3 ? 'It is close to its highest price of the past year.' : `It is ${Math.abs(Math.round(h))}% below its highest price of the past year.`];
@@ -313,7 +316,7 @@ async function stock(root, t) {
     fold('Who has been right about it', best ? `${best.analyst}: ${best.right} of ${best.scored}` : 'Too early to judge', rightAbout(t, c.experts || [])),
     calls.length ? fold('What each expert said', `${calls.length} opinion${calls.length === 1 ? '' : 's'} in the last three months, with the moment in the video`, callsTable(calls, false)) : null,
     fold('Wall Street’s rating', st.consensus || 'Not read yet', street),
-    w ? Object.assign(fold('How the experts’ view was worked out', 'Each expert’s vote and how much it counted', workingsCard(c, t)), { id: 'f-working' }) : null,
+    w ? Object.assign(fold('How the experts’ view is reached', 'Who counted, and the rules in plain words', workingsCard(c)), { id: 'f-working' }) : null,
     c.filings && c.filings.length ? fold('What the company filed lately', `${c.filings.length} notice${c.filings.length === 1 ? '' : 's'} to the US regulator in the last month`, filedList(c.filings)) : null,
     fold('The long run', L && L.r['5y'] != null ? `${pct(L.r['5y'])} a year over 5 years, the S&P 500 ${pct((L.sp || {})['5y'])}` : 'Returns, worst falls and year by year', longRun(c, t)),
     c.trend ? fold('Opinions month by month', 'Is the mood changing?', moodByMonth(c.trend)) : null,
@@ -411,7 +414,7 @@ export function render() {
   const active = name === 's' ? (has(cleanTicker(arg)) ? 'stocks' : 'check') : UNDER[name] || name;
   shell(active, page);
   window.scrollTo(0, 0);
-  const titles = { '': 'Today', stocks: 'My stocks', check: 'Check a stock', more: 'More', ideas: 'Ideas', analysts: 'Experts', record: 'Track record', practice: 'Practice portfolio', whatif: 'Time machine', portfolio: 'My portfolio', tools: 'More', calendar: 'Calendar', account: 'Account', help: 'How it works', status: 'Service status' };
+  const titles = { '': 'Today', stocks: 'My stocks', check: 'Check a stock', more: 'More', ideas: 'Ideas', analysts: 'Experts', record: 'Track record', practice: 'Practice portfolio', whatif: 'Time machine', portfolio: 'My portfolio', tools: 'More', calendar: 'Calendar', account: 'Account', help: 'How it works', status: 'Service status', advice: 'Recommendations', follow: 'If you had followed' };
   document.title = `${titles[name] || arg || 'Econova'} · Econova`;
   const run = fn => Promise.resolve(fn()).catch(e => { console.error(e); page.append(el('.card.empty', {}, el('h3', { text: 'This page could not load' }), friendly(e), el('div', {}, el('button.btn', { onclick: render }, 'Try again')))); });
   if (name === 's') run(() => stock(page, arg));
@@ -425,6 +428,8 @@ export function render() {
   else if (name === 'a') run(() => analyst(page, arg));
   else if (name === 'record') { localSet('ec.seen.record', '1'); run(() => record(page)); }
   else if (name === 'practice') run(() => practice(page, render));
+  else if (name === 'advice' && data.preview) run(() => recommendations(page));
+  else if (name === 'follow' && data.preview) run(() => followed(page));
   else if (name === 'whatif') run(() => timeMachine(page, arg));
   else if (name === 'portfolio') run(() => portfolioPage(page));
   else if (name === 'more' || name === 'tools') run(() => more(page));   // 'tools' was its address before

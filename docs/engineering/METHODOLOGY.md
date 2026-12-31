@@ -130,16 +130,13 @@ before (a stock's first month uses its own close), and today's value uses the la
 **Portfolio X-ray (Home)**: "If the S&P 500 fell 10%" = −10% × the value-weighted beta of the holdings (shown when
 holdings with a beta make up at least half the value). "Dividends a year" = Σ value × TipRanks' dividend yield.
 
-## 9. The working, shown: every view with its arithmetic
+## 9. What the screens show of the working
 
-Each stock card carries `workings`, written by the same code that computes the signal (`insights.check_stock`), so
-the page shows the real numbers, not a re-telling: the calls counted, each expert's latest vote with its age, fade
-(½^(age ÷ 10)), record weight (×1.5, ×1 or ×0.6) and vote weight; the weighted bullish and bearish totals; the video
-lean; the weight of the videos (min(1, effective calls ÷ 3)); Wall Street's score and weight; the blended score; and
-each factor of the confidence (conviction, the three parts of the evidence, the base, the earlier-calls and
-disagreement factors). The stock page draws them as a pipeline (calls → votes → lean → score → view), a number line
-from −1 to +1 with every source on it, the table of votes, and the formulas with the stock's own numbers.
-A test rebuilds the score and the confidence from the recorded steps (`tests/test_patterns.py`).
+In outline only (the mentor's decision, 31 December 2026): who said what and when, and the rules in plain words. No
+weights, scores or formulas are shown, and the engine does not send them to the browser: a card's `workings` carries
+only the list of latest opinions. The full arithmetic stays in `insights.check_stock`, is written in the sections
+above, and a test rebuilds the score from it (`tests/test_patterns.py`). This repository is public, so anyone can
+still read the method here and in the code.
 
 ## 10. Price patterns: a separate lens, not part of the signal
 
@@ -240,6 +237,24 @@ Experts and Wall Street could not be replayed, because we have no honest history
 not fitted, and have **not** been changed to make this table look better.
 
 Each change of view from now on is written down with the price and checked three months later.
+
+## 14. If you had followed the experts (team preview only)
+
+`cloud/engine/follow.py` gathers the dated opinions and weekly prices; `cloud/web/js/follow.js` works out the money in
+the browser, for all experts, the top ten, or the ones the person follows.
+
+- $10,000 of pretend money goes in 4, 13, 26 or 52 weeks before the latest close.
+- Once a week it is split equally between the stocks the chosen experts were, on balance, positive about in the 30 days
+  before. Only opinions published before that day count. With no such stock it waits in cash.
+- **Top 10** = the best record (share right after three months, then size of the lead; at least 3 judged opinions) **as
+  it stood when the period began**. Picking the best by how they did during the period would be hindsight. With fewer
+  than ten ranked experts, no number is shown.
+- Shown beside the S&P 500 over the same days, every period in one table. A period our record does not reach shows the
+  date it will, not a number.
+- No costs, taxes or dividends. Stocks with no price are left out and counted on the page.
+
+This is **hypothetical performance**: nobody invested the money. See
+[LAUNCH_READINESS.md](../product/LAUNCH_READINESS.md) before showing it to anyone outside the team.
 
 ## Limits, said in the product
 

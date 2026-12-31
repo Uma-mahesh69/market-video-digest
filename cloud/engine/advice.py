@@ -103,7 +103,8 @@ def build(cards, previous, today):
         got = assess(card)
         if not history or history[-1]["lean"] != got["lean"]:
             history.append({"d": today.isoformat(), "lean": got["lean"], "p": card["price"]})
-        out[t] = {"ticker": t, "method": METHOD, **got, "history": history[-HISTORY:]}
+        got.pop("score")   # the working stays here: the browser gets the view and its reasons, no numbers behind them
+        out[t] = {"ticker": t, "name": card.get("name") or t, "method": METHOD, **got, "history": history[-HISTORY:]}
     return out
 
 

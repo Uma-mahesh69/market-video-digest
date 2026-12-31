@@ -28,6 +28,12 @@ lawyer, at least:
 3. May TipRanks ratings and prices feed a recommendation under their terms?
 4. Who is responsible when a view is wrong?
 
+5. May we show "$10,000 following these experts would have become X" at all? The SEC's marketing rule treats
+   never-invested results as **hypothetical performance**, and its adopting release says: "advisers generally would not
+   be able to include hypothetical performance in advertisements directed to a mass audience or intended for general
+   circulation" ([release IA-5653](https://www.sec.gov/files/rules/final/2020/ia-5653.pdf)). It applies if Econova
+   registers as an adviser. The Track record page already shows members one such figure: ask about that too.
+
 Until the answers are written down, `config/advice` is not created.
 
 Apart from the law: the first test found no skill in the price and company checks

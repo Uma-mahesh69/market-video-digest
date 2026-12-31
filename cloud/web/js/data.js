@@ -213,12 +213,21 @@ export const data = {
     if (!this.preview || this.example) return {};
     const out = {}, need = [];
     for (const t of new Set(tickers)) { const c = cache.advice.get(t); if (c && Date.now() - c.at < TTL) out[t] = c.doc; else need.push(t); }
-    const byId = new Map(need.map(t => [t === '_record' ? t : docId(cleanTicker(t)), t])), ids = [...byId.keys()];
+    const byId = new Map(need.map(t => [t.startsWith('_') ? t : docId(cleanTicker(t)), t])), ids = [...byId.keys()];
     try {
       for (let i = 0; i < ids.length; i += 30) {
         const snap = await getDocs(query(collection(db, 'advice'), where(documentId(), 'in', ids.slice(i, i + 30))));
         snap.forEach(d => { const t = byId.get(d.id); out[t] = d.data(); cache.advice.set(t, { doc: d.data(), at: Date.now() }); });
       }
+    } catch (e) { console.warn('advice not readable', e.code || e); }
+    return out;
+  },
+  // Every view there is, keyed by ticker ('_record' and '_follow' by those names).
+  async allAdvice() {
+    if (!this.preview || this.example) return {};
+    const out = {};
+    try {
+      (await getDocs(collection(db, 'advice'))).forEach(d => { const x = d.data(); out[x.ticker || d.id] = x; });
     } catch (e) { console.warn('advice not readable', e.code || e); }
     return out;
   },

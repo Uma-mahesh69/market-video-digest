@@ -125,6 +125,7 @@ so the edge has to come from accuracy: only real opinions, attributed to the rig
 | **Private beta** | Invitation-only; strangers can ask for an invitation; members' feedback straight to the team | Live (waitlist: 1.0) |
 | **Why it moved, and is it healthy** | For a big move: the market, similar companies or a company filing, or "no clear reason". Three questions about the business from its own filings | Built |
 | **Advice** | What we would do with each stock you own, with the reason, what speaks against it, and what would change it | Team preview; waits for a lawyer |
+| **If you had followed the experts** | $10,000 of pretend money over 1, 3, 6 and 12 months, beside the S&P 500; all experts, the top 10 as of the start, or the ones you follow | Team preview; waits for a lawyer |
 | **Trust and compliance** | Members are told what experts say, never "buy this"; advice is closed to them until cleared; data kept to the minimum | Live |
 
 Every part is described for members in [../guides/MEMBER_GUIDE.md](../guides/MEMBER_GUIDE.md) and the rules behind

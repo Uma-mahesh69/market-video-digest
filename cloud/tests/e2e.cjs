@@ -128,8 +128,8 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   ok('stock page: a call too young to judge says when it will be', (await p.locator('.fold tbody').allTextContents()).some(t => t.includes('judged ')));
   ok('stock page: every question has an answer', (await p.locator('.qa .ans').allTextContents()).every(t => t.trim().length > 3));
   ok('stock page: a link out to Google Finance', (await p.locator('a.gf').getAttribute('href')) === 'https://www.google.com/finance?q=NVDA');
-  await p.click('.sheet >> text=How this was worked out'); await wait(p, 500);
-  ok('stock page: "How this was worked out" opens its section', await p.locator('#f-working[open]').count() === 1);
+  await p.click('.sheet >> text=Who said what'); await wait(p, 500);
+  ok('stock page: "Who said what" opens its section', await p.locator('#f-working[open]').count() === 1);
   ok('stock page: the chart marks analyst calls', await p.locator('.chart a').count() >= 1);
   await p.click('.seg >> text=1 year'); await wait(p, 300);
   ok('stock page: the period can be changed', await p.locator('.seg button[aria-pressed=true]').first().textContent() === '1 year');
@@ -188,9 +188,11 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   const longText = await p.locator('.page').textContent();
   ok('stock page: the long run against the S&P 500, year by year, with a way into the time machine', longText.includes('The long run') && longText.includes('Year by year')
     && longText.includes('Worst fall, last 5 years') && await p.locator('a[href="#/whatif/NVDA"]').count() === 1);
-  ok('stock page: how the view was worked out, step by step, with every source on one line', await p.locator('.workings .pstep').count() >= 5
-    && await p.locator('.workings .nkey .nmark').count() === 4 && longText.includes('Each expert gets one vote') && longText.includes('How much stands behind it')
-    && await p.locator('.workings .formula code').count() >= 4);
+  const behind = await p.locator('.workings').textContent();
+  ok('stock page: how the view is reached, in plain words, with who said what and no weights or sums', behind.includes('How this view is reached') && behind.includes('Each expert counts once')
+    && await p.locator('.workings table.votes tbody tr').count() >= 1 && !/×|÷|Vote weight|half every/.test(behind) && !/Price-pattern lean|tanh/.test(longText));
+  const sent = await fire(p, async (fs, db) => (await fs.getDoc(fs.doc(db, 'stocks', 'NVDA'))).data().workings);
+  ok('stock page: the weights behind a view are not sent to the browser either', Object.keys(sent).join() === 'votes' && sent.votes.every(v => !('weight' in v) && !('fade' in v)));
   ok('stock page: what the price says, a separate lens', longText.includes('Price patterns') && longText.includes('RSI, 14 days') && await p.locator('.patterns .gauge').count() >= 3);
   await p.goto(BASE + '/#/portfolio'); await p.waitForSelector('.mrbars, .card.empty', { state: 'attached', timeout: 15000 }); await wait(p, 600);
   const pfText = await p.locator('.page').textContent();
@@ -228,7 +230,7 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
     : (await fetch(`${DOCS}/config/advice`, { method: 'DELETE', headers: admin })).ok;
   await openToAll(false);
   const visit = async (h, sel) => { await p.goto(BASE + '/' + h); await p.reload(); await p.waitForSelector(sel, { timeout: 15000 }); await wait(p, 900); };
-  const cannotRead = async () => denied(await fire(p, async (fs, db) => (await fs.getDoc(fs.doc(db, 'advice', 'NVDA'))).exists())) && denied(await fire(p, async (fs, db) => (await fs.getDocs(fs.collection(db, 'advice'))).size));
+  const cannotRead = async () => denied(await fire(p, async (fs, db) => (await fs.getDoc(fs.doc(db, 'advice', 'NVDA'))).exists())) && denied(await fire(p, async (fs, db) => (await fs.getDoc(fs.doc(db, 'advice', '_follow'))).exists())) && denied(await fire(p, async (fs, db) => (await fs.getDocs(fs.collection(db, 'advice'))).size));
   await visit('#/', '.head.day');
   const noPlan = await p.locator('.plan').count() === 0;
   await visit('#/s/NVDA', '.sheet');
@@ -247,7 +249,23 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   await visit('#/s/NVDA', '.advice');
   const card = await p.locator('.advice').innerText();
   ok('advice preview: the stock page says what, why, how sure we can be, and that it is a preview', ['Team preview', 'What we would do', 'Why', 'we do not know yet', 'at least a year'].every(x => card.includes(x)) && await p.locator('.advice .verdict').count() === 1);
+  await visit('#/advice', '.how');
+  const recs = await p.locator('.page').innerText();
+  ok('recommendations: every stock of mine with the view and one reason, and how we decide in outline only', await p.locator('.plan-l a').count() >= 1 && recs.includes('How we decide')
+    && recs.includes('Team preview') && !/weight|score|×|÷/i.test(recs));
+  await p.click('.seg >> text=All stocks'); await wait(p, 400);
+  ok('recommendations: and for every stock we cover', await p.locator('.plan-l a').count() > mine);
+  await visit('#/follow', '.follow');
+  const spans = await p.locator('.follow tbody tr').allInnerTexts();
+  ok('followed the experts: four periods side by side with the S&P 500, and a date where our record is too short', spans.length === 4 && spans[0].includes('$') && spans[3].includes('Ready around'), spans.join(' | '));
+  const story = await p.locator('.follow-s').innerText();
+  ok('followed the experts: one plain sentence, a chart, and what to be wary of', /\$10,000 put in .+ ago would be \$/.test(story) && await p.locator('.follow-s .chart polyline').count() === 2
+    && (await p.locator('.how').innerText()).includes('Nobody invested it'));
+  await p.click('.seg >> text=Top 10'); await wait(p, 400);
+  ok('followed the experts: no top 10 is claimed without ten experts who had a record at the time', (await p.locator('.follow tbody').innerText()).includes('we need 10'));
   await preview(false);
+  await visit('#/follow', '.head.day');
+  ok('followed the experts: an ordinary member who types the address gets Today instead', await p.locator('.follow').count() === 0);
   await visit('#/s/NVDA', '.sheet');
   ok('advice: taking the preview away hides it again at once', await p.locator('.advice').count() === 0 && await cannotRead());
   await openToAll(true);
@@ -288,7 +306,7 @@ const ok = (name, pass, note = '') => { results.push(pass); console.log(`${pass 
   const fits = async () => !(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth));
   let allFit = await fits();
   await preview(true); await phone.reload(); await phone.waitForSelector('.shell'); await wait(phone, 1500); allFit = allFit && await fits();
-  for (const h of ['#/stocks', '#/check', '#/more', '#/s/NVDA', '#/ideas', '#/analysts', '#/record', '#/tools', '#/practice', '#/whatif/NVDA,AAPL', '#/portfolio', '#/calendar', '#/help', '#/account']) { await phone.goto(BASE + '/' + h); await wait(phone, 1100); allFit = allFit && await fits(); }
+  for (const h of ['#/stocks', '#/advice', '#/follow', '#/check', '#/more', '#/s/NVDA', '#/ideas', '#/analysts', '#/record', '#/tools', '#/practice', '#/whatif/NVDA,AAPL', '#/portfolio', '#/calendar', '#/help', '#/account']) { await phone.goto(BASE + '/' + h); await wait(phone, 1100); allFit = allFit && await fits(); }
   ok('phone: no page scrolls sideways', allFit);
   ok('phone: the tab bar replaces the side menu', await phone.locator('.tabbar').isVisible() && !(await phone.locator('.side').isVisible()));
   await phone.context().close();

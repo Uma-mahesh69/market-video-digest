@@ -100,8 +100,8 @@ flowchart TD
 
 | Path | What it is |
 |---|---|
-| `cloud/web/` | The web app: `index.html`, `styles.css`, `js/app.js` (front page, frame, Today, My stocks, Check a stock, stock page), `js/brief.js` (which stocks need a look and the words used, tested by `cloud/tests/brief.test.mjs`), `js/brief-views.js` (how the brief is drawn), `js/pages.js` (every other page), `js/data.js` (sign-in, Firestore, the practice portfolio), `js/ui.js` (formatting, icons, charts), `js/whatif.js` (the time machine's arithmetic, tested by `cloud/tests/whatif.test.mjs`), `js/portfolio-math.js` (portfolio mathematics, in the browser; `cloud/tests/portfolio.test.mjs`), `js/insight-views.js` (the working behind a view, price patterns, the portfolio analysis page). No build step. |
-| `cloud/engine/` | The engine: `run.py` (the order above), `videos.py`, `cards.py`, `record.py`, `odds.py`, `street.py`, `longrun.py` (month-end history), `sec.py` (company filings), `brain.py` (why it moved, company health), `advice.py` (team preview), `mail.py`, `access.py`, `store.py` (Firestore or memory). |
+| `cloud/web/` | The web app: `index.html`, `styles.css`, `js/app.js` (front page, frame, Today, My stocks, Check a stock, stock page), `js/brief.js` (which stocks need a look and the words used, tested by `cloud/tests/brief.test.mjs`), `js/brief-views.js` (how the brief is drawn), `js/advice.js`, `js/follow.js` and `js/advice-views.js` (the team preview), `js/pages.js` (every other page), `js/data.js` (sign-in, Firestore, the practice portfolio), `js/ui.js` (formatting, icons, charts), `js/whatif.js` (the time machine's arithmetic, tested by `cloud/tests/whatif.test.mjs`), `js/portfolio-math.js` (portfolio mathematics, in the browser; `cloud/tests/portfolio.test.mjs`), `js/insight-views.js` (the working behind a view, price patterns, the portfolio analysis page). No build step. |
+| `cloud/engine/` | The engine: `run.py` (the order above), `videos.py`, `cards.py`, `record.py`, `odds.py`, `street.py`, `longrun.py` (month-end history), `sec.py` (company filings), `brain.py` (why it moved, company health), `advice.py` and `follow.py` (team preview), `mail.py`, `access.py`, `store.py` (Firestore or memory). |
 | `cloud/agent/` | The read-only MCP server for AI agents ([AGENT_SERVER.md](AGENT_SERVER.md)). |
 | `cloud/firestore.rules` | Who may read and write what ([SECURITY_PRIVACY.md](SECURITY_PRIVACY.md)). |
 | `cloud/sources.json` | Channels, named analysts, limits, email hours, base tickers, starter packs. |
@@ -119,7 +119,7 @@ flowchart TD
 | `charts/{ticker}` | stock: a year of closes | engine | members |
 | `history/{ticker}` | stock (and `SPY`, `INR=X`): month-end prices since it listed, for the time machine and the long run | engine (weekly a stock) | members |
 | `market/{name}` | page: `overview`, `analysts`, `calendar`, `videos`, `meta`, `record`, `odds`, `status` | engine | members |
-| `advice/{ticker}`, `advice/_record` | stock: the view, its checks and its history; how past views did | engine | the team preview only (see above) |
+| `advice/{ticker}`, `advice/_record`, `advice/_follow` | stock: the view, its checks and its history; how past views did; dated opinions and weekly prices for "if you had followed" | engine | the team preview only (see above) |
 | `config/advice` | the switch that opens advice to all members | the team, in the Firebase console | members |
 | `public/demo` | the example (unused while the beta is closed) | engine | members |
 | `members/{email}` | invited address | the team, in the Firebase console | that address only |

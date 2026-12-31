@@ -374,6 +374,9 @@ def build(pairs, cache, street, prev, universe, today, sources, themes=None, his
             charts[t] = ch
     brain.think(cards, _day_moves(prices.series(prices.SP500, cache)))   # needs every card: what similar companies did
     for c in cards.values():
+        # the browser gets who said what, not the weights and sums behind the view
+        if c.get("workings"):
+            c["workings"] = {"votes": [{k: v.get(k) for k in ("analyst", "channel", "view", "day", "age")} for v in c["workings"]["votes"]]}
         c["h"] = fingerprint(c)
     docs = market_docs(cards, pairs, calls30, cache, sources, today, themes)
     docs["analysts"] = analysts_doc(year, cache, sources["analysts"], pairs, today)
