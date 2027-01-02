@@ -52,8 +52,15 @@ coming up?** and **How much does it matter to you?** Then:
 
 - **Why some like it / Why some do not**: both sides in the experts' words, each linked to the second it was said.
 - **The price chart**: ▲ and ▼ mark the days an expert was positive or negative. Click one to watch the moment.
-- **The detail, if you want it**, folded: who has been right about it, what each expert said, Wall Street's rating, how the
-  view was worked out, the long run, opinions month by month, key numbers and price patterns.
+- **The detail, if you want it**, folded: who has been right about it, what each expert said, Wall Street's rating, who
+  counted towards the view, the long run, opinions month by month, key numbers and price patterns.
+
+Two more questions appear when we can answer them:
+
+- **Why did it move?** On a day with a move of 2% or more: the whole market, similar companies, or something the
+  company filed, with a link. If none of these, it says no clear reason was found.
+- **Is the company healthy?** Are sales growing, does it make money, is debt a worry. From the company's own yearly
+  and quarterly reports to the US regulator.
 
 ## 5. Experts and shows
 

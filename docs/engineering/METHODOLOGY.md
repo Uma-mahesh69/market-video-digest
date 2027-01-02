@@ -130,16 +130,13 @@ before (a stock's first month uses its own close), and today's value uses the la
 **Portfolio X-ray (Home)**: "If the S&P 500 fell 10%" = −10% × the value-weighted beta of the holdings (shown when
 holdings with a beta make up at least half the value). "Dividends a year" = Σ value × TipRanks' dividend yield.
 
-## 9. The working, shown: every view with its arithmetic
+## 9. What the screens show of the working
 
-Each stock card carries `workings`, written by the same code that computes the signal (`insights.check_stock`), so
-the page shows the real numbers, not a re-telling: the calls counted, each expert's latest vote with its age, fade
-(½^(age ÷ 10)), record weight (×1.5, ×1 or ×0.6) and vote weight; the weighted bullish and bearish totals; the video
-lean; the weight of the videos (min(1, effective calls ÷ 3)); Wall Street's score and weight; the blended score; and
-each factor of the confidence (conviction, the three parts of the evidence, the base, the earlier-calls and
-disagreement factors). The stock page draws them as a pipeline (calls → votes → lean → score → view), a number line
-from −1 to +1 with every source on it, the table of votes, and the formulas with the stock's own numbers.
-A test rebuilds the score and the confidence from the recorded steps (`tests/test_patterns.py`).
+In outline only (the mentor's decision, 31 December 2026): who said what and when, and the rules in plain words. No
+weights, scores or formulas are shown, and the engine does not send them to the browser: a card's `workings` carries
+only the list of latest opinions. The full arithmetic stays in `insights.check_stock`, is written in the sections
+above, and a test rebuilds the score from it (`tests/test_patterns.py`). This repository is public, so anyone can
+still read the method here and in the code.
 
 ## 10. Price patterns: a separate lens, not part of the signal
 
@@ -181,6 +178,97 @@ SPY fund, and the weights (what is held, by value; equal weights when no shares 
 
 One year of daily changes is a short window, and past co-movement changes. Every figure is a description of the past
 year, never a forecast or a recommendation.
+
+## 12. Why a stock moved, and whether the company is healthy (the "brain")
+
+Rules only; no model writes these lines (`cloud/engine/brain.py`, `cloud/engine/sec.py`).
+
+**Why it moved**, only when the latest day's move is 2% or more:
+
+| Reason shown | When |
+|---|---|
+| The whole market | The S&P 500 moved at least 0.7% the same way, and beta × that move is at least half the stock's |
+| Similar companies | The typical stock of the same sector (4 or more others) moved the same way, at least 1% and half as much |
+| A company filing | An SEC 8-K that day or the day before (three days back on a Monday) |
+
+If none applies, the page says **no clear reason was found**. An expert's remark that day may be listed, but is never
+counted as the cause.
+
+**Healthy?** From the company's own SEC filings, twelve months to the latest report:
+
+| Question | Good | Bad |
+|---|---|---|
+| Are sales growing? | up 8% or more in a year | down 3% or more |
+| Does it make money? | keeps 10 cents or more of each dollar of sales | loses money |
+| Is debt a worry? (not asked of banks) | more cash than debt, or debt up to 4 years of cash from the business | more than that, or no cash coming in |
+
+## 13. Advice (team preview only)
+
+`cloud/engine/advice.py`. Not shown to members until a lawyer has cleared it (see
+[LAUNCH_READINESS.md](../product/LAUNCH_READINESS.md)).
+
+Six checks, each good (+1), mixed (0), bad (−1) or unknown, with fixed weights: experts 2, price direction 1.5, sales 1,
+profit 1, debt 0.5, price against Wall Street's target 0.75. The score is the weighted average of the known ones.
+
+| View | Rule |
+|---|---|
+| Not enough to say | Fewer than 3 known checks, or neither experts nor price direction known |
+| Consider buying more | Score 0.45 or higher, and not losing money |
+| Consider selling some | Score −0.3 or lower, or a serious filing (bankruptcy, listing warning, results that cannot be relied on) |
+| Keep it | Anything else |
+
+Then, in the person's own browser: a stock that is **40% or more** of their money says "Consider selling some"
+whatever the score; at 25% or more, "buying more" becomes "Keep it".
+
+**Is it any good? There is no evidence that it is.** `python cloud/tools/backtest.py` replayed the price and company
+checks every month from December 2021 to September 2026 on 66 large US companies (3,793 checks), and looked at the
+three months that followed, against the S&P 500 fund:
+
+| View then | Checks | Beat the market | Average lead |
+|---|---|---|---|
+| Add | 1,787 | 49% | +1.7% |
+| Keep | 1,540 | 47% | +1.3% |
+| Reduce | 195 | 48% | +2.3% |
+| Every stock | 3,793 | 48% | +1.6% |
+
+"Add" did no better than picking any of them, and "reduce" picks did slightly *better* than average. Caveats: only
+companies that are large today (which flatters the past, the "reduce" picks most), overlapping checks, no costs.
+Experts and Wall Street could not be replayed, because we have no honest history of them. The weights are judgement,
+not fitted, and have **not** been changed to make this table look better.
+
+Each change of view from now on is written down with the price and checked three months later.
+
+## 14. If you had followed the experts (team preview only)
+
+`cloud/engine/follow.py` gathers the dated opinions and weekly prices; `cloud/web/js/follow.js` works out the money in
+the browser, for all experts, the top ten, or the ones the person follows.
+
+- $10,000 of pretend money goes in 4, 13, 26 or 52 weeks before the latest close.
+- Once a week it is split equally between the stocks the chosen experts were, on balance, positive about in the 30 days
+  before. Only opinions published before that day count. With no such stock it waits in cash.
+- **Top 10** = the best record (share right after three months, then size of the lead; at least 3 judged opinions) **as
+  it stood when the period began**. Picking the best by how they did during the period would be hindsight. With fewer
+  than ten ranked experts, no number is shown.
+- Shown beside the S&P 500 over the same days, every period in one table. A period our record does not reach shows the
+  date it will, not a number.
+- No costs, taxes or dividends. Stocks with no price are left out and counted on the page.
+
+This is **hypothetical performance**: nobody invested the money. See
+[LAUNCH_READINESS.md](../product/LAUNCH_READINESS.md) before showing it to anyone outside the team.
+
+## 15. Where the history comes from
+
+- **New videos** are read within hours. **Older videos** (`cloud/engine/backfill.py`) are read a few a day, newest day
+  first, back to a year, so the record is always one unbroken stretch up to today. A day's videos are chosen by title and
+  description alone. Each call keeps the date the video was published. Two limits: a video removed since then is missing,
+  and about five videos a day are read for past days, fewer than for current ones.
+- **Named Wall Street analysts** (`cloud/engine/ratings.py`, team preview only): TipRanks gives only each analyst's
+  latest rating, so anything older has been written over. A rating counts only if it was made around or after the day we
+  first read that stock. TipRanks' own success rates are not used to rank anyone: they are as of today, which would be
+  hindsight.
+- **Wall Street's consensus** is saved with its date each time it is read, so that it can be tested against later prices.
+- **How accurately the videos are read is not measured.** Each call links to the moment it was said, so it can be checked
+  by watching. Nobody has checked a sample yet.
 
 ## Limits, said in the product
 

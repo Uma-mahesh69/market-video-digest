@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from datetime import timedelta
 
 from . import ROOT  # noqa: F401
+from . import brain
 from . import record as record_mod
 import digest as dg
 import history as longhist   # the module; `history` below is a stock's signal history
@@ -346,7 +347,12 @@ def market_docs(cards, pairs, calls30, cache, sources, today, themes=None):
     return {"overview": overview, "calendar": calendar, "videos": {"rows": vids, "updated": today.isoformat()}, "meta": meta}
 
 
-def build(pairs, cache, street, prev, universe, today, sources, themes=None, hist=None):
+def _day_moves(rows):
+    """{day: % change from the close before}."""
+    return {d: (c / before - 1) * 100 for (_, before), (d, c) in zip(rows, rows[1:]) if before}
+
+
+def build(pairs, cache, street, prev, universe, today, sources, themes=None, hist=None, company=None, news=None):
     """Everything to write: ({ticker: card}, {ticker: chart}, {name: market doc})."""
     since = lambda days: [(v, n) for v, n in pairs if local_day(v) >= today - timedelta(days=days)]
     calls30, calls90, calls120 = insights.calls_in(since(30)), insights.calls_in(since(90)), insights.calls_in(since(120))
@@ -361,9 +367,17 @@ def build(pairs, cache, street, prev, universe, today, sources, themes=None, his
     cards, charts = {}, {}
     for t in universe:
         cards[t] = stock_card(t, calls30, calls90, cache, records, street, events, today, prev.get(t), calls120, hist, year)
+        cards[t]["company"] = (company or {}).get(t)
+        cards[t]["filings"] = (news or {}).get(t) or None
         ch = chart(t, cache)
         if ch:
             charts[t] = ch
+    brain.think(cards, _day_moves(prices.series(prices.SP500, cache)))   # needs every card: what similar companies did
+    for c in cards.values():
+        # the browser gets who said what, not the weights and sums behind the view
+        if c.get("workings"):
+            c["workings"] = {"votes": [{k: v.get(k) for k in ("analyst", "channel", "view", "day", "age")} for v in c["workings"]["votes"]]}
+        c["h"] = fingerprint(c)
     docs = market_docs(cards, pairs, calls30, cache, sources, today, themes)
     docs["analysts"] = analysts_doc(year, cache, sources["analysts"], pairs, today)
     docs["overview"]["top_calls"] = top_calls(docs["analysts"]["rows"], cards, today)

@@ -12,7 +12,7 @@ export const docId = t => String(t).replace(/\//g, '-').replace(/\^/g, '_');
 export const cleanTicker = s => { const t = String(s || '').trim().toUpperCase().replace(/\s+/g, ''); return /^\^?[A-Z0-9][A-Z0-9.\-]{0,14}$/.test(t) ? t : ''; };
 
 let auth, db;
-const cache = { cards: new Map(), market: new Map(), charts: new Map(), history: new Map() };
+const cache = { cards: new Map(), market: new Map(), charts: new Map(), history: new Map(), advice: new Map() };
 
 export const data = {
   user: null,        // the Firebase user, or null
@@ -20,6 +20,7 @@ export const data = {
   example: false,    // true while looking at the public example without signing in
   problem: null,     // why the service could not be reached, if it could not
   denied: false,     // signed in, but not on the private beta's members list
+  preview: false,    // may see advice: the team, until it is opened to everyone (the database rules decide)
 
   async start(onChange) {
     try {
@@ -41,7 +42,7 @@ export const data = {
       onChange(); return;
     }
     onAuthStateChanged(auth, async user => {
-      this.user = user; this.profile = null; this.denied = false;
+      this.user = user; this.profile = null; this.denied = false; this.preview = false;
       if (user) {
         this.example = false;
         // the private beta: only addresses on the members list get in (the database rules enforce it; this only
@@ -66,9 +67,14 @@ export const data = {
   async isMember() {
     const email = String((this.user && this.user.email) || '').toLowerCase();
     if (!email) return false;
-    try { return (await getDoc(doc(db, 'members', email))).exists(); } catch (e) { return false; }
+    try {
+      const me = await getDoc(doc(db, 'members', email));
+      if (!me.exists()) return false;
+      this.preview = me.data().advice === true || await getDoc(doc(db, 'config', 'advice')).then(c => c.exists() && c.data().open === true).catch(() => false);
+      return true;
+    } catch (e) { return false; }
   },
-  async signOut() { cache.cards.clear(); cache.market.clear(); cache.charts.clear(); cache.history.clear(); await signOut(auth); },
+  async signOut() { cache.cards.clear(); cache.market.clear(); cache.charts.clear(); cache.history.clear(); cache.advice.clear(); await signOut(auth); },
   async deleteAccount() {
     await deleteDoc(doc(db, 'users', this.user.uid));
     try { await deleteUser(this.user); }
@@ -201,6 +207,29 @@ export const data = {
     if (this.example) return null;
     const snap = await getDoc(doc(db, 'charts', id)), ch = snap.exists() ? snap.data() : null;
     cache.charts.set(id, ch); return ch;
+  },
+  // What Econova would do, for those who may see it: { TICKER: advice or missing }. '_record' is how past views did.
+  async advice(tickers) {
+    if (!this.preview || this.example) return {};
+    const out = {}, need = [];
+    for (const t of new Set(tickers)) { const c = cache.advice.get(t); if (c && Date.now() - c.at < TTL) out[t] = c.doc; else need.push(t); }
+    const byId = new Map(need.map(t => [t.startsWith('_') ? t : docId(cleanTicker(t)), t])), ids = [...byId.keys()];
+    try {
+      for (let i = 0; i < ids.length; i += 30) {
+        const snap = await getDocs(query(collection(db, 'advice'), where(documentId(), 'in', ids.slice(i, i + 30))));
+        snap.forEach(d => { const t = byId.get(d.id); out[t] = d.data(); cache.advice.set(t, { doc: d.data(), at: Date.now() }); });
+      }
+    } catch (e) { console.warn('advice not readable', e.code || e); }
+    return out;
+  },
+  // Every view there is, keyed by ticker ('_record' and '_follow' by those names).
+  async allAdvice() {
+    if (!this.preview || this.example) return {};
+    const out = {};
+    try {
+      (await getDocs(collection(db, 'advice'))).forEach(d => { const x = d.data(); out[x.ticker || d.id] = x; });
+    } catch (e) { console.warn('advice not readable', e.code || e); }
+    return out;
   },
   // Month-end prices since it listed ({ m0, c, a }), for the time machine. Also 'SPY' (the S&P 500) and 'INR=X'.
   async history(t) {

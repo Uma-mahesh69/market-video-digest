@@ -14,6 +14,10 @@ rules_version = '2';
 //   feedback/{id}          : a note from the feedback box. A member may send one; nobody reads it from a browser
 //                            (the engine emails the notes to the team and removes them).
 //   videos, mail, engine   : the engine's own. No access from a browser.
+//   advice                 : what Econova would do about a stock. NOT for members until a lawyer has cleared it: only
+//                            members whose own entry has advice: true (the team), until config/advice has open: true.
+//                            Both are set by hand in the Firebase console.
+//   config                 : switches the team sets by hand. Members read; nobody writes from a browser.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
@@ -21,6 +25,12 @@ service cloud.firestore {
     function member() {
       return signedIn() && request.auth.token.email != null && request.auth.token.email_verified == true
         && exists(/databases/$(database)/documents/members/$(myEmail()));
+    }
+    function adviceAllowed() {
+      return member()
+        && (get(/databases/$(database)/documents/members/$(myEmail())).data.get('advice', false) == true
+          || (exists(/databases/$(database)/documents/config/advice)
+            && get(/databases/$(database)/documents/config/advice).data.get('open', false) == true));
     }
     function mine(uid) { return signedIn() && request.auth.uid == uid; }
     function validPrefs(p) {
@@ -51,6 +61,8 @@ service cloud.firestore {
     match /charts/{ticker} { allow read: if member(); }
     match /history/{ticker} { allow read: if member(); }
     match /market/{page}   { allow read: if member(); }
+    match /advice/{ticker} { allow read: if adviceAllowed(); }
+    match /config/{name}   { allow read: if member(); }
     match /public/{page}   { allow read: if member(); }
     match /members/{email} { allow get: if signedIn() && request.auth.token.email != null && email == myEmail(); }
 

@@ -336,8 +336,8 @@ export async function calendar(root) {
 // ---------------------------------------------------------------- how to read it
 const WORDS = [
   ['Experts: Positive / Mixed / Negative', 'Where the experts\u2019 views on a stock add up. POSITIVE: they clearly favour it. NEGATIVE: they are clearly against it. MIXED: they disagree. A dash means nobody has given a view yet. It describes what the experts think, the same for everyone; it is not a recommendation to you and does not know your finances.'],
-  ['Strength', 'How strongly the views lean, from 5% to 95%. It is not the chance of being right. Above all it measures how one-sided the views are: many calls split 55/45 is not a strong Positive. It also rises with the number of analysts, when the video analysts and Wall Street clearly agree, and when earlier calls on that stock turned out right. For MIXED, it is how sure we are that the views really are divided.'],
-  ['How calls are counted', 'Each analyst gets one vote on a stock: their latest call. Recent calls count most (a call loses half its weight every ten days), and calls from analysts with a good record count more. Wall Street’s rating is weighed in, but a plain Buy is only a mild plus, because most large companies are rated Buy; only Strong Buy makes a stock Positive on its own.'],
+  ['Strength', 'How one-sided the views are, and how much stands behind them. It is not the chance of being right.'],
+  ['How calls are counted', 'Each expert counts once, with their latest view. Newer views and experts with a better record count for more. Wall Street\u2019s rating is added, where a plain Buy is only a mild plus.'],
   ['Positive, negative', 'A positive view expects the stock to rise; a negative view expects it to fall. Finance shows, and our emails for now, call these bullish and bearish.'],
   ['Expert rating (stars)', 'How an expert\u2019s past calls did: how often they were right, and by how much they beat the market. It needs 3 calls old enough to judge (three months). A call counts more toward the signal when it comes from a well-rated expert.'],
   ['Right or wrong, vs S&P 500', 'Calls are judged on the long term only: three months after the call (and for up to a year), the stock\u2019s move is compared with the S&P 500\u2019s over the same days (an index of 500 large US companies: the usual yardstick for "the market"). A positive call is right when the stock did better; a negative call, when it did worse. "+4 pts" means the call was right by 4 percentage points.'],
@@ -389,6 +389,7 @@ export function more(root) {
   const group = (title, items) => el('section.more-s', {}, el('h2', { text: title }), el('.card.links', {}, items.map(([href, ic, name, text]) =>
     el('a.toolc', { href }, icon(ic), el('span', {}, el('b', { text: name }), el('span', { text })), el('span.go', {}, icon('right'))))));
   root.append(el('.head', {}, el('div', {}, el('h1', { text: 'More' }), el('.sub', { text: 'For when you have more than a minute.' }))), el('.more-g', {},
+    data.preview ? group('Team preview', [['#/advice', 'check', 'Recommendations', 'What we would do with every stock'], ['#/follow', 'trophy', 'If you had followed the experts', 'What $10,000 of pretend money would have become']]) : null,
     group('Look around', [['#/ideas', 'bulb', 'Ideas', 'What experts like, doubt and disagree on, beyond your list'], ['#/calendar', 'cal', 'Calendar', 'Company results, market events and the latest videos']]),
     group('Try it without risk', [['#/practice', 'wallet', 'Practice portfolio', '$10,000 of pretend money at real prices'], ['#/whatif', 'rewind', 'Time machine', 'What if you had invested years ago?']]),
     group('Who to believe', [['#/analysts', 'users', 'Experts', 'Who gives the opinions, and how often they have been right'], ['#/record', 'trophy', 'Track record', 'How often Econova itself has been right, misses included']]),
@@ -408,11 +409,20 @@ export async function status(root) {
   root.append(el('.grid.g4', {}, tile('Last run', new Date(s.last_run).toLocaleString(), s.ok ? 'Finished without errors' : 'Finished with errors', s.ok ? 'up' : 'down'),
     tile('Videos read today', s.videos_today, `${s.videos_kept} kept, up to a year old`), tile('Stocks covered', s.stocks, `prices as of ${day(s.prices_as_of)}`),
     tile('TipRanks calls left', tr.remaining == null ? '—' : tr.remaining, tr.limit ? `of ${tr.limit} this month · ${tr.today || 0} used today` : 'No key, or not read yet')),
+    el('.grid.g4', { style: { marginTop: '14px' } }, pastTile(s.past_videos),
+      tile('Analyst ratings', s.analyst_stocks == null ? '—' : s.analyst_stocks, 'stocks whose named analysts are being collected')),
     el('.card', { style: { marginTop: '14px' } }, el('h2', { text: 'Problems in the last run' }), s.errors && s.errors.length ? el('.list', {}, s.errors.map(e => el('div', {}, el('span.body', { text: e })))) : el('p.small', { text: 'None.' })),
     el('.grid.g4', { style: { marginTop: '14px' } }, tile('Members', s.users, 'with an account'),
       tile('Active this week', s.active ? s.active.week : '—', s.active ? `${s.active.today} today · ${s.active.month} this month` : 'Counted from the next run'),
       tile('Using the features', s.following == null ? '—' : `${s.following} follow`, s.practising == null ? '' : `${s.practising} practising`),
       tile('Asking to join', s.waitlist == null ? '—' : s.waitlist, 'requests for an invitation')));
+}
+
+// older videos, read a few a day: how far back it has got
+function pastTile(p) {
+  if (!p) return tile('Past videos', '—', 'Shown from the next run');
+  if (!p.on) return tile('Past videos', 'Off', 'Add the YOUTUBE_API_KEY secret to start');
+  return tile('Past videos', p.back_to ? day(p.back_to) : 'Starting', `read back to this day · aiming for ${day(p.goal)}`);
 }
 
 // ---------------------------------------------------------------- account

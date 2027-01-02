@@ -95,14 +95,19 @@ def names_index():
     return _names
 
 
+# Tickers that have changed: speakers and old lists still use the earlier one, which no longer has prices.
+RENAMED = {"GPS": "GAP", "VSCO": "VSXY"}
+
+
 def symbol_for(name, said, table):
     """The ticker for a stock as the notes give it, or None when it cannot be known (a private company, a name no
     list has). Never the company name itself in capitals: "ANTHROPIC" is not a ticker."""
     share_class = lambda t: re.sub(r"^([A-Z]{1,4})\.([A-Z])$", r"\1-\2", str(t or "").strip().upper())   # BRK.B is BRK-B for prices
+    renamed = lambda t: RENAMED.get(t, t)
     hit = resolve_ticker(name or said, said, table)
     if hit:
-        return share_class(hit)
-    said = share_class(said)
+        return renamed(share_class(hit))
+    said = renamed(share_class(said))
     if said and prices.clean(said) and not (name and said == norm(name).upper().replace(" ", "")):
         return said
     return names_index().get(COMPANY_WORDS.sub("", norm(re.sub(r"\(.*?\)", "", name or ""))))

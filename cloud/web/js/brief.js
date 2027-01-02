@@ -26,12 +26,12 @@ export function reasons(r, now = Date.now()) {
   const d = r.days_to_earnings == null ? null : Math.round(r.days_to_earnings);
   if (d != null && d >= 0 && d <= SOON) out.push({ rank: 80 - d + own, tone: 'warn', what: `${name} reports its results ${inDays(d)}`, why: join('The price can jump or drop that day.', share(r)),
     source: { text: 'Date from TipRanks' }, next: 'See what experts say' });
-  const m = r.change_pct_day;
+  const m = r.change_pct_day, known = r.why && r.why.day === r.as_of ? r.why : null, cause = known && known.reasons.find(x => x.kind !== 'talk');
   if (m != null && Math.abs(m) >= BIG_MOVE) {
     const change = r.value != null ? r.value - r.value / (1 + m / 100) : null;
     out.push({ rank: 60 + Math.min(20, Math.abs(m)) + own, tone: m > 0 ? 'good' : 'bad', what: `${name} ${m > 0 ? 'rose' : 'fell'} ${Math.abs(m).toFixed(1)}%${r.as_of ? ' on ' + weekday(r.as_of) : ''}`,
-      why: join(change != null ? `That is about ${dollars(Math.abs(change), r.currency || 'USD')} ${m > 0 ? 'more' : 'less'} for you.` : '', r.signal && r.signal !== 'none' ? `Experts are ${VIEW[r.signal]} on it.` : ''),
-      source: { text: 'Closing prices' }, next: 'See what experts say' });
+      why: join(change != null ? `That is about ${dollars(Math.abs(change), r.currency || 'USD')} ${m > 0 ? 'more' : 'less'} for you.` : '', cause ? cause.text : known ? 'We found no clear reason for it.' : '', r.signal && r.signal !== 'none' ? `Experts are ${VIEW[r.signal]} on it.` : ''),
+      source: { text: cause && cause.link ? 'Read the filing' : 'Closing prices', href: cause && cause.link }, next: 'See what experts say' });
   }
   return out.sort((a, b) => b.rank - a.rank);
 }

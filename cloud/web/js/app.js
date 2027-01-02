@@ -4,13 +4,15 @@ import { data, portfolio, cleanTicker, friendly } from './data.js';
 import { go, has, stockTable, rowMenu, addModal, holdingModal, addStocks, search, welcome, ideas, analysts, analyst, calendar, account, status, help, callsTable, record, feedbackModal, practice, timeMachine, more } from './pages.js';
 import { workingsCard, patternsCard, portfolioPage } from './insight-views.js';
 import { brief, dollars, headline, heavy, moneyBar } from './brief.js';
-import { purse, entry, sheet } from './brief-views.js';
+import { purse, entry, sheet, planList, adviceCard } from './brief-views.js';
+import { verdict, plan, trackLine } from './advice.js';
+import { recommendations, followed } from './advice-views.js';
 
 const app = document.getElementById('app');
 // Four questions, one page each, and one door to everything else.
 const NAV = [['', 'Today', 'sun'], ['stocks', 'My stocks', 'list'], ['check', 'Check a stock', 'search'], ['portfolio', 'My portfolio', 'pie'], ['more', 'More', 'grid']];
 // the pages behind More light up More in the menu
-const UNDER = { tools: 'more', whatif: 'more', practice: 'more', calendar: 'more', ideas: 'more', analysts: 'more', a: 'more', record: 'more', status: 'more' };
+const UNDER = { tools: 'more', whatif: 'more', practice: 'more', calendar: 'more', ideas: 'more', analysts: 'more', a: 'more', record: 'more', status: 'more', follow: 'advice' };
 const signIn = () => data.signIn().catch(e => toast(e.message));
 // The private beta: only invited members get in (the database rules enforce it). While it is on, the front page shows
 // no live data and no example; set it to false (and open public/demo in firestore.rules) to open the doors again.
@@ -104,14 +106,17 @@ function searchBox(placeholder, large) {
 let fresh = null;
 function shell(active, page) {
   const p = data.profile || {}, name = (p.name || p.email || 'You');
-  const nav = cls => el(cls, {}, NAV.map(([h, label, ic]) => el('a', { href: '#/' + h, 'aria-current': active === h ? 'page' : null }, icon(ic), el('span', { text: label }))));
+  const nav = (cls, items = NAV) => el(cls, {}, items.map(([h, label, ic]) => el('a', { href: '#/' + h, 'aria-current': active === h ? 'page' : null }, icon(ic), el('span', { text: label }))));
   const freshBox = el('.fresh'), face = () => data.user && data.user.photoURL ? el('img.avatar', { src: data.user.photoURL, alt: '', referrerpolicy: 'no-referrer' }) : el('.avatar', { text: name[0].toUpperCase() });
   const top = el('.top', {}, el('a.logo', { href: '#/', 'aria-label': 'Econova, today' }, logoMark()), active === 'check' ? null : searchBox('Search any stock'), el('span.top-sp'),
     data.example ? el('button.btn.primary.sm', { onclick: signIn }, el('span.hide-m', { text: 'Sign in to save' }), el('span.hide-desktop', { text: 'Sign in' })) :
       el('a', { href: '#/account', 'aria-label': 'Account', class: 'hide-desktop' }, face()));
-  const main = el('.main', {}, top, page, el('p.foot', { text: 'Econova describes what experts said and how they have done. It is not financial advice, and experts are often wrong. Prices are daily closes.' }));
+  const main = el('.main', {}, top, page, el('p.foot', { text: data.preview ? 'You are seeing the team preview of advice. No lawyer has reviewed it: do not pass it on. Prices are daily closes.'
+    : 'Econova describes what experts said and how they have done. It is not financial advice, and experts are often wrong. Prices are daily closes.' }));
   app.replaceChildren(el('.shell', {},
-    el('aside.side', {}, el('a.logo', { href: '#/' }, logoMark(), el('span', { text: 'Econova' })), nav('nav.nav'), el('span.fill'),
+    el('aside.side', {}, el('a.logo', { href: '#/' }, logoMark(), el('span', { text: 'Econova' })),
+      // the team preview's page sits in the side menu; on a phone it is reached from Today and More
+      nav('nav.nav', data.preview ? [...NAV.slice(0, -1), ['advice', 'Advice', 'check'], NAV[NAV.length - 1]] : NAV), el('span.fill'),
       el('nav.nav', { 'aria-label': 'Help' }, el('a', { href: '#/help', 'aria-current': active === 'help' ? 'page' : null }, icon('info'), el('span', { text: 'How it works' })),
         data.example ? null : el('a', { href: '#', class: 'fb-link', onclick: e => { e.preventDefault(); feedbackModal(); } }, icon('chat'), el('span', { text: 'Send feedback' }))),
       freshBox,
@@ -130,7 +135,8 @@ async function today(root) {
   if (data.example) root.append(el('.banner', { style: { marginBottom: '14px' } }, 'This is a live example. Make it yours: your stocks, your emails.', el('span.sp'), el('button.btn.primary.sm', { onclick: signIn }, 'Continue with Google')));
   const hold = el('div', {}, skeleton(120), el('div', { style: { height: '14px' } }), skeleton(320)); root.append(hold);
   if (!p.stocks.length) { hold.replaceChildren(el('.head', {}, el('h1', { text: 'Today' })), noStocks()); return; }
-  const [cards, overview, experts] = await Promise.all([data.cards(p.stocks.map(s => s.t)), data.market('overview').catch(() => null), data.example ? null : data.market('analysts').catch(() => null)]);
+  const [cards, overview, experts, advice] = await Promise.all([data.cards(p.stocks.map(s => s.t)), data.market('overview').catch(() => null), data.example ? null : data.market('analysts').catch(() => null),
+    data.advice(p.stocks.map(s => s.t))]);
   const pf = portfolio(p, cards), rows = pf.rows, { items, quiet } = brief(rows), flagged = new Set(items.map(i => i.ticker));
   const priced = rows.map(r => r.as_of).filter(Boolean).sort().pop();
   const big = heavy(rows, pf.total, pf.currency);
@@ -153,9 +159,10 @@ async function today(root) {
       el('li', {}, el('b', { text: num(overview.videos, 0) }), ` finance video${overview.videos === 1 ? '' : 's'} gone through in the last 30 days`),
       el('li', {}, el('b', { text: num(about, 0) }), ` expert opinion${about === 1 ? '' : 's'} found on your stocks`),
       el('li', {}, el('b', { text: rows.length }), ` stock${rows.length === 1 ? '' : 's'} checked for price moves and company dates`))) : null);
+  const would = plan(rows, advice);
   const followed = experts && experts.rows && (p.follows || []).length ? following(experts.rows) : null;
   hold.replaceChildren(el('.head.day', {}, el('div', {}, el('h1', { text: headline(items.length, rows.length) }), el('.sub', { text: `${date}${priced ? `. Prices from ${day(priced)}.` : ''}` }))), bar,
-    el('.today', {}, el('.stack', {}, list, followed), side));
+    el('.today', {}, el('.stack', {}, would.length ? planList(would) : null, list, followed), side));
 }
 
 // The analysts you follow and their newest calls, on any stock. Before you follow anyone: the best-rated few, to start.
@@ -215,7 +222,7 @@ function answers(c, t, row, pf) {
   const past = c.track && c.track.scored >= 3 ? `Earlier opinions on it were right ${c.track.right} of ${c.track.scored} times.` : 'It is too early to say how often they are right about it.';
   const experts = ['What do experts think?', [sig(c.signal), el('span.say1', { text: says(c.signal, c.confidence_pct) })],
     c.signal === 'none' ? '' : [heard ? `${heard} opinion${heard === 1 ? '' : 's'} on finance shows this month.` : 'Nobody on the shows talked about it this month.', wall, past].filter(Boolean).join(' '),
-    c.workings ? el('a.small', { href: '#', onclick: e => { e.preventDefault(); const f = document.getElementById('f-working'); if (f) { f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } }, 'How this was worked out') : null];
+    c.workings ? el('a.small', { href: '#', onclick: e => { e.preventDefault(); const f = document.getElementById('f-working'); if (f) { f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } }, 'Who said what') : null];
   const m = c.change_pct_month, h = c.from_high_pct;
   const price = ['How has the price moved?', m == null ? 'We do not have a month of prices yet' : Math.abs(m) < 0.5 ? 'About the same as a month ago' : `${m > 0 ? 'Up' : 'Down'} ${Math.abs(m).toFixed(Math.abs(m) < 10 ? 1 : 0)}% in a month`,
     h == null ? '' : h > -3 ? 'It is close to its highest price of the past year.' : `It is ${Math.abs(Math.round(h))}% below its highest price of the past year.`];
@@ -230,7 +237,23 @@ function answers(c, t, row, pf) {
       pf.total ? purse(moneyBar(pf.rows), { here: t }) : null];
   } else mine = ['How much does it matter to you?', 'You have not told us you own it', 'If you do, add your shares to see how much of your money rides on it. If you are thinking about it, you can try it with pretend money first.',
     el('a.small', { href: '#/practice', text: 'Practice with pretend money' })];
-  return sheet([experts, price, next, mine]);
+  return sheet([moved(c), experts, price, healthy(c), next, mine]);
+}
+// Why did it move? Only on a day with a move worth explaining; "no clear reason" is an honest answer.
+function moved(c) {
+  const w = c.why;
+  if (!w || w.day !== c.as_of) return null;
+  const link = r => safeUrl(r.link) ? [' ', el('a', { href: safeUrl(r.link), target: '_blank', rel: 'noopener', text: r.kind === 'filing' ? 'Read the filing' : 'Watch the moment' })] : null;
+  return ['Why did it move?', w.clear ? `It ${w.pct > 0 ? 'rose' : 'fell'} ${Math.abs(w.pct)}% on ${day(w.day)}` : `We found no clear reason for the ${Math.abs(w.pct)}% ${w.pct > 0 ? 'rise' : 'fall'}`,
+    w.clear ? '' : 'Prices often move without one.', w.reasons.length ? el('ul.reasons', {}, w.reasons.map(r => el('li', {}, r.text, link(r)))) : null];
+}
+// Is the business itself all right? From the figures the company filed; nothing to do with the price.
+function healthy(c) {
+  const rows = c.checks || [];
+  if (!rows.length) return null;
+  const n = m => rows.filter(r => r.mark === m).length;
+  return ['Is the company healthy?', n('bad') ? 'There are worries' : n('good') === rows.length ? 'It looks healthy' : 'Mostly fine',
+    '', el('ul.checks', {}, rows.map(r => el('li', {}, el('i.mark.' + (r.mark === 'mixed' ? 'warn' : r.mark)), r.text)))];
 }
 
 async function stock(root, t) {
@@ -239,7 +262,7 @@ async function stock(root, t) {
   const hold = el('div', {}, skeleton(60), el('div', { style: { height: '14px' } }), skeleton(320)); root.append(hold);
   if (!t) { hold.replaceChildren(el('.card.empty', {}, el('h3', { text: 'That is not a ticker' }), 'Search for a company in the box at the top.')); return; }
   const list = ((data.profile && data.profile.stocks) || []).map(s => s.t);
-  const [c, ch, all] = await Promise.all([data.card(t), data.chart(t).catch(() => null), data.cards(list).catch(() => ({}))]);
+  const [c, ch, all, advice] = await Promise.all([data.card(t), data.chart(t).catch(() => null), data.cards(list).catch(() => ({})), data.advice([t, '_record'])]);
   if (!c || c.unknown) {
     if (!c) data.request(t);
     hold.replaceChildren(el('.card.empty', {}, el('h3', { text: c ? `We could not find ${t}` : `We are starting to cover ${t}` }),
@@ -293,7 +316,8 @@ async function stock(root, t) {
     fold('Who has been right about it', best ? `${best.analyst}: ${best.right} of ${best.scored}` : 'Too early to judge', rightAbout(t, c.experts || [])),
     calls.length ? fold('What each expert said', `${calls.length} opinion${calls.length === 1 ? '' : 's'} in the last three months, with the moment in the video`, callsTable(calls, false)) : null,
     fold('Wall Street’s rating', st.consensus || 'Not read yet', street),
-    w ? Object.assign(fold('How the experts’ view was worked out', 'Each expert’s vote and how much it counted', workingsCard(c, t)), { id: 'f-working' }) : null,
+    w ? Object.assign(fold('How the experts’ view is reached', 'Who counted, and the rules in plain words', workingsCard(c)), { id: 'f-working' }) : null,
+    c.filings && c.filings.length ? fold('What the company filed lately', `${c.filings.length} notice${c.filings.length === 1 ? '' : 's'} to the US regulator in the last month`, filedList(c.filings)) : null,
     fold('The long run', L && L.r['5y'] != null ? `${pct(L.r['5y'])} a year over 5 years, the S&P 500 ${pct((L.sp || {})['5y'])}` : 'Returns, worst falls and year by year', longRun(c, t)),
     c.trend ? fold('Opinions month by month', 'Is the mood changing?', moodByMonth(c.trend)) : null,
     fold('Key numbers', 'Company size, price against profit, dividends', stats),
@@ -303,11 +327,18 @@ async function stock(root, t) {
     el('.quote', {}, el('div', {}, el('h1', { text: c.name || t }), el('.small', { text: [t, c.sector].filter(Boolean).join(', ') })), el('span.sp'),
       el('.pxs', {}, el('.px', { text: money(c.price, c.currency) }), el('div', {}, el('b', { class: tone(c.change_pct_day), text: pct(c.change_pct_day) }), el('span.small', { text: ` on ${day(c.as_of)}. ` }),
         el('a.small.gf', { href: 'https://www.google.com/finance?q=' + encodeURIComponent(t), target: '_blank', rel: 'noopener', text: 'Live price on Google Finance' }))), act),
+    advice[t] ? adviceCard(verdict(advice[t], row), trackLine(advice._record)) : null,
     answers(c, t, row, pf),
     el('.grid.g2.gap', {}, side('Why some like it', c.bulls || [], 'bull'), side('Why some do not', c.bears || [], 'bear')),
     el('.card.gap', {}, el('h2', {}, 'Price ', moveEl, el('span.sp'), seg), chartBox,
       el('p.small', { style: { marginTop: '6px' }, text: '▲ an expert was positive, ▼ negative. Click one to watch the moment.' })),
     folds);
+}
+
+function filedList(rows) {
+  return el('.card', {}, el('h2', { text: 'What the company filed lately' }), el('.list', {}, rows.map(f => el('div', { style: { alignItems: 'center' } },
+    el('.body', {}, el('span', { text: `The company ${f.what}.` })), safeUrl(f.link) ? el('a.small', { href: safeUrl(f.link), target: '_blank', rel: 'noopener', text: 'Read it' }) : null, el('span.small', { text: day(f.d) })))),
+    el('p.small', { style: { marginTop: '10px' }, text: 'Notices companies must send the SEC, the US market regulator, when something important happens.' }));
 }
 
 // The long run: returns per year with dividends against the S&P 500, the worst fall, how bumpy it is, year by year.
@@ -383,7 +414,7 @@ export function render() {
   const active = name === 's' ? (has(cleanTicker(arg)) ? 'stocks' : 'check') : UNDER[name] || name;
   shell(active, page);
   window.scrollTo(0, 0);
-  const titles = { '': 'Today', stocks: 'My stocks', check: 'Check a stock', more: 'More', ideas: 'Ideas', analysts: 'Experts', record: 'Track record', practice: 'Practice portfolio', whatif: 'Time machine', portfolio: 'My portfolio', tools: 'More', calendar: 'Calendar', account: 'Account', help: 'How it works', status: 'Service status' };
+  const titles = { '': 'Today', stocks: 'My stocks', check: 'Check a stock', more: 'More', ideas: 'Ideas', analysts: 'Experts', record: 'Track record', practice: 'Practice portfolio', whatif: 'Time machine', portfolio: 'My portfolio', tools: 'More', calendar: 'Calendar', account: 'Account', help: 'How it works', status: 'Service status', advice: 'Recommendations', follow: 'If you had followed' };
   document.title = `${titles[name] || arg || 'Econova'} · Econova`;
   const run = fn => Promise.resolve(fn()).catch(e => { console.error(e); page.append(el('.card.empty', {}, el('h3', { text: 'This page could not load' }), friendly(e), el('div', {}, el('button.btn', { onclick: render }, 'Try again')))); });
   if (name === 's') run(() => stock(page, arg));
@@ -397,6 +428,8 @@ export function render() {
   else if (name === 'a') run(() => analyst(page, arg));
   else if (name === 'record') { localSet('ec.seen.record', '1'); run(() => record(page)); }
   else if (name === 'practice') run(() => practice(page, render));
+  else if (name === 'advice' && data.preview) run(() => recommendations(page));
+  else if (name === 'follow' && data.preview) run(() => followed(page));
   else if (name === 'whatif') run(() => timeMachine(page, arg));
   else if (name === 'portfolio') run(() => portfolioPage(page));
   else if (name === 'more' || name === 'tools') run(() => more(page));   // 'tools' was its address before

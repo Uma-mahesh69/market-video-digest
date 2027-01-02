@@ -55,6 +55,8 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TIPRANKS_API_KEY: ${{ secrets.TIPRANKS_API_KEY }}
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SITE_URL: ${{ vars.SITE_URL }}

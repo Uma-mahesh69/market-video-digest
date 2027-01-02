@@ -1,7 +1,7 @@
-// The working behind the numbers, drawn: how a stock's view was computed, what its price patterns say, and the
-// mathematics of a member's portfolio. Charts here are plain HTML positioned by percentages, so they stay legible
+// Behind the answers: who said what about a stock, what its price patterns say, and a fuller look at a member's
+// portfolio. Charts here are plain HTML positioned by percentages, so they stay legible
 // at any width; every value is also written out in words or a table.
-import { el, icon, pct, tone, money, num, day, lineChart, fold, SIGNAL, skeleton } from './ui.js';
+import { el, icon, pct, tone, money, num, day, lineChart, fold, skeleton } from './ui.js';
 import { data, portfolio } from './data.js';
 import { analyse, readings } from './portfolio-math.js';
 import { heavy, moneyBar } from './brief.js';
@@ -11,25 +11,6 @@ const sgn = (x, d = 2) => x == null ? '—' : `${x > 0 ? '+' : x < 0 ? '−' : '
 const f2 = (x, d = 2) => x == null ? '—' : Number(x).toFixed(d);
 const VIEW = { bullish: ['▲', 'up', 'Positive'], bearish: ['▼', 'down', 'Negative'] };
 
-// ---------------------------------------------------------------- the number line: -1 bearish to +1 bullish
-// marks: [{ label, letter, value, kind: 'main' | 'counted' | 'aside' }]. Each source is a lettered dot; only the
-// main mark is labelled on the line (kept inside its ends), and a key below names every source with its value.
-export function numberLine(marks, cut = 0.3) {
-  const at = v => `${(Math.max(-1, Math.min(1, v)) + 1) * 50}%`;
-  const line = el('.nline', { role: 'img', 'aria-label': marks.filter(m => m.value != null).map(m => `${m.label} ${sgn(m.value)}`).join(', ') },
-    el('.nzone.bear', { style: { left: 0, width: at(-cut) } }), el('.nzone.split', { style: { left: at(-cut), width: `${cut * 100}%` } }),
-    el('.nzone.bull', { style: { left: at(cut), right: 0 } }));
-  const shown = marks.filter(m => m.value != null).sort((a, b) => (a.kind === 'main') - (b.kind === 'main'));   // the score on top
-  for (const m of shown) {
-    line.append(el('span.nmark.' + m.kind, { style: { left: at(m.value) }, title: `${m.label}: ${sgn(m.value)}`, text: m.letter }));
-    if (m.kind === 'main') line.append(el('span.nlab', { style: { left: at(m.value), transform: m.value > 0.55 ? 'translateX(-100%)' : m.value < -0.55 ? 'none' : 'translateX(-50%)' } },
-      el('b', { text: sgn(m.value) }), ' ' + m.label));
-  }
-  return el('.nwrap', {}, line, el('.nscale', {}, el('span', { text: '−1 Negative' }), el('span', { style: { left: at(-cut) }, text: `−${cut}` }),
-    el('span', { style: { left: '50%' }, text: '0' }), el('span', { style: { left: at(cut) }, text: `+${cut}` }), el('span', { text: 'Positive +1' })),
-    el('.nkey', {}, marks.map(m => el('span', { class: m.value == null ? 'mut' : '' }, el('i.nmark.' + m.kind, { text: m.letter }), m.label + ' ', el('b', { text: m.value == null ? 'none yet' : sgn(m.value) })))));
-}
-
 // A small gauge: a value on a scale, with zones. zones: [[from, to, cls]]
 function gauge(value, lo, hi, zones, label) {
   const at = v => `${(Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100}%`;
@@ -38,78 +19,24 @@ function gauge(value, lo, hi, zones, label) {
     value == null ? null : el('b', { style: { left: at(value) } }));
 }
 
-// ---------------------------------------------------------------- how a stock's view was worked out
-export function workingsCard(c, t) {
+// ---------------------------------------------------------------- how a stock's view is reached
+// In outline only: who said what, and the rules in plain words. No weights, scores or formulas are shown (or sent).
+export function workingsCard(c) {
   const w = c.workings;
   if (!w) return null;
-  const k = w.confidence, p = c.patterns;
-  const view = c.signal === 'none' ? 'No view' : SIGNAL[c.signal];
-  const step = (n, label, cls) => el('.pstep' + (cls ? '.' + cls : ''), {}, el('b', { text: n }), el('span', { text: label }));
-  const arrow = () => el('span.parrow', { 'aria-hidden': 'true' }, icon('right'));
-  const pipe = el('.pipe', {},
-    step(w.calls, 'calls on it in 30 days'), arrow(), step(w.directional, 'positive or negative'), arrow(),
-    step(w.voters, w.voters === 1 ? 'expert’s latest vote' : 'experts’ latest votes'), arrow(),
-    step(`${f2(w.bull)} : ${f2(w.bear)}`, 'weighted bull : bear'), arrow(),
-    step(sgn(w.video_lean), 'video lean'), arrow(),
-    step(sgn(w.score), w.street != null ? 'blended with Wall St' : 'score'), arrow(),
-    step(c.confidence_pct == null ? view : `${view} · ${c.confidence_pct}%`, 'view and strength', 'end ' + c.signal));
-  const marks = [{ label: 'Experts in the videos', letter: 'E', value: w.video_lean, kind: 'counted' }, { label: 'Wall Street', letter: 'W', value: w.street, kind: 'counted' },
-    { label: 'Price patterns (not counted)', letter: 'P', value: p ? p.lean : null, kind: 'aside' }, { label: 'Econova score', letter: '', value: w.score, kind: 'main' }];
-  const against = p && w.score != null && Math.abs(p.lean) >= 0.3 && Math.abs(w.score) >= 0.3 && (p.lean > 0) !== (w.score > 0);
-
-  // step 1: the votes
-  const maxW = Math.max(0.0001, ...w.votes.map(v => v.weight));
-  const body = el('tbody');
-  for (const v of w.votes) {
-    const [mark, cls, word] = VIEW[v.view] || ['·', 'mut', v.view];
-    body.append(el('tr', {},
-      el('td', {}, v.analyst ? el('a', { href: '#/a/' + encodeURIComponent(v.analyst), text: v.analyst }) : el('span', { text: v.channel || 'A video' })),
-      el('td', { class: cls, text: `${mark} ${word}` }),
-      el('td.r', {}, day(v.day), el('.small', { text: v.age === 0 ? 'today' : `${v.age} day${v.age === 1 ? '' : 's'} ago` })),
-      el('td.r.hide-s', { text: '×' + f2(v.fade) }),
-      el('td.r.hide-s', { text: '×' + f2(v.record, 1), title: v.record > 1 ? 'A good record: 3+ scored calls, right half the time or more, beating the S&P 500' : v.record < 1 ? 'Their calls have trailed the S&P 500' : 'Not enough record to weigh either way' }),
-      el('td.r', {}, el('.vbar', {}, el('i', { class: cls, style: { width: `${v.weight / maxW * 100}%` } })), el('b', { text: f2(v.weight) }))));
-  }
-  const votes = el('div', {}, el('h3.wh', {}, el('span.wn', { text: '1' }), 'Each expert gets one vote: their latest call'),
-    el('p.small', { text: `A vote fades by half every ${w.half_life} days (×½^(age÷${w.half_life})), and counts ×1.5 from an expert with a good record, ×0.6 from one whose calls have trailed the market.` }),
-    w.votes.length ? el('.scroll', {}, el('table.compact.votes', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Expert' }), el('th', { text: 'Latest call' }), el('th.r', { text: 'When' }),
-      el('th.r.hide-s', { text: 'Fade' }), el('th.r.hide-s', { text: 'Record' }), el('th.r', { text: 'Vote weight' }))), body))
-      : el('p.small', { text: 'No positive or negative call in the last 30 days.' }),
-    w.voters > w.votes.length ? el('p.small', { text: `The ${w.votes.length} heaviest of ${w.voters} votes.` }) : null);
-
-  // step 2: the blend
-  const lines = [];
-  if (w.video_lean != null) {
-    lines.push(['Video lean', `(bull − bear) ÷ (bull + bear) = (${f2(w.bull)} − ${f2(w.bear)}) ÷ ${f2(w.bull + w.bear)}`, sgn(w.video_lean)]);
-    lines.push(['Weight of the videos', `min(1, effective calls ÷ 3) = min(1, ${f2(w.n_eff)} ÷ 3)`, f2(w.video_w)]);
-  }
-  if (w.street != null) lines.push(['Wall Street', `${(c.street || {}).consensus || 'its rating'} on the same scale, weight ${f2(w.street_w)}`, sgn(w.street)]);
-  if (w.score != null) lines.push(['Score', w.video_lean != null && w.street != null ? `(${sgn(w.video_lean)} × ${f2(w.video_w)} + ${sgn(w.street)} × ${f2(w.street_w)}) ÷ ${f2(w.video_w + w.street_w)}` : 'one source only', sgn(w.score)]);
-  if (w.score != null) lines.push(['View', `${w.score >= w.yes_at ? `≥ +${w.yes_at}` : w.score <= -w.yes_at ? `≤ −${w.yes_at}` : `between −${w.yes_at} and +${w.yes_at}`}`, view]);
-  const formula = rows => el('.formula', {}, rows.map(([a, b, r]) => el('div', {}, el('span', { text: a }), el('code', { text: b }), el('b', { text: '= ' + r }))));
-  const blend = el('div', {}, el('h3.wh', {}, el('span.wn', { text: '2' }), 'The votes and Wall Street, blended into one score'), formula(lines));
-
-  // step 3: confidence
-  let conf = null;
-  if (k) {
-    const e = k.evidence, ev = e.calls + e.street + e.agree, rows = [
-      ['Conviction', `min(1, |score| ÷ 0.7) = min(1, ${f2(Math.abs(w.score))} ÷ 0.7)`, f2(k.conviction)],
-      ['Evidence', `calls ${f2(e.calls)} + Wall Street ${f2(e.street)} + agreeing ${f2(e.agree)}`, f2(ev)],
-      k.split ? ['Base (split)', `0.9 × evidence × (1 − conviction ÷ 2)`, f2(k.base)] : ['Base', `conviction × (0.45 + 0.55 × evidence)`, f2(k.base)]];
-    if (k.track !== 1) rows.push(['Earlier calls on it', `× (0.8 + 0.4 × share of them right)`, '×' + f2(k.track)]);
-    if (k.disagree !== 1) rows.push(['Videos and Wall St disagree', '× 0.7', '×' + f2(k.disagree)]);
-    rows.push(['Strength', 'kept between 5% and 95%', k.pct + '%']);
-    conf = el('div', {}, el('h3.wh', {}, el('span.wn', { text: '3' }), 'How much stands behind it'),
-      el('.evbar', { role: 'img', 'aria-label': `Evidence ${f2(ev)} of 1` }, el('i.e1', { style: { width: e.calls * 100 + '%' }, title: 'Calls' }), el('i.e2', { style: { width: e.street * 100 + '%' }, title: 'Wall Street' }),
-        el('i.e3', { style: { width: e.agree * 100 + '%' }, title: 'Agreeing' })),
-      el('.evkey.small', {}, el('span', {}, el('i.e1'), `Calls ${f2(e.calls)} of 0.50`), el('span', {}, el('i.e2'), `Wall Street ${f2(e.street)} of 0.30`), el('span', {}, el('i.e3'), `Agreeing ${f2(e.agree)} of 0.20`)),
-      formula(rows));
-  }
-  return el('.card.workings', { style: { marginTop: '14px' } }, el('h2', {}, 'How this view was worked out', el('span.sp'), el('a.small', { href: '#/help', text: 'The rules' })),
-    pipe, el('h3.wh', { style: { marginTop: '18px' } }, 'Where each source stands, from −1 to +1'), numberLine(marks, w.yes_at),
-    el('p.small', { style: { marginTop: '6px' } }, 'The view comes from the experts and Wall Street. The price patterns are shown as a separate check and are not counted.',
-      against ? el('b', { class: 'down', text: ' Here the price has been going the other way.' }) : ''),
-    el('.wsteps', {}, votes, blend, conf));
+  const trend = (c.patterns || {}).trend, against = (c.signal === 'yes' && trend < 0) || (c.signal === 'no' && trend > 0);
+  const votes = w.votes || [];
+  return el('.card.workings', { style: { marginTop: '14px' } }, el('h2', {}, 'How this view is reached', el('span.sp'), el('a.small', { href: '#/help', text: 'The rules' })),
+    el('ul.small.notes', {}, ['Each expert counts once, with their latest opinion.', 'Newer opinions, and experts with a better record, count for more.',
+      'Wall Street’s rating is added. The price is shown beside it and not counted.'].map(t => el('li', { text: t }))),
+    against ? el('p.small', {}, el('b', { class: 'down', text: 'The price has been going the other way.' })) : null,
+    votes.length ? el('.scroll', {}, el('table.compact.votes', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Expert' }), el('th', { text: 'Latest opinion' }), el('th.r', { text: 'When' }))),
+      el('tbody', {}, votes.map(v => {
+        const [mark, cls, word] = VIEW[v.view] || ['·', 'mut', v.view];
+        return el('tr', {}, el('td', {}, v.analyst ? el('a', { href: '#/a/' + encodeURIComponent(v.analyst), text: v.analyst }) : el('span', { text: v.channel || 'A video' })),
+          el('td', { class: cls, text: `${mark} ${word}` }), el('td.r', { text: day(v.day) }));
+      }))))
+      : el('p.small', { text: 'No positive or negative opinion in the last 30 days.' }));
 }
 
 // ---------------------------------------------------------------- what the price says
@@ -138,8 +65,7 @@ export function patternsCard(c, ch) {
   return el('.card.patterns', { style: { marginTop: '14px' } }, el('h2', {}, 'What the price says', el('span.sp'), el('span.small', { text: `Daily closes to ${day(p.as_of)}` })),
     closes.length > 60 ? lineChart(dates.slice(from), series, { format: v => v == null ? '—' : money(v, c.currency), zero: false }) : null,
     el('.prows', {}, rows.map(([k, v, text, g]) => el('.prow', {}, el('.pk', {}, el('span', { text: k }), v), el('.pv', {}, g, el('p.small', { text }))))),
-    el('p.small', { style: { marginTop: '10px' } }, `Price-pattern lean: `, el('b', { text: sgn(p.lean) }),
-      ` = the average of the trend (${sgn(p.trend, 0)}) and relative momentum squashed to ±1 (tanh(points ÷ 20)). Standard formulas on past prices: they describe, they do not predict.`));
+    el('p.small', { style: { marginTop: '10px' }, text: 'Worked out from past prices. They describe what happened; they do not predict.' }));
 }
 
 // ---------------------------------------------------------------- the mathematics of a portfolio
@@ -194,7 +120,7 @@ export async function portfolioPage(root) {
     el('span.small', { text: `${P(a.weights[i])} · ${P(a.shares[i])}` }))));
   const riskCard = el('.card', {}, el('h2', { text: 'Your money against your risk' }),
     el('.legend', {}, el('span', {}, el('i.key.money'), 'Share of money'), el('span', {}, el('i.key.risk'), 'Share of risk')), bars,
-    el('p.small', { style: { marginTop: '10px' }, text: 'Share of risk = weight × (covariance × weights) ÷ portfolio variance. A stock that moves a lot, and in step with the others, carries more risk than its money.' }));
+    el('p.small', { style: { marginTop: '10px' }, text: 'A stock that moves a lot, and in step with the others, carries more risk than its share of your money.' }));
 
   // correlation heatmap
   const n = names.length;
@@ -250,14 +176,12 @@ export async function portfolioPage(root) {
       el('tbody', {}, mixRow(byValue ? 'Yours' : 'Equal (your list)', a.weights, a.vol, byValue ? 'what you hold' : 'no shares typed yet'),
         byValue ? mixRow('Equal', names.map(() => 1 / n), a.equal.vol, 'the same money in each') : null,
         mixRow('Steadiest', a.minVariance.weights, a.minVariance.vol, 'least swing over the past year')))),
-    el('p.small', { style: { padding: '8px 20px 16px' }, text: 'The steadiest mix is the long-only set of weights with the lowest variance (wᵀΣw) over the past year, found by projected gradient descent. Past swings change; this is a look back, not a recommendation.' })) : null;
+    el('p.small', { style: { padding: '8px 20px 16px' }, text: 'The steadiest mix is the one of these stocks that swung least over the past year. Past swings change; this is a look back, not a recommendation.' })) : null;
 
   hold.replaceChildren(...[intro, tiles, el('.grid.g2', { style: { marginTop: '14px' } }, riskCard, corrCard), el('.grid.g2', { style: { marginTop: '14px' } }, scatterCard, histCard || el('div')),
     yearCard, mixes,
     el('.card', { style: { marginTop: '14px' } }, el('h2', { text: 'How this is worked out' }), el('ul.small.notes', {}, ...[
-      'Daily log changes over the past year, on the days every stock (and the S&P 500 fund, SPY) traded.',
-      'Volatility = standard deviation of daily changes × √252. Beta = covariance with the S&P 500 ÷ its variance.',
-      'Spread like N stocks = 1 ÷ Σ(share of risk)²: 1 when one stock carries all the risk, N when N carry it equally.',
-      '1 day in 20 = the 5th percentile of daily changes (historical value at risk). It has been worse on some days.',
+      'From daily prices over the past year, against the S&P 500.',
+      'It looks at how much each stock moves, how often they move together, and how much of your money is in each.',
       'All of this describes the past year. It is not a forecast and not advice.'].map(x => el('li', { text: x }))))].filter(Boolean));
 }

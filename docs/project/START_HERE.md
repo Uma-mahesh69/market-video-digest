@@ -35,11 +35,11 @@ Rule of thumb: **if it is a thought, Notion. If it is a job, GitHub.**
 ## Where we are now (29 December 2026)
 
 - **Done:** the stricter "only real opinions count" rule, the honest wording, and adding members in Firebase are live.
-- **Now:** the website is rebuilt around a one-minute brief (the structure only). It goes live when its pull request is
-  merged.
-- **Next, only you can do:** take the customer pain points to the mentor
-  ([#20](https://github.com/Uma-mahesh69/market-video-digest/issues/20)), and talk to 8 to 12 US investors
-  ([#21](https://github.com/Uma-mahesh69/market-video-digest/issues/21)).
+- **Done too:** the website rebuilt around a one-minute brief is live.
+- **Now:** "why did it move", "is the company healthy", and advice that only the team can see.
+- **Next, only you can do:** talk to 8 to 12 US investors
+  ([#21](https://github.com/Uma-mahesh69/market-video-digest/issues/21)), and have the mentor get the lawyer's answer on
+  advice ([LAUNCH_READINESS.md](../product/LAUNCH_READINESS.md) lists the questions).
 - **Still open:** check 50 new calls by hand ([issue #35](https://github.com/Uma-mahesh69/market-video-digest/issues/35)).
 - **Not yet:** charging money. We need data licences and a lawyer's opinion first
   ([#28](https://github.com/Uma-mahesh69/market-video-digest/issues/28),

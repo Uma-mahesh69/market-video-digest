@@ -8,13 +8,14 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import CLOUD, ROOT, access, cards as cards_mod, longrun, mail, odds as odds_mod, street as street_mod, videos
+from . import CLOUD, ROOT, access, advice as advice_mod, backfill, brain, follow, cards as cards_mod, longrun, mail, odds as odds_mod, ratings as ratings_mod, street as street_mod, videos
 from .store import doc_id
 import digest as dg
 import prices
 
 KEEP_DAYS = 400   # a call is judged up to a year after it was made, so its video is kept that long
 MAX_UNIVERSE = 900
+MAX_PRICED = 2000   # also priced, without a card: stocks only older calls name, so those calls can still be judged
 
 
 def load_sources():
@@ -25,7 +26,8 @@ def settings_from_env():
     env = os.environ.get
     models = [m.strip() for m in env("GEMINI_MODELS", "").split(",") if m.strip()]
     return {"gemini_api_key": env("GEMINI_API_KEY", "").strip(), "models": models or list(dg.DEFAULT_MODELS),
-            "tipranks_api_key": env("TIPRANKS_API_KEY", "").strip(), **mail.settings_from_env()}
+            "tipranks_api_key": env("TIPRANKS_API_KEY", "").strip(), "youtube_api_key": env("YOUTUBE_API_KEY", "").strip(),
+            **mail.settings_from_env()}
 
 
 class Work:
@@ -93,14 +95,36 @@ def themes_of(cfg, made_today, log):
         return None
 
 
+def write_advice(store, work, new_cards, calls, cache, today, analyst_calls=()):
+    """The team-only advice, one document a stock, how past views did, and what following the experts would have
+    done. Only what changed is written."""
+    previous = work.json("advice.json", None)
+    if previous is None:
+        previous = {k: v for k, v in store.all("advice").items() if not k.startswith("_")}
+        previous = {v.get("ticker"): v for v in previous.values() if v.get("ticker")}
+    docs = advice_mod.build(new_cards, previous, today)
+    hashes, written = work.json("advice_h.json", {}), 0
+    for key, doc in ([(doc_id(t), d) for t, d in docs.items()]
+                     + [("_record", advice_mod.judge(docs, cache, today)), ("_follow", follow.document([*calls, *analyst_calls], cache, today))]):
+        h = cards_mod.fingerprint(doc)
+        if hashes.get(key) != h:
+            store.set("advice", key, doc)
+            hashes[key] = h
+            written += 1
+    work.put("advice.json", {**previous, **docs})
+    work.put("advice_h.json", hashes)
+    return written
+
+
 def run(store, settings, sources=None, now=None, log=print, work=None, read_videos=True, force_mail=None, reader=videos.read,
-        price_fetcher=None, tipranks_client=None, mail_sender=mail.send, odds_reader=None, history_fetcher=None):
+        price_fetcher=None, tipranks_client=None, mail_sender=mail.send, odds_reader=None, history_fetcher=None, sec_reader=None,
+        youtube=None):
     now = now or datetime.now(timezone.utc)
     today = now.date()
     sources = sources or load_sources()
     work = Work(work or os.environ.get("ENGINE_WORK") or ROOT / ".engine-cache")
     prices.CACHE = work.dir / "prices.json"
-    prices.MAX_SYMBOLS = MAX_UNIVERSE + 10
+    prices.MAX_SYMBOLS = MAX_PRICED + 10
     dg.log = log
     state = store.get("engine", "state") or {}
     errors = []
@@ -125,6 +149,15 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
         notes += made
     elif read_videos:
         log("Videos: GEMINI_API_KEY is not set, so no new videos are read")
+    # older videos, a few a day. Notes from before calls were labelled are read again, so theirs can be judged too.
+    if read_videos:
+        known = {(n.get("_video") or {}).get("id") for n in notes if not n.get("stocks") or any("basis" in x for x in n["stocks"])}
+        older = step("Past videos", lambda: backfill.run(settings.get("youtube_api_key"), cfg, sources, state, store, known, now, log,
+                                                         reader=reader, call=youtube, pause=0 if reader is not videos.read else 13), []) or []
+        for n in older:
+            work.add_note(n)
+        again = {n["_video"]["id"] for n in older}
+        notes = [n for n in notes if (n.get("_video") or {}).get("id") not in again] + older
     pairs = videos.as_pairs(notes)
 
     # 2. who may use it (the private beta's members), then who wants what: all users once a day (and when emailing)
@@ -153,9 +186,12 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
     mine = list(dict.fromkeys([*(state.get("user_tickers") or []), *asked]))
     universe = list(dict.fromkeys(t for t in (prices.clean(x) for x in [*mine, *sources["base_tickers"], *packs, *called]) if t))[:MAX_UNIVERSE]
 
-    # 3. prices: once a day a symbol
-    step("Prices", lambda: prices.refresh(universe, log, fetcher=price_fetcher, pause=0.15 if price_fetcher is None else 0,
-                                                  now=now, limit=len(universe) + 1))
+    # 3. prices: once a day a symbol. Also every stock an older call named, or the calls on the ones that fell out of
+    # the news could never be judged, which would flatter the record.
+    named = [c["ticker"] for c in cards_mod.insights.calls_in(pairs) if c["checked"] and c["analyst"]]
+    priced = list(dict.fromkeys([*universe, *(t for t in (prices.clean(x) for x in named) if t)]))[:MAX_PRICED]
+    step("Prices", lambda: prices.refresh(priced, log, fetcher=price_fetcher, pause=0.15 if price_fetcher is None else 0,
+                                                  now=now, limit=len(priced) + 1))
     cache = prices.load()
 
     # 3b. the long run: month-end prices since each stock listed, for the time machine; a few a run, weekly each
@@ -166,8 +202,34 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
     if prev is None:
         prev = {c.get("ticker"): c for c in (step("Cards", lambda: store.all("stocks"), {}) or {}).values() if c.get("ticker")}
     street = {t: street_mod.upgrade({**c["street"], "ticker": t, "name": c.get("name")}) for t, c in prev.items() if c.get("street")}
-    street = step("TipRanks", lambda: street_mod.refresh(settings.get("tipranks_api_key"), state, street, universe, mine, today,
-                                                         sources["limits"], log, client=tipranks_client), street) or street
+    key = settings.get("tipranks_api_key")
+    street = step("TipRanks", lambda: street_mod.refresh(key, state, street, universe, mine, today, sources["limits"], log,
+                                                         client=tipranks_client, keep=sources["limits"].get("tipranks_analyst_calls_per_day", 0)), street) or street
+    # what Wall Street said on each day it was read, kept: it cannot be asked for later
+    fresh = {t: [r.get(k) for k in ("consensus", "best_consensus", "price_target", "smart_score", "price")]
+             for t, r in street.items() if r.get("at") == today.isoformat()}
+    if fresh and state.get("street_kept") != f"{today}:{len(fresh)}":
+        step("Ratings history", lambda: store.set("street", f"{today:%Y-%m}", {today.isoformat(): fresh}, merge=True))
+        state["street_kept"] = f"{today}:{len(fresh)}"
+    # and the named analysts behind it, one stock at a time, users' stocks first
+    analyst_docs = work.json("ratings.json", None)
+    if analyst_docs is None:
+        kept = step("Ratings", lambda: store.all("ratings"))
+        analyst_docs = None if kept is None else {d["ticker"]: d for d in kept.values() if d.get("ticker")}
+    if analyst_docs is not None:   # never read over what could not be loaded: those ratings cannot be asked for again
+        important = [*mine, *packs, *sources["base_tickers"]]
+        for t in step("Analyst ratings", lambda: ratings_mod.refresh(key, state, analyst_docs, [t for t in important if t not in ("SPY", "QQQ")],
+                                                                      today, sources["limits"], log, client=tipranks_client), []) or []:
+            step("Analyst ratings", lambda: store.set("ratings", doc_id(t), analyst_docs[t]))
+        work.put("ratings.json", analyst_docs)
+    analyst_docs = analyst_docs or {}
+
+    # 4b. what the companies filed with the SEC (their figures and their news), a few a run
+    company = {t: c["company"] for t, c in prev.items() if c.get("company")}
+    news = {t: c["filings"] for t, c in prev.items() if c.get("filings")}
+    if sec_reader:
+        movers = [t for t, c in prev.items() if abs(c.get("change_pct_day") or 0) >= brain.NOTABLE]
+        step("SEC", lambda: sec_reader(state, company, news, universe, mine, movers, today, work, log=log))
 
     # 5. the cards and the market pages; only what changed is written
     made_today = [n for n in notes if str((n.get("_video") or {}).get("published") or "")[:10] >= (today - timedelta(days=1)).isoformat()]
@@ -176,7 +238,7 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
         if got:
             state["themes"] = {"day": today.isoformat(), "items": got}
     themes = (state.get("themes") or {}).get("items") or []
-    built = step("Build", lambda: cards_mod.build(pairs, cache, street, prev, universe, today, sources, themes, hist))
+    built = step("Build", lambda: cards_mod.build(pairs, cache, street, prev, universe, today, sources, themes, hist, company, news))
     written = 0
     if built:
         new_cards, charts, docs = built
@@ -205,6 +267,9 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
             store.set("public", "demo", demo)
             hashes["public/demo"] = cards_mod.fingerprint(demo)
             written += 1
+        # 5b. advice: its own collection, which the rules open to the team only (see advice.py)
+        written += step("Advice", lambda: write_advice(store, work, new_cards, cards_mod.insights.calls_in(pairs),
+                                                       cache, today, ratings_mod.calls(analyst_docs)), 0)
         for key in requests:
             store.delete("requests", key)
         work.put("cards.json", new_cards)
@@ -237,7 +302,10 @@ def run(store, settings, sources=None, now=None, log=print, work=None, read_vide
     state["last_run"] = now.isoformat(timespec="seconds")
     step("State", lambda: store.set("engine", "state", state))
     used = state.get("videos_read") or {}
+    past = state.get("past_videos") or {}
     status = {"last_run": state["last_run"], "ok": not errors, "errors": errors[:5], "videos_today": used.get("count", 0),
+              "past_videos": {"on": bool(settings.get("youtube_api_key")), "back_to": past.get("back_to"), "goal": past.get("goal")},
+              "analyst_stocks": len(analyst_docs),
               "videos_kept": len(pairs), "stocks": len(universe), "users": state.get("users", 0), "active": state.get("active"),
               "practising": state.get("practising"), "following": state.get("following"), "waitlist": waiting,
               "tipranks": {k: (state.get("tipranks") or {}).get(k) for k in ("limit", "remaining", "today")},

@@ -60,12 +60,13 @@ flowchart TD
   start([GitHub Actions: hourly, or Run workflow]) --> notes[Load notes cache<br/>.engine-cache, else Firestore]
   notes --> vids{New videos on the channels?}
   vids -- yes --> gem[Gemini reads each once<br/>calls: who, stock, view, reason, moment] --> save[Save notes]
-  vids -- no --> mem
-  save --> mem[Read members list<br/>from Firestore]
+  vids -- no --> old
+  save --> old[Older videos, a few a day,<br/>newest first, up to a year back]
+  old --> mem[Read members list<br/>from Firestore]
   mem --> users[Once a day: read users<br/>members only; activity counts]
   users --> uni[The universe: members' stocks, requests,<br/>base list, packs, stocks called in videos]
   uni --> px[Prices: latest close per stock]
-  px --> tr[TipRanks: a few batches a weekday<br/>within 50 calls a month]
+  px --> tr[TipRanks: a batch of consensus and one stock's<br/>named analysts a weekday, within 50 calls a month]
   tr --> build[Build: a card per stock, market pages,<br/>analysts, record, public demo]
   build --> write[Write only what changed]
   write --> mail{Email hour, 02:00 UTC?}
@@ -100,12 +101,12 @@ flowchart TD
 
 | Path | What it is |
 |---|---|
-| `cloud/web/` | The web app: `index.html`, `styles.css`, `js/app.js` (front page, frame, Today, My stocks, Check a stock, stock page), `js/brief.js` (which stocks need a look and the words used, tested by `cloud/tests/brief.test.mjs`), `js/brief-views.js` (how the brief is drawn), `js/pages.js` (every other page), `js/data.js` (sign-in, Firestore, the practice portfolio), `js/ui.js` (formatting, icons, charts), `js/whatif.js` (the time machine's arithmetic, tested by `cloud/tests/whatif.test.mjs`), `js/portfolio-math.js` (portfolio mathematics, in the browser; `cloud/tests/portfolio.test.mjs`), `js/insight-views.js` (the working behind a view, price patterns, the portfolio analysis page). No build step. |
-| `cloud/engine/` | The engine: `run.py` (the order above), `videos.py`, `cards.py`, `record.py`, `odds.py`, `street.py`, `longrun.py` (month-end history), `mail.py`, `access.py`, `store.py` (Firestore or memory). |
+| `cloud/web/` | The web app: `index.html`, `styles.css`, `js/app.js` (front page, frame, Today, My stocks, Check a stock, stock page), `js/brief.js` (which stocks need a look and the words used, tested by `cloud/tests/brief.test.mjs`), `js/brief-views.js` (how the brief is drawn), `js/advice.js`, `js/follow.js` and `js/advice-views.js` (the team preview), `js/pages.js` (every other page), `js/data.js` (sign-in, Firestore, the practice portfolio), `js/ui.js` (formatting, icons, charts), `js/whatif.js` (the time machine's arithmetic, tested by `cloud/tests/whatif.test.mjs`), `js/portfolio-math.js` (portfolio mathematics, in the browser; `cloud/tests/portfolio.test.mjs`), `js/insight-views.js` (the working behind a view, price patterns, the portfolio analysis page). No build step. |
+| `cloud/engine/` | The engine: `run.py` (the order above), `videos.py`, `backfill.py` (older videos), `ratings.py` (named analysts' ratings, team preview), `cards.py`, `record.py`, `odds.py`, `street.py`, `longrun.py` (month-end history), `sec.py` (company filings), `brain.py` (why it moved, company health), `advice.py` and `follow.py` (team preview), `mail.py`, `access.py`, `store.py` (Firestore or memory). |
 | `cloud/agent/` | The read-only MCP server for AI agents ([AGENT_SERVER.md](AGENT_SERVER.md)). |
 | `cloud/firestore.rules` | Who may read and write what ([SECURITY_PRIVACY.md](SECURITY_PRIVACY.md)). |
 | `cloud/sources.json` | Channels, named analysts, limits, email hours, base tickers, starter packs. |
-| `cloud/tools/` | `demo_data.py` (invented data for tests), `make_symbols.py` (the search list), `check.py` (connection check). |
+| `cloud/tools/` | `demo_data.py` (invented data for tests), `backtest.py` (the advice checks on past years), `make_symbols.py` (the search list), `check.py` (connection check). |
 | `cloud/tests/` | `e2e.cjs` (the whole product in a browser, against emulators), `live.cjs` (the live site). |
 | `app/` | Shared modules the engine imports: `insights.py` (scoring, the signal and its working), `patterns.py` (price patterns), `history.py` (month-end history), `prices.py`, `tipranks.py`, `digest.py` (Gemini). The rest of `app/` is the retired desktop version. |
 | `tests/` | Unit tests (`python -m pytest tests`). |
@@ -118,7 +119,11 @@ flowchart TD
 | `stocks/{ticker}` | stock: the card (signal, confidence, story, calls, experts, Wall Street, history) | engine | members |
 | `charts/{ticker}` | stock: a year of closes | engine | members |
 | `history/{ticker}` | stock (and `SPY`, `INR=X`): month-end prices since it listed, for the time machine and the long run | engine (weekly a stock) | members |
+| `street/{month}` | Wall Street's consensus and targets on each day they were read | engine | engine only |
+| `ratings/{ticker}` | named analysts' ratings since the stock was first read | engine | engine only |
 | `market/{name}` | page: `overview`, `analysts`, `calendar`, `videos`, `meta`, `record`, `odds`, `status` | engine | members |
+| `advice/{ticker}`, `advice/_record`, `advice/_follow` | stock: the view, its checks and its history; how past views did; dated opinions and weekly prices for "if you had followed" | engine | the team preview only (see above) |
+| `config/advice` | the switch that opens advice to all members | the team, in the Firebase console | members |
 | `public/demo` | the example (unused while the beta is closed) | engine | members |
 | `members/{email}` | invited address | the team, in the Firebase console | that address only |
 | `users/{uid}` | member: `stocks`, `follows`, `paper`, `prefs`, `seen`, ... | that member | that member, engine |
@@ -135,6 +140,11 @@ flowchart TD
 - **Write only what changed.** Cards carry a fingerprint; an unchanged card is not written, so most runs write little.
 - **Members' money never leaves the browser.** Shares and costs are in the member's own document; value, weights
   and gains are worked out on screen. The engine never needs them.
-- **Describe, never advise.** The signal says where experts stand (Positive / Mixed / Negative), not what to do.
+- **Describe to members; advice stays with the team.** The signal says where experts stand (Positive / Mixed /
+  Negative), not what to do. Advice is a separate collection, `advice`, that the database rules open only to members
+  marked `advice: true`, until `config/advice` has `open: true`. Both are set by hand, after legal clearance for the
+  second.
+- **Company figures and news come from the SEC** (`sec.py`): free, the companies' own filings. Optional
+  `SEC_CONTACT` secret names who is asking.
 - **Scored by one rule.** Every call, every expert, every show and Econova's own signal are scored the same way
   ([METHODOLOGY.md](METHODOLOGY.md)).

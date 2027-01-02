@@ -21,6 +21,25 @@ export function entry(i, { links = true } = {}) {
         s ? (safeUrl(s.href) ? el('a.small', { href: s.href, target: '_blank', rel: 'noopener' }, icon('play'), s.text) : el('span.small', { text: s.text })) : null)));
 }
 
+// Advice (the team's preview): the list for Today, one line a stock.
+export function planList(rows) {
+  return el('section.card.plan', {}, el('h2', { text: 'What we would do with your stocks' }),
+    el('p.small', { text: 'Team preview. Members cannot see this until a lawyer has cleared it.' }),
+    el('.plan-l', {}, rows.map(x => el('a', { href: '#/s/' + encodeURIComponent(x.ticker) }, el('b', { text: x.name }),
+      el('span.do', {}, el('i.mark.' + x.tone), x.word), el('span.small', { text: x.because[0] || '' })))),
+    el('p.plan-more', {}, el('a', { href: '#/advice', text: 'Every recommendation' }), el('a', { href: '#/follow', text: 'If you had followed the experts' })));
+}
+
+// Advice on one stock: what to do, why, what speaks against it, and what would change it.
+export function adviceCard(v, track) {
+  const list = (title, items) => items.length ? el('div', {}, el('h3', { text: title }), el('ul', {}, items.map(t => el('li', { text: t })))) : null;
+  return el('section.card.advice', {}, el('p.small', { text: 'Team preview. Members cannot see this until a lawyer has cleared it.' }),
+    el('h2', { text: 'What we would do' }), el('p.verdict', {}, el('i.mark.' + v.tone), v.word),
+    el('.adv-g', {}, list('Why', v.because), list('What speaks against it', v.against), list('Watch out for', v.warnings)),
+    v.change ? el('p', { text: v.change }) : null,
+    el('p.small', { text: `Meant for money you will not need for at least a year. ${track}` }));
+}
+
 // Questions a person would ask, each with one short answer and one line under it: [question, answer, line, extra]
 export function sheet(rows) {
   return el('.card.sheet', {}, rows.filter(Boolean).map(([q, a, line, extra]) => el('.qa', {}, el('h2', { text: q }),

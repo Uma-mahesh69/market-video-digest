@@ -2,6 +2,35 @@
 
 What changed in Econova, newest first. (Entries before 26 November are about the earlier desktop version, Market Digest.)
 
+## Unreleased: the data pipeline (31 Dec 2026)
+
+- **Fixed: Wall Street's ratings had stopped updating for most stocks.** Names TipRanks does not know stayed at the
+  front of the queue and filled every batch. They are now left for 30 days.
+- **Older videos are read**, a few a day, back to a year (needs the new `YOUTUBE_API_KEY` secret), so records and "if you
+  had followed the experts" have history instead of starting in December.
+- **Named Wall Street analysts' ratings** are collected for the team preview, counted only from the day first read.
+- Wall Street's consensus is saved with its date each day it is read.
+- Stocks named only by older calls now get prices, so those calls can still be judged.
+- Gap (GPS → GAP) and Victoria's Secret (VSCO → VSXY) use their new tickers. A video refused three times is given up on.
+- The status page shows how far back past videos have been read.
+
+## Unreleased: why a stock moved, company health, and an advice preview for the team (29 Dec 2026)
+
+- **Why did it move?** For moves of 2% or more: the market, similar companies or a company filing, with a link; or
+  "no clear reason".
+- **Is the company healthy?** Sales, profit and debt, from the companies' own filings to the SEC (new data source).
+- **Advice, closed to members.** "Consider buying more / Keep it / Consider selling some", with reasons, only for
+  accounts marked `advice: true`. Every view is recorded and checked after three months. How often it is right is not
+  known yet.
+- `cloud/tools/backtest.py` replays the price and company checks over past years. **First result, 2021 to 2026: they
+  did no better than picking any large company.** The advice card says so.
+- **Recommendations page** (preview): every view at a glance, with how we decide in outline.
+- **If you had followed the experts** (preview): what $10,000 would have become over 1, 3, 6 and 12 months, beside the
+  S&P 500, for all experts, the top 10 as of the start, or the ones you follow.
+- **No screen shows weights or formulas any more**, and the engine no longer sends them to the browser.
+- Emails now say Positive, Mixed, Negative.
+- New optional secret `SEC_CONTACT`; new database rules for `advice` and `config`.
+
 ## Unreleased: the website is rebuilt around a one-minute brief (29 Dec 2026)
 
 The structure only; the engine and its data are unchanged.

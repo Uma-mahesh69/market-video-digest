@@ -13,10 +13,25 @@ For the team (Uma, Anil). Everything here is done from GitHub; there is no admin
 
 Your own address must be on the list too.
 
+## The advice preview (team only)
+
+It covers the recommendations (on Today, on each stock, and on their own page) and "If you had followed the experts".
+
+Advice ("Consider buying more", "Keep it", "Consider selling some") is **not for members** until a lawyer has said yes.
+
+| Task | How |
+|---|---|
+| **Let a team member see it** | Firestore → `members` → their document → **Add field** `advice`, type **boolean**, value **true**. They reload the page. |
+| **Take it away** | Set that field to **false**, or delete it. |
+| **Open it to every member** (only after legal clearance) | Firestore → start a collection `config` → Document ID `advice` → field `open`, boolean, **true**. Delete the document to close it again. |
+
+Do not send screenshots of the advice to people outside the team.
+
 ## Is it working?
 
 - **In the app**: Account → **Service status** (`#/status`): last run, errors, videos read, stocks covered,
-  TipRanks calls left, members, **active this week**, how many follow experts or practise, invitation requests.
+  TipRanks calls left, **how far back past videos are read**, stocks with analyst ratings, members, **active this week**,
+  how many follow experts or practise, invitation requests.
 - **On GitHub**: Actions → **Engine**: a run every hour. GitHub emails you when one fails.
 - **Live check** (from a computer with Node and Playwright): `node cloud/tests/live.cjs`.
 
